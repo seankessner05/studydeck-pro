@@ -40,6 +40,9 @@ import { Suggester } from "./suggest.js";
 import { ExamBuildError, StyledError, applyStyledWritten, blueprintPoints, buildStyledExam, createStyledSitting, getStyled, listStyled, loadBlueprint, pendingStyledWritten, submitStyled } from "./study/styled.js";
 import { keepAwake } from "./study/awake.js";
 import { auditQuestion } from "./study/standalone.js";
+import { importPdf } from "./sources/import.js";
+import { PdfError } from "./sources/pdf.js";
+import { DEFAULT_WATCH_DIR, watchFolder, type FolderWatcher } from "./sources/watch.js";
 import { TRASH_DAYS, TrashError, emptyOldTrash, listTrash, moveToTrash, purgeTrash, restoreFromTrash, type TrashKind } from "./study/trash.js";
 import { GranolaConnection, GranolaError, NotConnectedError, type GranolaService } from "./granola/api.js";
 import { runDirectSync } from "./granola/sync.js";
@@ -53,6 +56,8 @@ export interface AppDeps {
   granola?: GranolaService;
   /** How the Doctor runs shell commands; tests pass a fake so they don't depend on the real `claude` CLI. */
   doctorExec?: DoctorDeps["exec"];
+  /** The watched PDF folder, when the app runs for real (tests and the dev copy leave it out or pass their own). */
+  watcher?: FolderWatcher;
 }
 
 const HISTORY_TURNS = 6;
@@ -110,6 +115,8 @@ export function createApp(rawDeps: AppDeps) {
   app.disable("x-powered-by");
   // First in line: refuse anything that didn't come from this app's own pages (see src/security.ts).
   app.use(localGuard());
+  // A PDF arrives as base64 inside JSON (every write must be JSON), so this one route takes larger bodies.
+  app.use("/api/sources/pdf", express.json({ limit: "45mb" }));
   app.use(express.json({ limit: "1mb" }));
   // Math typesetting (KaTeX) is served from the app's own installed copy: no CDN, works offline.
   app.use("/vendor/katex", express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "node_modules", "katex", "dist"), { index: false }));
@@ -916,6 +923,30 @@ export function createApp(rawDeps: AppDeps) {
     res.json(answerProblem(sdb(), { runId: String(b.runId ?? ""), problemId: String(b.problemId ?? ""), submitted: b.submitted, hinted: !!b.hinted, gaveUp: !!b.gaveUp, msTaken: Number(b.msTaken) }));
   }));
 
+  // ---- sources: PDFs become Inbox notes ----
+  app.get("/api/sources", (_req, res) => {
+    res.json({ folder: deps.watcher?.folder ?? null, events: deps.watcher?.events() ?? [] });
+  });
+
+  app.post("/api/sources/pdf", async (req, res) => {
+    const b = req.body ?? {};
+    const name = typeof b.name === "string" && b.name.trim() ? b.name.trim().slice(0, 200) : "upload.pdf";
+    if (typeof b.data !== "string" || !b.data) return res.status(400).json({ error: "No file was sent." });
+    try {
+      const bytes = new Uint8Array(Buffer.from(b.data, "base64"));
+      const r = await importPdf({ bytes, fileName: name, notesDir: deps.notesDir });
+      res.json(r);
+    } catch (e) {
+      res.status(e instanceof PdfError ? 400 : 500).json({ error: e instanceof PdfError ? e.message : "That PDF couldn't be added." });
+    }
+  });
+
+  app.post("/api/sources/scan", async (_req, res) => {
+    if (!deps.watcher) return res.status(404).json({ error: "No folder is being watched." });
+    await deps.watcher.scan();
+    res.json({ folder: deps.watcher.folder, events: deps.watcher.events() });
+  });
+
   app.post("/api/study/problems/step", studyRoute((req, res) => {
     const b = req.body ?? {};
     res.json(problemStep(sdb(), { problemId: String(b.problemId ?? ""), index: Number(b.index), submitted: b.submitted, skip: !!b.skip }));
@@ -1014,7 +1045,16 @@ function main() {
     process.exit(1);
   }
   const port = Number(process.env.PORT ?? 3000);
-  const app = createApp({ runner: runClaude, notesDir: NOTES_DIR, sampleDir: SAMPLE_DIR, dataDir: DATA_DIR });
+  // The PDF folder: made once if missing, then watched. STUDYDECK_WATCH_DIR points elsewhere (the dev copy uses its own).
+  const watchDir = process.env.STUDYDECK_WATCH_DIR ? path.resolve(process.env.STUDYDECK_WATCH_DIR) : DEFAULT_WATCH_DIR;
+  let watcher: FolderWatcher | undefined;
+  try {
+    fs.mkdirSync(watchDir, { recursive: true });
+    watcher = watchFolder({ folder: watchDir, notesDir: NOTES_DIR, onEvent: (e) => console.log(e.error ? `PDF ${e.file}: ${e.error}` : `Added ${e.file} to your Inbox as "${e.result?.title}"`) });
+  } catch (e) {
+    console.warn(`Couldn't watch ${watchDir} for PDFs: ${e instanceof Error ? e.message : e}`);
+  }
+  const app = createApp({ runner: runClaude, notesDir: NOTES_DIR, sampleDir: SAMPLE_DIR, dataDir: DATA_DIR, watcher });
   const redirect = `http://localhost:${port}/api/granola/callback`;
   app.listen(port, "127.0.0.1", () => {
     // Keep notes fresh without any clicking: shortly after start, then every 30 minutes. Free (no AI involved).
@@ -1031,6 +1071,10 @@ function main() {
       emptyOldTrash(studyDb(DATA_DIR, false));
     } catch {
       // nor must tidying the trash
+    }
+    if (watcher) {
+      console.log(`Watching ${watcher.folder} for PDFs`);
+      setTimeout(() => void watcher!.scan(), 3_000).unref();
     }
     console.log(`StudyDeck running at http://localhost:${port}  (${c.version})`);
     if (!checkAuth().loggedIn) console.warn(`\n⚠ Claude Code isn't logged in, so questions will fail until you sign in. ${LOGIN_FIX}\n`);

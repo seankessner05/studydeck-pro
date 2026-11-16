@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { makePdf } from "../tests/helpers/makepdf";
 
 /** Collects anything that should never happen on any screen: script errors and blocked-by-policy resources. */
 function watch(page: Page) {
@@ -363,6 +364,27 @@ test.describe("math", () => {
     await page.locator("#revealBtn").click();
     await expect(body.locator(".katex")).toHaveCount(3);
     expect(await body.locator(".katex-error").count()).toBe(0);
+    expect(problems).toEqual([]);
+  });
+});
+
+test.describe("adding a PDF", () => {
+  test("Add PDF on the Notes screen puts the PDF in the Inbox, split by page", async ({ page }, info) => {
+    const problems = watch(page);
+    // its own file per run (desktop and phone share one server, and the same bytes are only ever added once)
+    const pdf = Buffer.from(makePdf([`Monetary policy shifts the LM curve in the IS-LM model (${info.project.name} ${Date.now()}).`, "A second page about fiscal policy."]));
+    const name = `Handout ${info.project.name}`;
+    await page.goto("/");
+    await page.locator('[data-view="notes"]').click();
+    await page.locator("#pdfInput").setInputFiles({ name: `${name}.pdf`, mimeType: "application/pdf", buffer: pdf });
+    await expect(page.locator("#toast")).toContainText(`Added “${name}” (2 pages) to your Inbox`);
+    await page.locator("[data-toast-action]").click();
+    await expect(page.locator("main")).toContainText("Inbox");
+    await page.locator('[data-view="notes"]').click();
+    await expect(page.locator("#notesGrid")).toContainText(name);
+    // the same file again is recognised, not added twice
+    await page.locator("#pdfInput").setInputFiles({ name: "copy.pdf", mimeType: "application/pdf", buffer: pdf });
+    await expect(page.locator("#toast")).toContainText("already added");
     expect(problems).toEqual([]);
   });
 });
