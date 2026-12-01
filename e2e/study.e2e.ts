@@ -54,9 +54,12 @@ test.describe("the five things that must always work", () => {
     // the results screen has no options and no "next" button
     for (let i = 0; i < 40 && (await page.locator("#studyBody [data-opt], #nextQ, #dragDot").count()); i++) {
       if (await page.locator("#nextQ").isVisible()) { await page.locator("#nextQ").click(); await page.waitForFunction(() => !document.querySelector("#nextQ")); continue; }
-      if (await page.locator("#dragDot").count()) await page.locator("#checkAnswer").click(); // a drag question: check the dot where it starts
-      else await page.locator("#studyBody [data-opt]").first().click();
-      if (await page.locator("#checkAnswer").isVisible()) await page.locator("#checkAnswer").click();
+      // a drag question: check the dot where it starts (one click; the button goes away once the answer is in)
+      if (await page.locator("#dragDot").count()) await page.locator("#checkAnswer").click();
+      else {
+        await page.locator("#studyBody [data-opt]").first().click();
+        if (await page.locator("#checkAnswer").isVisible()) await page.locator("#checkAnswer").click();
+      }
       await expect(page.locator("#nextQ")).toBeVisible();
       answered++;
     }
@@ -196,8 +199,10 @@ test.describe("text typed into the app can never run as code", () => {
       if (await page.locator("#nextQ").isVisible()) { await page.locator("#nextQ").click(); await page.waitForFunction(() => !document.querySelector("#nextQ")); continue; }
       sawHostileQuestion ||= (await page.locator("#studyBody").innerText()).includes("Hostile question");
       if (await page.locator("#dragDot").count()) await page.locator("#checkAnswer").click();
-      else await page.locator("#studyBody [data-opt]").last().click();
-      if (await page.locator("#checkAnswer").isVisible()) await page.locator("#checkAnswer").click();
+      else {
+        await page.locator("#studyBody [data-opt]").last().click();
+        if (await page.locator("#checkAnswer").isVisible()) await page.locator("#checkAnswer").click();
+      }
       await expect(page.locator("#nextQ")).toBeVisible();
       await expectNothingRan(page, `quiz feedback ${i}`);
     }
