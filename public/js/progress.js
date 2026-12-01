@@ -69,9 +69,14 @@ export async function runPlanItem(i) {
   if (it) return startPlanStep(it);
 }
 
-/** Open whatever a plan step needs: a card session, a quiz or problems on its lectures, the tutor, the Exam tab. */
-export async function startPlanStep(it) {
+/**
+ * Open whatever a plan step needs: a card session, a quiz or problems on its lectures, the tutor, the Exam tab.
+ * `stillWanted` lets a Today run cancel a step that is still loading (you pressed "next" before it opened), so a late
+ * step can't draw over the screen you have moved on to.
+ */
+export async function startPlanStep(it, stillWanted = () => true) {
   if (it.course && it.course !== state.course) await selectCourse(it.course);
+  if (!stillWanted()) return;
   if (it.kind === "cards") { S.sub = "cards"; S.mode = "home"; renderStudy(); await loadStudyToday(); return startStudySession(); }
   if (it.kind === "quiz") { S.sub = "quiz"; return startQuiz(it.noteIds); }
   if (it.kind === "problems") return startPractice(it.noteIds);
@@ -86,6 +91,6 @@ export async function startPlanStep(it) {
     updateGenPanel("cards");
     return;
   }
-  if (it.kind === "tutor") { TUT.mode = "home"; S.sub = "tutor"; renderStudy(); await loadTutorHome(); return pickTutorLecture((it.noteIds || [])[0]); }
+  if (it.kind === "tutor") { TUT.mode = "home"; S.sub = "tutor"; renderStudy(); await loadTutorHome(); if (!stillWanted()) return; return pickTutorLecture((it.noteIds || [])[0]); }
   if (it.kind === "exam") { EXM.mode = "home"; S.sub = "exam"; renderStudy(); return loadExamHome(); }
 }

@@ -125,7 +125,8 @@ async function goStep() {
   if (!run) return;
   if (run.idx >= run.steps.length) return finishRun();
   renderBar();
-  await startPlanStep(run.steps[run.idx]);
+  const step = run.steps[run.idx];
+  await startPlanStep(step, () => TD.run === run && run.steps[run.idx] === step);
   renderBar();
 }
 
