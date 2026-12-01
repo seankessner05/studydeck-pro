@@ -18,8 +18,8 @@ function toBase64(buf) {
 const openInbox = { label: "Open Inbox", run: () => selectCourse("unsorted") };
 
 async function addFiles(files) {
-  const pdfs = [...files].filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
-  if (!pdfs.length) return showToast("Only PDF files can be added.");
+  const pdfs = [...files].filter((f) => /\.(pdf|png|jpe?g)$/i.test(f.name) || ["application/pdf", "image/png", "image/jpeg"].includes(f.type));
+  if (!pdfs.length) return showToast("Only PDFs and photos (PNG or JPEG) can be added.");
   if (SRC.busy) return;
   SRC.busy = true;
   const status = $("pdfStatus");
@@ -27,13 +27,14 @@ async function addFiles(files) {
   try {
     for (const f of pdfs) {
       if (f.size > MAX_MB * 1024 * 1024) { showToast(`${f.name} is over ${MAX_MB} MB.`); continue; }
-      if (status) status.textContent = `Reading ${f.name}…`;
+      if (status) status.textContent = `Reading ${f.name}… (a scan takes a few seconds a page)`;
       const r = await api("/api/sources/pdf", "POST", { name: f.name, data: toBase64(await f.arrayBuffer()) });
       if (!r.ok) { showToast(`${f.name}: ${r.data.error || "couldn't be added."}`); continue; }
       if (r.data.status === "duplicate") { showToast(`${f.name} was already added, as “${r.data.title}”.`, openInbox); continue; }
       added++;
-      const scans = r.data.scannedPages.length ? ` ${r.data.scannedPages.length} page${r.data.scannedPages.length === 1 ? " is a picture" : "s are pictures"} with no text.` : "";
-      showToast(`Added “${r.data.title}” (${r.data.pages} pages) to your Inbox.${scans}`, openInbox);
+      const scans = r.data.scannedPages.length ? ` ${r.data.scannedPages.length} page${r.data.scannedPages.length === 1 ? " had" : "s had"} nothing readable (handwriting usually isn't).` : "";
+      const read = r.data.ocrPages?.length ? ` ${r.data.ocrPages.length} read from a scan.` : "";
+      showToast(`Added “${r.data.title}” (${r.data.pages} page${r.data.pages === 1 ? "" : "s"}) to your Inbox.${read}${scans}`, openInbox);
     }
   } finally {
     SRC.busy = false;
@@ -48,7 +49,7 @@ async function checkFolder() {
   if (!r.ok) return;
   SRC.folder = r.data.folder;
   const hint = $("pdfFolderHint");
-  if (hint) hint.innerHTML = SRC.folder ? `or save PDFs to <span class="font-mono">${esc(SRC.folder.replace(/^\/Users\/[^/]+/, "~"))}</span>` : "";
+  if (hint) hint.innerHTML = SRC.folder ? `or save PDFs and photos to <span class="font-mono">${esc(SRC.folder.replace(/^\/Users\/[^/]+/, "~"))}</span>` : "";
   const fresh = r.data.events.filter((e) => e.at > SRC.lastEvent);
   if (SRC.lastEvent && fresh.length) {
     const ok = fresh.filter((e) => e.result);

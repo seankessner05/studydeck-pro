@@ -114,8 +114,38 @@ export function noteCard(n) {
     </button>${suggestion}${mover}</div>`;
 }
 
+// Search: two or more letters ask the server's full-text index (ranked, word forms, matching passage marked);
+// shorter input just filters the cards on screen.
+const NS = { seq: 0, timer: null };
+const marked = (snippet) => esc(snippet).replace(/\u0002/g, '<mark class="rounded bg-sun/50 px-0.5 text-inherit dark:bg-sun/30">').replace(/\u0003/g, "</mark>");
+const plainSnippet = (snippet) => snippet.replace(/[\u0002\u0003]/g, "").replace(/^…|…$/g, "").trim();
+
+function searchCard(h) {
+  const p = palette(h.course);
+  return `<div class="fade-in flex flex-col rounded-2xl border-l-4 bg-white p-4 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600 ${p.bar}">
+    <button data-open="${esc(h.id)}" data-open-quote="${esc(plainSnippet(h.snippet))}" class="flex-1 text-left">
+      <div class="flex items-center justify-between gap-2 text-xs"><span class="font-extrabold ${p.text}">${esc(fmtDate(h.date))}</span><span class="truncate rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-500 dark:bg-ink-700 dark:text-slate-300">${esc(h.course === "unsorted" ? "Inbox" : h.course)}</span></div>
+      <div class="mt-2 line-clamp-2 text-[15px] leading-snug font-extrabold">${esc(h.title)}</div>
+      <p class="mt-1.5 line-clamp-4 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">${marked(h.snippet)}</p>
+    </button></div>`;
+}
+
+async function runSearch(q) {
+  const seq = ++NS.seq;
+  const r = await fetch(`/api/notes/search?course=${encodeURIComponent(state.course)}&q=${encodeURIComponent(q)}`).then((x) => x.json()).catch(() => null);
+  if (seq !== NS.seq || $("notesSearch").value.trim() !== q) return; // a newer search is on its way
+  const hits = r?.hits ?? [];
+  $("notesGrid").innerHTML = hits.length
+    ? `<div class="col-span-full text-xs font-semibold text-slate-500 dark:text-slate-400" role="status">${hits.length} note${hits.length === 1 ? "" : "s"} match, best first</div>${hits.map(searchCard).join("")}`
+    : `<div class="col-span-full mx-auto mt-10 max-w-sm text-center text-sm text-slate-500" role="status"><div class="text-4xl">🤷</div><p class="mt-3 font-semibold">No notes match that search.</p></div>`;
+}
+
 export function renderNotes() {
-  const q = $("notesSearch").value.trim().toLowerCase();
+  const raw = $("notesSearch").value.trim();
+  clearTimeout(NS.timer);
+  if (raw.length >= 2) { NS.timer = setTimeout(() => runSearch(raw), 180); return; }
+  NS.seq++;
+  const q = raw.toLowerCase();
   const list = q ? state.notes.filter((n) => `${n.title} ${n.snippet} ${n.course}`.toLowerCase().includes(q)) : state.notes;
   const likely = state.course === "unsorted" ? list.filter((n) => INBOX.suggestions.get(n.file)?.confidence === "likely") : [];
   const bulk = likely.length > 1

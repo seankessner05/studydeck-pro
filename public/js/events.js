@@ -88,7 +88,7 @@ export function init() {
   $("studyBody").addEventListener("submit", (e) => { if (e.target.id === "cardForm") submitCard(e); });
   $("aiChip").addEventListener("click", (e) => { if (e.target.closest("#aiToggle")) toggleAi(); });
   $("notesSearch").addEventListener("input", renderNotes);
-  $("notesGrid").addEventListener("click", (e) => { const b = e.target.closest("[data-open]"); if (b) openSource(b.dataset.open); });
+  $("notesGrid").addEventListener("click", (e) => { const b = e.target.closest("[data-open]"); if (b) openSource(b.dataset.open, b.dataset.openQuote); });
   $("notesGrid").addEventListener("change", (e) => { const s = e.target.closest("[data-move]"); if (s && s.value) moveNoteTo(s.dataset.move, s.value); });
   $("moveSelect").addEventListener("change", (e) => { if (openNoteId) moveNoteTo(openNoteId, e.target.value); });
   $("closeSource").addEventListener("click", closeSource);

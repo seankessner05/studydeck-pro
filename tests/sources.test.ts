@@ -142,7 +142,7 @@ describe("adding a PDF in the app", async () => {
   });
 
   it("refuses files that aren't PDFs, and uploads from another website", async () => {
-    expect(await post({ name: "x.pdf", data: Buffer.from("hello").toString("base64") })).toMatchObject({ status: 400, data: { error: "That file isn't a PDF." } });
+    expect(await post({ name: "x.pdf", data: Buffer.from("hello").toString("base64") })).toMatchObject({ status: 400, data: { error: "That file isn't a PDF, PNG or JPEG." } });
     expect((await post({ name: "x.pdf" })).status).toBe(400);
     expect((await post({ name: "ch14.pdf", data }, { origin: "https://evil.example", "sec-fetch-site": "cross-site" })).status).toBe(403);
     server.close();

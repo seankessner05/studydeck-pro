@@ -35,18 +35,31 @@ export function scoreNote(note: Note, terms: string[], today = new Date()): numb
   return score;
 }
 
+/**
+ * `relevance` (from full-text search, higher is better) replaces the simple word count when given; recency still adds
+ * a little, so this week's lecture wins a tie with one from September.
+ */
 export function selectNotes(
   notes: Note[],
   question: string,
   budget = DEFAULT_BUDGET_CHARS,
   today = new Date(),
+  relevance?: Map<string, number>,
 ): Selection {
   const total = notes.reduce((n, x) => n + x.body.length, 0);
   if (total <= budget) return { notes, mode: "all", totalNotes: notes.length };
 
   const terms = tokenize(question);
+  const top = relevance && relevance.size ? Math.max(...relevance.values()) : 0;
+  const score = (n: Note) => {
+    if (!top) return scoreNote(n, terms, today);
+    const days = (today.getTime() - new Date(n.date).getTime()) / 86_400_000;
+    const recent = Number.isFinite(days) && days >= 0 ? Math.pow(0.5, days / 30) : 0;
+    // search relevance on a 0..10 scale, plus up to 1 for being recent
+    return (10 * (relevance!.get(n.id) ?? 0)) / top + recent;
+  };
   const ranked = [...notes]
-    .map((n) => ({ n, s: scoreNote(n, terms, today) }))
+    .map((n) => ({ n, s: score(n) }))
     .sort((a, b) => b.s - a.s);
   const picked: Note[] = [];
   let used = 0;

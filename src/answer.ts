@@ -21,6 +21,8 @@ export interface AnswerInput {
   general?: boolean;
   history?: ChatTurn[];
   today?: Date;
+  /** Full-text search relevance for this question (note id → score), when the search index is available. */
+  rank?: (question: string) => Map<string, number>;
   onMeta?: (meta: AnswerMeta) => void;
   onText?: (chunk: string) => void;
   signal?: AbortSignal;
@@ -34,7 +36,13 @@ export interface AnswerResult extends AnswerMeta {
 
 /** The one place a question becomes a cited answer. The server and the regression runner both call this. */
 export async function answerQuestion(i: AnswerInput): Promise<AnswerResult> {
-  const sel = selectNotes(i.notes, i.question);
+  let relevance: Map<string, number> | undefined;
+  try {
+    relevance = i.rank?.(i.question);
+  } catch {
+    // search is a help, never a requirement: fall back to the simple ranking
+  }
+  const sel = selectNotes(i.notes, i.question, undefined, i.today, relevance);
   const meta: AnswerMeta = {
     notesUsed: sel.notes.map((n) => ({ id: n.id, label: citationLabel(n) })),
     mode: sel.mode,

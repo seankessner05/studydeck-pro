@@ -331,4 +331,16 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    version: 13,
+    name: "notes: full-text search index (SQLite FTS5, ranked with BM25)",
+    sql: `
+      -- A search copy of the note files: rebuilt from them whenever a note changes, never the other way round.
+      CREATE VIRTUAL TABLE note_index USING fts5(
+        id UNINDEXED, course UNINDEXED, date UNINDEXED, version UNINDEXED,
+        title, headings, body,
+        tokenize = 'porter unicode61'
+      );
+    `,
+  },
 ];

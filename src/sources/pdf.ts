@@ -1,15 +1,18 @@
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { encodePng, toGray, type OcrResult } from "./ocr.js";
 
 /**
  * Read the text of a PDF, page by page, with Mozilla's PDF.js: free, local, nothing leaves the computer.
- * Only text the PDF really contains is read. A scanned page (a picture of paper) has no text layer, so it is reported
- * rather than guessed at.
+ * A page with a text layer is read as it is. A scanned page (a picture of paper) has none: when a reader is given,
+ * its picture is read with OCR, keeping only the lines the reader is sure of; otherwise it is reported as a scan.
  */
 
 export interface PdfText {
   pages: string[];
-  /** 1-based numbers of pages with (almost) no text: scans or pure pictures. */
+  /** 1-based numbers of pages left without readable text (a scan nothing could be read from, or a pure picture). */
   scannedPages: number[];
+  /** Pages whose text came from OCR, with how many of the lines seen were clear enough to keep. */
+  ocrPages: { page: number; linesKept: number; linesSeen: number }[];
   /** The title stored inside the PDF, when there is a sensible one. */
   title?: string;
 }
@@ -43,7 +46,22 @@ export function pageText(items: TextItem[]): string {
     .trim();
 }
 
-export async function extractPdf(bytes: Uint8Array): Promise<PdfText> {
+/** The biggest picture painted on a page (a scanned page is one picture), or undefined when there is none. */
+async function pagePicture(page: any): Promise<{ width: number; height: number; kind: number; data: Uint8Array } | undefined> {
+  const ops = await page.getOperatorList();
+  let best: any;
+  for (let i = 0; i < ops.fnArray.length; i++) {
+    if (ops.fnArray[i] !== OPS.paintImageXObject) continue;
+    const id = ops.argsArray[i][0];
+    const img = await new Promise<any>((res) => page.objs.get(id, res));
+    if (img?.data && [1, 2, 3].includes(img.kind) && (!best || img.width * img.height > best.width * best.height)) best = img;
+  }
+  // too small to hold text (a logo, a bullet) is not a page scan
+  return best && best.width >= 400 && best.height >= 400 ? best : undefined;
+}
+
+/** `read` turns a page picture (PNG bytes) into text; leave it out to skip OCR. */
+export async function extractPdf(bytes: Uint8Array, read?: (png: Buffer) => Promise<OcrResult>): Promise<PdfText> {
   if (bytes.byteLength > MAX_PDF_BYTES) throw new PdfError(`That PDF is over ${MAX_PDF_BYTES / 1024 / 1024} MB.`);
   if (!(bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)) throw new PdfError("That file isn't a PDF.");
   // No font programs, no system fonts, no network: text only. PDF.js takes ownership of the buffer it is given,
@@ -61,10 +79,19 @@ export async function extractPdf(bytes: Uint8Array): Promise<PdfText> {
     if (doc.numPages > MAX_PDF_PAGES) throw new PdfError(`That PDF has ${doc.numPages} pages; the most is ${MAX_PDF_PAGES}. Split it into parts.`);
     const pages: string[] = [];
     const scannedPages: number[] = [];
+    const ocrPages: PdfText["ocrPages"] = [];
     for (let i = 1; i <= doc.numPages; i++) {
       const page = await doc.getPage(i);
       const content = await page.getTextContent();
-      const t = pageText(content.items as TextItem[]);
+      let t = pageText(content.items as TextItem[]);
+      if (t.replace(/\s/g, "").length < MIN_PAGE_TEXT && read) {
+        const pic = await pagePicture(page);
+        if (pic) {
+          const r = await read(encodePng(toGray(pic)));
+          ocrPages.push({ page: i, linesKept: r.linesKept, linesSeen: r.linesSeen });
+          t = r.text;
+        }
+      }
       pages.push(t);
       if (t.replace(/\s/g, "").length < MIN_PAGE_TEXT) scannedPages.push(i);
       page.cleanup();
@@ -78,7 +105,7 @@ export async function extractPdf(bytes: Uint8Array): Promise<PdfText> {
     } catch {
       // no metadata is fine
     }
-    return { pages, scannedPages, title };
+    return { pages, scannedPages, ocrPages, title };
   } finally {
     await task.destroy();
   }

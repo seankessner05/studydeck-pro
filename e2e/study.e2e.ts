@@ -396,6 +396,23 @@ test.describe("adding a PDF", () => {
   });
 });
 
+test.describe("search", () => {
+  test("searching notes ranks matches and marks the matching words; a match opens the note", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await page.locator('[data-view="notes"]').click();
+    await page.locator("#notesSearch").fill("marginal revenue");
+    await expect(page.locator("#notesGrid")).toContainText("best first");
+    await expect(page.locator("#notesGrid mark").first()).toBeVisible();
+    await expect(page.locator("#notesGrid [data-open]").first()).toContainText("Monopoly pricing");
+    await page.locator("#notesGrid [data-open]").first().click();
+    await expect(page.locator("#source")).toBeVisible();
+    await page.locator("#notesSearch").fill("zzzz qqqq");
+    await expect(page.locator("#notesGrid")).toContainText("No notes match that search.");
+    expect(problems).toEqual([]);
+  });
+});
+
 test.describe("step by step", () => {
   test("a problem worked step by step: each step checked, its value shown, and a step score at the end", async ({ page }) => {
     const problems = watch(page);

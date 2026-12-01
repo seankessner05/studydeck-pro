@@ -40,7 +40,9 @@ import { Suggester } from "./suggest.js";
 import { ExamBuildError, StyledError, applyStyledWritten, blueprintPoints, buildStyledExam, createStyledSitting, getStyled, listStyled, loadBlueprint, pendingStyledWritten, submitStyled } from "./study/styled.js";
 import { keepAwake } from "./study/awake.js";
 import { auditQuestion } from "./study/standalone.js";
-import { importPdf } from "./sources/import.js";
+import { importFile } from "./sources/import.js";
+import { ocr } from "./sources/ocr.js";
+import { searchNotes, syncIndex } from "./search.js";
 import { graphLabels } from "./study/graphs.js";
 import { parseJsonList } from "./study/cardgen.js";
 import { WalkError, buildWalkPrompts, validateWalkthrough, walkFrames, type WalkStep } from "./study/walkthrough.js";
@@ -192,6 +194,17 @@ export function createApp(rawDeps: AppDeps) {
     res.json({ ...note, label: citationLabel(note) });
   });
 
+  // Search every note (or one class): ranked passages with the matched words marked.
+  app.get("/api/notes/search", (req, res) => {
+    const c = current();
+    const course = String(req.query.course ?? "all");
+    const text = String(req.query.q ?? "").slice(0, 200);
+    if (course !== "all" && !idsOf(c.courses).includes(course)) return res.status(404).json({ error: "Unknown course" });
+    const db = sdb();
+    syncIndex(db, loadNotes("all", c.dir, activeIdsOf(c.courses)));
+    res.json({ query: text, hits: searchNotes(db, text, { courses: course === "all" ? undefined : [course], limit: 40 }) });
+  });
+
   app.get("/api/notes", (req, res) => {
     const c = current();
     const course = String(req.query.course ?? "all");
@@ -262,6 +275,11 @@ export function createApp(rawDeps: AppDeps) {
       const notes = loadNotes(course, cur.dir, activeIdsOf(cur.courses));
       const r = await answerQuestion({
         runner: deps.runner, notes, courses: cur.courses, question: q, general, history,
+        rank: (question) => {
+          const db = sdb();
+          syncIndex(db, notes);
+          return new Map(searchNotes(db, question, { courses: [...new Set(notes.map((n) => n.course))], limit: 400 }).map((h) => [h.id, h.score]));
+        },
         onMeta: (meta) => send("meta", meta),
         onText: (chunk) => send("delta", chunk),
         signal: abort.signal,
@@ -935,12 +953,14 @@ export function createApp(rawDeps: AppDeps) {
     const b = req.body ?? {};
     const name = typeof b.name === "string" && b.name.trim() ? b.name.trim().slice(0, 200) : "upload.pdf";
     if (typeof b.data !== "string" || !b.data) return res.status(400).json({ error: "No file was sent." });
+    // OCR reads a few seconds per scanned page: give a long scan time to finish
+    req.setTimeout(10 * 60_000);
     try {
       const bytes = new Uint8Array(Buffer.from(b.data, "base64"));
-      const r = await importPdf({ bytes, fileName: name, notesDir: deps.notesDir });
+      const r = await importFile({ bytes, fileName: name, notesDir: deps.notesDir, read: (img) => ocr.read(img) });
       res.json(r);
     } catch (e) {
-      res.status(e instanceof PdfError ? 400 : 500).json({ error: e instanceof PdfError ? e.message : "That PDF couldn't be added." });
+      res.status(e instanceof PdfError ? 400 : 500).json({ error: e instanceof PdfError ? e.message : "That file couldn't be added." });
     }
   });
 
@@ -1082,7 +1102,7 @@ function main() {
   let watcher: FolderWatcher | undefined;
   try {
     fs.mkdirSync(watchDir, { recursive: true });
-    watcher = watchFolder({ folder: watchDir, notesDir: NOTES_DIR, onEvent: (e) => console.log(e.error ? `PDF ${e.file}: ${e.error}` : `Added ${e.file} to your Inbox as "${e.result?.title}"`) });
+    watcher = watchFolder({ folder: watchDir, notesDir: NOTES_DIR, read: (img) => ocr.read(img), onEvent: (e) => console.log(e.error ? `PDF ${e.file}: ${e.error}` : `Added ${e.file} to your Inbox as "${e.result?.title}"`) });
   } catch (e) {
     console.warn(`Couldn't watch ${watchDir} for PDFs: ${e instanceof Error ? e.message : e}`);
   }

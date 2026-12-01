@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { importPdf, type ImportResult } from "./import.js";
+import { SOURCE_EXT, importFile, type ImportResult } from "./import.js";
+import type { OcrResult } from "./ocr.js";
 
 /**
  * A folder on this computer that StudyDeck watches for PDFs. Drop a file in (or save one there) and it becomes an
@@ -36,12 +37,12 @@ function listPdfs(dir: string, depth = 0): string[] {
     if (e.name.startsWith(".")) continue;
     const p = path.join(dir, e.name);
     if (e.isDirectory()) out.push(...listPdfs(p, depth + 1));
-    else if (e.isFile() && /\.pdf$/i.test(e.name)) out.push(p);
+    else if (e.isFile() && SOURCE_EXT.test(e.name)) out.push(p);
   }
   return out;
 }
 
-export function watchFolder(o: { folder: string; notesDir: string; intervalMs?: number; settleMs?: number; onEvent?: (e: SourceEvent) => void; now?: () => number }): FolderWatcher {
+export function watchFolder(o: { folder: string; notesDir: string; intervalMs?: number; settleMs?: number; onEvent?: (e: SourceEvent) => void; now?: () => number; read?: (img: Buffer) => Promise<OcrResult> }): FolderWatcher {
   const now = o.now ?? Date.now;
   const settleMs = o.settleMs ?? 3_000;
   /** path → "size:mtime" of the version last imported (or found broken), so it isn't read again until it changes */
@@ -72,7 +73,7 @@ export function watchFolder(o: { folder: string; notesDir: string; intervalMs?: 
         continue;
       }
       try {
-        const result = await importPdf({ bytes: new Uint8Array(fs.readFileSync(file)), fileName: path.basename(file), notesDir: o.notesDir });
+        const result = await importFile({ bytes: new Uint8Array(fs.readFileSync(file)), fileName: path.basename(file), notesDir: o.notesDir, read: o.read });
         done.set(file, key);
         if (result.status === "added") record({ at: now(), file: path.basename(file), result });
       } catch (e) {
