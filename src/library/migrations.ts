@@ -320,4 +320,15 @@ export const MIGRATIONS: Migration[] = [
       ALTER TABLE problems ADD COLUMN graph TEXT;
     `,
   },
+  {
+    version: 12,
+    name: "study: graph walkthroughs for quiz questions",
+    sql: `
+      CREATE TABLE walkthroughs (
+        question_id TEXT PRIMARY KEY REFERENCES questions (id) ON DELETE CASCADE,
+        steps       TEXT NOT NULL,                  -- JSON: checked steps (labels to show, narration, quote)
+        created_at  INTEGER NOT NULL
+      );
+    `,
+  },
 ];

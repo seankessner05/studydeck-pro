@@ -109,11 +109,13 @@ export function copiesNote(stem: string, answers: string, quote: string, noteBod
 }
 
 /** Why a saved question fails today's rules, or undefined if it passes. Used to clean up questions made under older rules. */
-export function auditQuestion(q: { kind: string; stem: string; options: string[]; answer: number[]; explanation: string; quote: string | null }, noteBody: string | undefined): string | undefined {
-  const unseen = unseenReference(q.stem) ?? q.options.map((o) => unseenReference(o)).find(Boolean) ?? unseenReference(q.explanation, true);
+export function auditQuestion(q: { kind: string; stem: string; options: string[]; answer: number[]; explanation: string; quote: string | null; shownLabels?: string[] }, noteBody: string | undefined): string | undefined {
+  // a question that comes with its own graph may name that graph's curves and points
+  const shown = q.shownLabels ?? [];
+  const unseen = unseenReference(q.stem, false, shown) ?? q.options.map((o) => unseenReference(o, false, shown)).find(Boolean) ?? unseenReference(q.explanation, true, shown);
   if (unseen) return `points at something it doesn't show (“${unseen}”)`;
   if (noteBody && q.quote) {
-    const copied = copiesNote(q.stem, q.kind === "tf" ? "" : q.answer.map((i) => q.options[i] ?? "").join(" "), q.quote, noteBody);
+    const copied = copiesNote(q.stem, q.kind === "tf" || q.kind === "drag" ? "" : q.answer.map((i) => q.options[i] ?? "").join(" "), q.quote, noteBody);
     if (copied) return `copies the notes (${copied})`;
   }
   return undefined;

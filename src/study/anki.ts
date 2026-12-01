@@ -40,7 +40,7 @@ export function exportCards(db: Db, course: string): AnkiExport {
 /** Quiz questions as Anki cards: the question and its options on the front, the answer and explanation on the back. */
 export function exportQuestions(db: Db, course: string): AnkiExport {
   const rows = db
-    .prepare(`SELECT course, section, kind, stem, options, answer, explanation, quote FROM questions ${course === "all" ? "" : "WHERE course = ?"} ORDER BY course, note_id, created_at`)
+    .prepare(`SELECT course, section, kind, stem, options, answer, explanation, quote FROM questions WHERE kind != 'drag' ${course === "all" ? "" : "AND course = ?"} ORDER BY course, note_id, created_at`)
     .all(...(course === "all" ? [] : [course])) as { course: string; section: string | null; kind: string; stem: string; options: string; answer: string; explanation: string; quote: string | null }[];
   const lines = rows.map((r) => {
     const options: string[] = JSON.parse(r.options);

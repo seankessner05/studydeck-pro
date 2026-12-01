@@ -359,3 +359,141 @@ export function axisFor(name: string, g: GraphSpec): "x" | "y" | undefined {
 /** Graph text for prompts: the rules Claude follows to describe a graph. */
 export const GRAPH_SPEC_RULE =
   'GRAPH SPEC: {"x":{"label":"Output (Y)","max":200},"y":{"label":"Price level (P)","max":10},"curves":[{"label":"AD","y":"8 - 0.03*x"},{"label":"SRAS","y":"2 + 0.02*x"},{"label":"LRAS","x":"120"}],"points":[{"label":"E1","on":["AD","SRAS"]}],"values":true}. Axes start at 0 unless you give "min". Each curve is "y" as an arithmetic expression in x, or "x" as an expression in y (a vertical line is {"x":"120"}). Use + - * / ^ ( ) and numbers only. Curve labels are short (AD, SRAS, MS, L(r,Y), IS, LM). Every curve must be clearly visible inside the axes, and every point must be where its two curves cross exactly once inside the axes. Set "values": true only if the student should read numbers off the graph (the points\' coordinates are then marked on the axes).';
+
+// ---------- "drag the new equilibrium": the app knows the answer and recognises the usual mistakes ----------
+
+/** How close a dragged dot must be, as a share of each axis's length (about 4.5% of the way across). */
+export const DRAG_TOLERANCE = 0.045;
+
+export type DragMistake = "correct" | "stay" | "reversed" | "wrong-curve";
+
+export interface DragJudgement {
+  correct: boolean;
+  /** Which known answer the dot is closest to, or null when it matches none. */
+  matched: DragMistake | null;
+  /** Curves (after the change) the dot lies on. */
+  onCurves: string[];
+  /** One or two sentences for the student. */
+  message: string;
+  /** The true new equilibrium, computed from the equations. */
+  target: { x: number; y: number };
+}
+
+const moved = (g: GraphSpec) => g.curves.filter((c) => c.after);
+const prime = (c: CurveSpec) => (c.after ? `${c.label}′` : c.label);
+
+/** The two curves that set the equilibrium (points[0]), as specs. */
+function eqCurves(g: GraphSpec): [CurveSpec, CurveSpec] {
+  const p = g.points[0];
+  if (!p) throw new GraphError("the graph needs its starting equilibrium as its first point");
+  const by = new Map(g.curves.map((c) => [c.label, c]));
+  return [by.get(p.on[0])!, by.get(p.on[1])!];
+}
+
+/** Every answer worth recognising: the right one and the common wrong ones, computed from the equations. */
+export function dragCandidates(g: GraphSpec): Partial<Record<DragMistake, { x: number; y: number }>> {
+  const [a, b] = eqCurves(g);
+  if (!a.after && !b.after) throw new GraphError("neither curve that sets the equilibrium moves");
+  const out: Partial<Record<DragMistake, { x: number; y: number }>> = {};
+  out.correct = crossing(a, b, g, true);
+  out.stay = crossing(a, b, g);
+  // the mirror image: each moved curve moved the other way by the same amount
+  const flip = (c: CurveSpec): CurveSpec => (c.after ? { ...c, after: `2*(${c.expr}) - (${c.after})` } : c);
+  try {
+    out.reversed = crossing(flip(a), flip(b), g, true);
+  } catch {
+    // the reversed move leaves the graph: nothing to recognise
+  }
+  // the wrong curve: the curve that stayed put moved sideways by as much as the one that moved
+  const [m, o] = a.after && !b.after ? [a, b] : b.after && !a.after ? [b, a] : [undefined, undefined];
+  if (m && o) {
+    try {
+      const y0 = out.stay.y;
+      let dx: number | undefined;
+      if (m.of === "x") dx = (compute(m.after!, { y: y0 }) as { value?: number }).value! - (compute(m.expr, { y: y0 }) as { value?: number }).value!;
+      else {
+        const level: CurveSpec = { label: "_level", of: "y", expr: String(y0), dashed: false };
+        dx = crossing({ ...m, expr: m.after! }, level, g).x - out.stay.x;
+      }
+      if (dx !== undefined && Number.isFinite(dx) && Math.abs(dx) > 1e-9) {
+        const shifted: CurveSpec = o.of === "y" ? { ...o, after: o.expr.replace(/\bx\b/g, `(x - (${dx}))`) } : { ...o, after: `(${o.expr}) + (${dx})` };
+        out["wrong-curve"] = crossing({ ...m, after: undefined }, shifted, g, true);
+      }
+    } catch {
+      // can't be worked out cleanly (a flat curve, the shifted curve leaves the graph): skip it
+    }
+  }
+  return out;
+}
+
+/** The question is fair only if the right point is clearly apart from where things started. */
+export function dragProblem(g: GraphSpec): string | undefined {
+  try {
+    const c = dragCandidates(g);
+    const sx = g.x.max - g.x.min, sy = g.y.max - g.y.min;
+    const d = Math.hypot((c.correct!.x - c.stay!.x) / sx, (c.correct!.y - c.stay!.y) / sy);
+    if (d < 2 * DRAG_TOLERANCE) return "the new equilibrium is too close to the old one to drag to";
+    return undefined;
+  } catch (e) {
+    return e instanceof GraphError ? e.message : "the new equilibrium can't be worked out";
+  }
+}
+
+const word = (v: Effect) => (v === "up" ? "rises" : v === "down" ? "falls" : "stays the same");
+const short = (label: string) => label.replace(/\s*\([^)]*\)\s*$/, "").trim() || label;
+
+/** Grade a dragged dot (in the graph's own units) and say which mistake it looks like. */
+export function judgeDrag(g: GraphSpec, point: { x: number; y: number }): DragJudgement {
+  const cands = dragCandidates(g);
+  const sx = g.x.max - g.x.min, sy = g.y.max - g.y.min;
+  const dist = (p: { x: number; y: number }) => Math.hypot((point.x - p.x) / sx, (point.y - p.y) / sy);
+  const order: DragMistake[] = ["correct", "stay", "reversed", "wrong-curve"];
+  let matched: DragMistake | null = null;
+  let best = Infinity;
+  for (const k of order) {
+    const p = cands[k];
+    if (!p) continue;
+    const d = dist(p);
+    if (d <= DRAG_TOLERANCE && d < best - 1e-12) { matched = k; best = d; }
+  }
+  const [a, b] = eqCurves(g);
+  const near = (c: CurveSpec) => {
+    const e = c.after ?? c.expr;
+    if (c.of === "y") {
+      const v = (compute(e, { x: point.x }) as { value?: number }).value;
+      return v !== undefined && Math.abs(v - point.y) / sy <= DRAG_TOLERANCE;
+    }
+    const v = (compute(e, { y: point.y }) as { value?: number }).value;
+    return v !== undefined && Math.abs(v - point.x) / sx <= DRAG_TOLERANCE;
+  };
+  const onCurves = [a, b].filter(near).map(prime);
+  const eq = equilibriumShift(g)!;
+  const mv = moved(g).filter((c) => c === a || c === b);
+  const mvNames = mv.map(prime).join(" and ");
+  const effects = `${short(g.x.label)} ${word(eq.x)} and ${short(g.y.label)} ${word(eq.y)}`;
+  const target = cands.correct!;
+  let message: string;
+  switch (matched) {
+    case "correct":
+      message = `Right. The new equilibrium is where ${prime(a)} meets ${prime(b)}: ${effects}.`;
+      break;
+    case "stay":
+      message = `That's the old equilibrium. ${mv.map((c) => c.label).join(" and ")} moved, so the old point is no longer on both curves: find where they cross now.`;
+      break;
+    case "reversed":
+      message = `The direction is reversed. With ${mvNames} where it is now, ${effects}.`;
+      break;
+    case "wrong-curve": {
+      const other = (mv[0] === a ? b : a).label;
+      message = `That's where things would be if ${other} had moved instead. Here it was ${mv[0].label} that moved, so ${effects}.`;
+      break;
+    }
+    default:
+      message = onCurves.length === 1
+        ? `Your dot is on ${onCurves[0]} but not on ${[prime(a), prime(b)].find((n) => n !== onCurves[0])}. The equilibrium has to be on both curves, where they cross.`
+        : onCurves.length === 2
+          ? `Close, but not quite where the curves cross: ${effects}.`
+          : `Your dot is on neither curve. The new equilibrium is where ${prime(a)} and ${prime(b)} cross: ${effects}.`;
+  }
+  return { correct: matched === "correct", matched, onCurves, message, target };
+}

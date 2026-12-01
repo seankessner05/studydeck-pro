@@ -157,7 +157,7 @@ export function init() {
       }
       if (q && /^[1-5]$/.test(e.key)) { e.preventDefault(); pickOption(Number(e.key) - 1); return; }
       if (q && q.kind !== "tf" && /^[a-eA-E]$/.test(e.key)) { e.preventDefault(); pickOption("abcde".indexOf(e.key.toLowerCase())); return; }
-      if (q && q.kind === "multi" && e.key === "Enter") { e.preventDefault(); submitQuizAnswer(); }
+      if (q && (q.kind === "multi" || q.kind === "drag") && e.key === "Enter") { e.preventDefault(); submitQuizAnswer(); }
       return;
     }
     if (state.view === "study" && S_.sub !== "quiz" && S_.mode === "play" && !typingNow && !e.metaKey && !e.ctrlKey) {

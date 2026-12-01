@@ -111,7 +111,8 @@ export interface CreatedSitting {
 export function createSitting(db: Db, o: NewSitting, now = new Date(), rand: () => number = Math.random): CreatedSitting {
   const want = PRESETS[o.preset];
   const inScope = (col: string) => (o.noteIds.length ? `AND ${col} IN (${o.noteIds.map(() => "?").join(",")})` : "AND 0");
-  const qRows = db.prepare(`SELECT * FROM questions WHERE course = ? ${inScope("note_id")}`).all(o.course, ...o.noteIds) as any[];
+  // drag-the-equilibrium questions need the interactive graph, which the exam page doesn't have: quiz only
+  const qRows = db.prepare(`SELECT * FROM questions WHERE course = ? AND kind != 'drag' ${inScope("note_id")}`).all(o.course, ...o.noteIds) as any[];
   const pRows = db.prepare(`SELECT * FROM problems WHERE course = ? ${inScope("note_id")}`).all(o.course, ...o.noteIds) as any[];
   const mcq = pickSpread(qRows, want.mcq, rand);
   const problems = pickSpread(pRows, want.problems, rand);

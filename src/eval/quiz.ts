@@ -55,11 +55,11 @@ export function summarizeQuizEval(rows: QuizNoteEval[]): QuizEvalSummary {
   const rejected = Object.values(rejectedByReason).reduce((n, v) => n + (v ?? 0), 0);
   const considered = kept + rejected - (rejectedByReason.duplicate ?? 0);
   const checked = ok.reduce((n, r) => n + r.checked, 0);
-  const byKind: Record<QKind, number> = { single: 0, multi: 0, tf: 0 };
+  const byKind: Record<QKind, number> = { single: 0, multi: 0, tf: 0, drag: 0 };
   const positions = [0, 0, 0, 0, 0];
   for (const q of questions) {
     byKind[q.kind]++;
-    if (q.kind !== "tf") for (const a of q.answer) positions[a]++;
+    if (q.kind === "single" || q.kind === "multi") for (const a of q.answer) positions[a]++;
   }
   const singles = questions.filter((q) => q.kind === "single");
   return {
@@ -139,7 +139,7 @@ async function main() {
   const s = summarizeQuizEval(rows);
   const pct = (x: number) => `${(100 * x).toFixed(0)}%`;
   console.log(`\n${s.kept} questions kept, ${s.rejected} dropped · keep rate ${pct(s.keepRate)} · ${s.perNote.toFixed(1)} per lecture · ${s.secondsPerNote.toFixed(1)}s per lecture · ${s.calls} calls · ~$${s.costUsd.toFixed(2)}`);
-  console.log(`  mix: ${s.byKind.single} single, ${s.byKind.multi} select-all, ${s.byKind.tf} true/false`);
+  console.log(`  mix: ${s.byKind.single} single, ${s.byKind.multi} select-all, ${s.byKind.tf} true/false, ${s.byKind.drag} drag-the-equilibrium`);
   console.log(`  second solve agreed with the key on ${pct(s.secondSolveAgreement)} of the questions that reached it`);
   console.log(`  right answer by position A–E: ${s.answerPositions.join(" / ")}   ·   right option is the longest: ${pct(s.longestIsRight)} of single-answer questions (chance is 25%), clearly the longest: ${pct(s.lengthTellRate)}`);
   for (const [k, v] of Object.entries(s.rejectedByReason)) console.log(`  dropped for “${Q_REJECT_LABEL[k as QRejectReason]}”: ${v}`);

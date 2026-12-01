@@ -6,9 +6,10 @@ import { materialGuidance, profileGuidance } from "../profiles.js";
 import { MATH_RULE, mathProblem, plainMath } from "./mathtext.js";
 import { CALL_TIMEOUT_MS, checkableNumbers, isCompoundQuestion, jaccard, parseJsonList, sectionFor, type Density } from "./cardgen.js";
 import { copiesNote, unseenReference } from "./standalone.js";
-import { GRAPH_SPEC_RULE, GraphError, buildFigure, graphLabels, parseGraph, shownNumbers, type GraphSpec } from "./graphs.js";
+import { GRAPH_SPEC_RULE, GraphError, buildFigure, dragCandidates, dragProblem, equilibriumShift, graphLabels, parseGraph, round, shownNumbers, type GraphSpec } from "./graphs.js";
 
-export type QKind = "single" | "multi" | "tf";
+/** "drag": the student drags a dot to the new equilibrium on a graph the app draws; the app computes the answer. */
+export type QKind = "single" | "multi" | "tf" | "drag";
 
 /** Questions to ask Claude for, per lecture. */
 export const QUIZ_TARGET: Record<Density, number> = { light: 4, normal: 6, thorough: 10 };
@@ -126,10 +127,11 @@ export function buildQuestionPrompts(note: Note, opts: QuizPromptOptions): { sys
     `12. ${MATH_RULE}`,
     '13. GRAPHS: where SEEING a graph is the point (which curve shifts, where the new equilibrium is, reading a value off it), you may attach "graph" to a question. The app draws it from your equations, so it is exact. Refer to it as "the graph" and use its curve and point labels exactly ("curve AD", "point E1"). The graph shows the situation AFTER or BEFORE a change, or both (a moved curve gets its own label, e.g. AD2, with "dashed": true). Never ask about areas. Any number in the right answer or explanation must be written in the stem or marked on the graph ("values": true). When the note teaches a graph (supply and demand, AD-AS, IS-LM, the money market, the Keynesian cross, the Solow diagram...), write at least one question that comes with that graph; at most a third of the questions get one.',
     `   ${GRAPH_SPEC_RULE}`,
+    '14. DRAG (only when the note teaches a graph where a change moves an equilibrium): "kind":"drag" asks the student to drag a dot to the NEW equilibrium after a change. Give "graph" showing the STARTING situation, with "after" on the curve(s) the change moves (their new equation) and points[0] = the starting equilibrium where the two curves cross. The stem describes the change in words, never which way the curve moves or where the new point is ("The central bank buys bonds. Drag the dot to the new equilibrium."). No options and no answer: the app works out the right point. The explanation says why that curve moves and what happens to each axis variable. At most one drag question per lecture.',
     style ? `\nCOURSE STYLE\n${style}` : "",
     materialGuidance(opts.courses, note.course, "quiz") ? `\nSUBJECT\n${materialGuidance(opts.courses, note.course, "quiz")}` : "",
     "",
-    'OUTPUT: ONLY a JSON array, no prose and no code fences. Examples of the three shapes: [{"kind":"single","stem":"...","options":["...","...","...","..."],"answer":["B"],"explanation":"...","quote":"...","section":"..."},{"kind":"multi","stem":"Select all that apply: ...","options":["...","...","...","...","..."],"answer":["A","D"],"explanation":"...","quote":"...","section":"..."},{"kind":"tf","stem":"...","answer":true,"explanation":"...","quote":"...","section":"..."}]',
+    'OUTPUT: ONLY a JSON array, no prose and no code fences. A drag question is {"kind":"drag","stem":"...","graph":{...},"explanation":"...","quote":"...","section":"..."}. Examples of the three other shapes: [{"kind":"single","stem":"...","options":["...","...","...","..."],"answer":["B"],"explanation":"...","quote":"...","section":"..."},{"kind":"multi","stem":"Select all that apply: ...","options":["...","...","...","...","..."],"answer":["A","D"],"explanation":"...","quote":"...","section":"..."},{"kind":"tf","stem":"...","answer":true,"explanation":"...","quote":"...","section":"..."}]',
   ]
     .filter((l) => l !== "")
     .join("\n");
@@ -253,6 +255,7 @@ export function validateQuestions(
   let tfCount = 0;
   const graphCap = Math.max(1, Math.ceil(Math.min(max, raw.length) / 3));
   let graphCount = 0;
+  let dragCount = 0;
 
   for (const item of raw) {
     const c = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
@@ -263,12 +266,12 @@ export function validateQuestions(
     const quote = typeof c.quote === "string" ? c.quote.trim() : "";
     const reject = (reason: QRejectReason, detail?: string) => rejected.push({ stem: stem || "(empty)", reason, detail });
 
-    if (!["single", "multi", "tf"].includes(kind) || !stem || !explanation || !quote) { reject("malformed"); continue; }
+    if (!["single", "multi", "tf", "drag"].includes(kind) || !stem || !explanation || !quote) { reject("malformed"); continue; }
     if (stem.length > MAX_STEM || explanation.length > MAX_EXPLANATION) { reject("too_long"); continue; }
     const badMath = [stem, explanation, ...(Array.isArray(c.options) ? c.options.filter((o): o is string => typeof o === "string") : [])].map(mathProblem).find(Boolean);
     if (badMath) { reject("bad_math", badMath); continue; }
     if (/\b(according to|as (stated|mentioned|said) in|in) (the|these|my) (notes?|lecture|transcript|slides?)\b/i.test(stem)) { reject("refers_to_notes"); continue; }
-    if (kind !== "tf" && isCompoundQuestion(stem)) { reject("two_questions"); continue; }
+    if (kind !== "tf" && kind !== "drag" && isCompoundQuestion(stem)) { reject("two_questions"); continue; }
     // A graph the app will draw next to the question: checked first, since its labels may be named in the text.
     let graph: GraphSpec | undefined;
     if (c.graph !== undefined && c.graph !== null) {
@@ -279,6 +282,11 @@ export function validateQuestions(
         continue;
       }
     }
+    if (kind === "drag") {
+      const problem = graph ? dragProblem(graph) : "a drag question needs a graph";
+      if (problem) { reject("bad_graph", problem); continue; }
+      if (dragCount >= 1) { reject("too_many_graphs", "one drag question per lecture"); continue; }
+    }
     const shown = graph ? graphLabels(graph) : [];
     const unseen = unseenReference(stem, false, shown) ?? (Array.isArray(c.options) ? (c.options as unknown[]).map((o) => (typeof o === "string" ? unseenReference(o, false, shown) : undefined)).find(Boolean) : undefined) ?? unseenReference(explanation, true, shown);
     if (unseen) { reject("not_self_contained", unseen); continue; }
@@ -287,7 +295,10 @@ export function validateQuestions(
     // options and answer
     let options: string[];
     let answer: number[];
-    if (kind === "tf") {
+    if (kind === "drag") {
+      options = [];
+      answer = [];
+    } else if (kind === "tf") {
       const truth = truthValue(c.answer);
       if (truth === undefined) { reject("bad_answer"); continue; }
       options = ["True", "False"];
@@ -311,12 +322,14 @@ export function validateQuestions(
 
     // A new situation may bring its own numbers in the stem. The right option(s) and the explanation may only use numbers
     // from the note or the stem, so a computed answer can't slip in unchecked (computed answers belong to practice problems).
-    const allowed = new Set([...noteNumbers, ...checkableNumbers(plainMath(stem)), ...(graph ? checkableNumbers(shownNumbers(graph).join(" ")) : [])]);
-    const checked = [explanation, ...answer.map((i) => (kind === "tf" ? "" : options[i]))];
+    // a drag question's explanation may name the new equilibrium, which the app computed itself
+    const target = kind === "drag" && graph ? dragCandidates(graph).correct! : undefined;
+    const allowed = new Set([...noteNumbers, ...checkableNumbers(plainMath(stem)), ...(graph ? checkableNumbers(shownNumbers(graph).join(" ")) : []), ...(target ? checkableNumbers(`${round(target.x)} ${round(target.y)}`) : [])]);
+    const checked = [explanation, ...answer.map((i) => (kind === "tf" || kind === "drag" ? "" : options[i]))];
     const stray = checkableNumbers(plainMath(checked.join(" "))).filter((n) => !allowed.has(n));
     if (stray.length) { reject("number_not_in_note", stray.join(", ")); continue; }
 
-    const copied = copiesNote(plainMath(stem), plainMath(kind === "tf" ? "" : answer.map((i) => options[i]).join(" ")), quote, note.body);
+    const copied = copiesNote(plainMath(stem), plainMath(kind === "tf" || kind === "drag" ? "" : answer.map((i) => options[i]).join(" ")), quote, note.body);
     if (copied) { reject("copies_note", copied); continue; }
 
     if (seen.some((s) => normalize(s) === normalize(stem) || jaccard(s, stem) >= 0.8)) { reject("duplicate"); continue; }
@@ -327,11 +340,12 @@ export function validateQuestions(
     seen.push(stem);
     if (kind === "tf") tfCount++;
     if (graph) graphCount++;
+    if (kind === "drag") dragCount++;
     // Shuffle single/multi options and move the answer key with them.
     let finalOptions = options;
     let finalAnswer = answer;
     let finalExplanation = explanation;
-    if (kind !== "tf") {
+    if (kind === "single" || kind === "multi") {
       const order = shuffled(options.map((_, i) => i), rand);
       finalOptions = order.map((i) => options[i]);
       finalAnswer = answer.map((a) => order.indexOf(a)).sort((a, b) => a - b);
@@ -373,6 +387,7 @@ export function buildSolverPrompts(note: Note, questions: GeneratedQuestion[], c
     // The solver reads the graph the way the student sees it: in words, with only the values marked on it.
     const seen = q.graph ? `\n[${buildFigure(q.graph).description}]` : "";
     if (q.kind === "tf") return `Q${i + 1} (true or false): ${q.stem}${seen}`;
+    if (q.kind === "drag") return `Q${i + 1} (where does the equilibrium go?): ${q.stem}${seen}\nAnswer with the direction each axis variable moves at the new equilibrium: {"x":"up|down|same","y":"up|down|same"} (x is the horizontal axis).`;
     const head = q.kind === "multi" ? "select ALL that apply" : "choose ONE";
     return `Q${i + 1} (${head}): ${q.stem}${seen}\n${q.options.map((o, k) => `${LETTERS[k]}. ${o}`).join("\n")}`;
   });
@@ -393,6 +408,13 @@ export function compareWithKey(questions: GeneratedQuestion[], solved: unknown[]
     const r = byN.get(i + 1);
     if (!r) return "not_checked";
     if (r.ambiguous === true) return "ambiguous";
+    if (q.kind === "drag") {
+      const want = q.graph ? equilibriumShift(q.graph) : undefined;
+      const a = (r.answer && typeof r.answer === "object" ? r.answer : {}) as Record<string, unknown>;
+      const dir = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase() : "");
+      if (!want || !dir(a.x) || !dir(a.y)) return "not_checked";
+      return dir(a.x) === want.x && dir(a.y) === want.y ? "ok" : "key_disagrees";
+    }
     let got: number[] | undefined;
     if (q.kind === "tf") {
       const t = truthValue(r.answer);

@@ -10,11 +10,33 @@ const COLOURS = ["text-brand-500", "text-rose-500", "text-emerald-600 dark:text-
 
 const fmt = (v) => String(Number(Number(v).toPrecision(4)));
 
-/** An SVG string for a figure. `caption` is shown under it (optional). */
-export function figureSvg(fig, caption = "") {
+const pxOf = (fig, x) => M.left + ((x - fig.x.min) / (fig.x.max - fig.x.min)) * (W - M.left - M.right);
+const pyOf = (fig, y) => H - M.bottom - ((y - fig.y.min) / (fig.y.max - fig.y.min)) * (H - M.top - M.bottom);
+
+/** Where a pointer is, in the graph's own units (clamped to the axes). For dragging a dot. */
+export function pointerToData(svg, clientX, clientY) {
+  const box = svg.getBoundingClientRect();
+  const sx = ((clientX - box.left) / box.width) * W, sy = ((clientY - box.top) / box.height) * H;
+  const d = svg.dataset;
+  const xmin = Number(d.xmin), xmax = Number(d.xmax), ymin = Number(d.ymin), ymax = Number(d.ymax);
+  const x = xmin + ((sx - M.left) / (W - M.left - M.right)) * (xmax - xmin);
+  const y = ymin + ((H - M.bottom - sy) / (H - M.top - M.bottom)) * (ymax - ymin);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  return { x: clamp(x, xmin, xmax), y: clamp(y, ymin, ymax) };
+}
+
+/** Pixel position (in the SVG's own units) of a point, for moving a dot without redrawing the graph. */
+export const dataToSvg = (fig, p) => ({ cx: pxOf(fig, p.x), cy: pyOf(fig, p.y) });
+
+/**
+ * An SVG string for a figure. `caption` is shown under it (optional).
+ * opts.drag: a dot the student can drag ({x, y} in the graph's units); opts.marks: extra labelled rings
+ * ({x, y, label, tone: "you" | "answer"}) for showing an answer.
+ */
+export function figureSvg(fig, caption = "", opts = {}) {
   if (!fig || !Array.isArray(fig.curves)) return "";
-  const px = (x) => M.left + ((x - fig.x.min) / (fig.x.max - fig.x.min)) * (W - M.left - M.right);
-  const py = (y) => H - M.bottom - ((y - fig.y.min) / (fig.y.max - fig.y.min)) * (H - M.top - M.bottom);
+  const px = (x) => pxOf(fig, x);
+  const py = (y) => pyOf(fig, y);
   const x0 = px(fig.x.min), y0 = py(fig.y.min), x1 = px(fig.x.max), y1 = py(fig.y.max);
   const colourOf = new Map();
   for (const c of fig.curves) {
@@ -66,6 +88,12 @@ export function figureSvg(fig, caption = "") {
     parts.push(`<circle cx="${px(p.x)}" cy="${py(p.y)}" r="4" fill="currentColor"/>`);
     parts.push(text(place(px(p.x), py(p.y), p.label, 12, [[7, -7, "start"], [-7, -7, "end"], [7, 16, "start"], [-7, 16, "end"], [9, 4, "start"], [-9, 4, "end"]]), p.label, 12, 800));
   }
+  // rings that show an answer: where you put the dot, and where the equilibrium really is
+  for (const m of opts.marks || []) {
+    const cls = m.tone === "answer" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500";
+    parts.push(`<g class="${cls}"><circle cx="${px(m.x)}" cy="${py(m.y)}" r="7" fill="none" stroke="currentColor" stroke-width="3"/>` +
+      text(place(px(m.x), py(m.y), m.label, 12, [[10, 16, "start"], [-10, 16, "end"], [10, -10, "start"], [-10, -10, "end"]]), m.label, 12, 800) + "</g>");
+  }
   // curve labels at the end of each curve, moved up or down when something is already there
   for (const [c, cls] of curveLabels) {
     const [lx, ly] = c.labelAt;
@@ -75,8 +103,15 @@ export function figureSvg(fig, caption = "") {
     const pos = place(x, y, c.label, 12, [0, -14, 14, -28, 28, -42].map((dy) => [0, dy, anchor]));
     parts.push(text(pos, c.label, 12, 800, cls));
   }
+  // the draggable dot goes on top of everything, with a larger invisible ring that is easy to grab on a phone
+  if (opts.drag) {
+    const { cx, cy } = dataToSvg(fig, opts.drag);
+    parts.push(`<g id="dragDot" tabindex="0" role="slider" aria-label="Your equilibrium dot. Drag it, or use the arrow keys, then check." aria-valuetext="${esc(`${fig.x.label} ${fmt(opts.drag.x)}, ${fig.y.label} ${fmt(opts.drag.y)}`)}" class="cursor-grab text-brand-600 outline-none focus-visible:text-fuchsia-500 dark:text-brand-300" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})">
+      <circle r="22" fill="transparent"/><circle r="9" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="3"/><circle r="3" fill="currentColor"/></g>`);
+  }
+  const dataAttrs = `data-xmin="${fig.x.min}" data-xmax="${fig.x.max}" data-ymin="${fig.y.min}" data-ymax="${fig.y.max}"`;
   return `<figure class="no-math mx-auto my-3 w-full max-w-md text-slate-800 dark:text-slate-100">
-      <svg viewBox="0 0 ${W} ${H}" class="h-auto w-full" role="img" aria-label="${esc(fig.description || "Graph")}" font-family="inherit">${parts.join("")}</svg>
+      <svg viewBox="0 0 ${W} ${H}" class="h-auto w-full${opts.drag ? " touch-none select-none" : ""}" ${opts.drag ? 'data-drag-graph="1" ' : ""}${dataAttrs} role="${opts.drag ? "group" : "img"}" aria-label="${esc(fig.description || "Graph")}" font-family="inherit">${parts.join("")}</svg>
       ${caption ? `<figcaption class="mt-1 text-center text-xs text-slate-500 dark:text-slate-400">${esc(caption)}</figcaption>` : ""}
     </figure>`;
 }

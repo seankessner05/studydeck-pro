@@ -65,6 +65,18 @@ addGeneratedQuestions(db, golden, "v1", [
     graph: { x: { label: "Capital per worker (k)", min: 0, max: 120 }, y: { label: "Investment per worker", min: 0, max: 12 }, curves: [{ label: "sf(k)", of: "y", expr: "0.9*x^0.5", dashed: false }, { label: "(n+d)k", of: "y", expr: "0.1*x", dashed: false }], points: [{ label: "SS", on: ["sf(k)", "(n+d)k"] }], values: true },
   }),
 ]);
+// A drag-the-equilibrium question, alone in its class (ECON196) so a test can find it: the money supply rises from 50 to 60,
+// so the equilibrium moves from (50, 10) to (60, 9).
+fs.mkdirSync(path.join(notesDir, "ECON196"), { recursive: true });
+const money = note("ECON196", "2026-11-02_money-market.md", "Money market", "2026-11-02", "## Money market\n\n- The central bank sets the money supply; the interest rate adjusts until money demand equals money supply\n- Buying bonds raises the money supply");
+addGeneratedQuestions(db, money, "v1", [
+  q("The central bank buys bonds from banks. Drag the dot from point E to the new equilibrium.", {
+    kind: "drag" as any, options: [], answer: [], explanation: "Buying bonds raises the money supply, so MS moves right and the interest rate falls until people hold the extra money.",
+    quote: "Buying bonds raises the money supply", section: "Money market",
+    graph: { x: { label: "Real money (M/P)", min: 0, max: 100 }, y: { label: "Interest rate (r)", min: 0, max: 20 }, curves: [{ label: "MS", of: "x", expr: "50", after: "60", dashed: false }, { label: "MD", of: "y", expr: "15 - 0.1*x", dashed: false }], points: [{ label: "E", on: ["MS", "MD"] }], values: false },
+  }),
+]);
+
 // A two-step problem (the only one in ECON300), for working a problem step by step.
 addGeneratedProblems(db, golden, "v1", [
   {
@@ -98,7 +110,15 @@ backupNow(db, dataDir, new Date(Date.now() - 3_600_000));
  * apostrophe and an ampersand, the characters that are easiest to get wrong when an answer is escaped for display.
  */
 const CITED = `A firm's fixed cost is paid whatever it produces [ECON301 2026-10-08: Theory of costs | "A firm's fixed cost doesn't change with output & is paid even at Q = 0"].`;
+// A walkthrough for the money-market drag question, written the way Claude would (and checked like Claude's).
+const WALK = JSON.stringify([
+  { say: "Start where MS meets MD at point E.", show: ["MS", "MD"], points: ["E"], quote: "the interest rate adjusts until money demand equals money supply" },
+  { say: "Buying bonds raises the money supply, so MS moves right to MS′.", show: ["MS", "MS′", "MD"], points: ["E"], quote: "Buying bonds raises the money supply" },
+  { say: "The interest rate falls until people hold the extra money, at E′.", show: ["MS", "MS′", "MD"], points: ["E", "E′"], quote: "the interest rate adjusts until money demand equals money supply" },
+]);
+
 const runner: Runner = async (o) => {
+  if (o.system?.includes("walking a college student through ONE graph")) return { text: WALK, costUsd: 0 };
   const text = /fixed cost/i.test(o.prompt.split("</note>").pop() ?? "") ? CITED : "Not in your notes.";
   o.onText?.(text);
   return { text, costUsd: 0 };

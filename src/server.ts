@@ -41,6 +41,9 @@ import { ExamBuildError, StyledError, applyStyledWritten, blueprintPoints, build
 import { keepAwake } from "./study/awake.js";
 import { auditQuestion } from "./study/standalone.js";
 import { importPdf } from "./sources/import.js";
+import { graphLabels } from "./study/graphs.js";
+import { parseJsonList } from "./study/cardgen.js";
+import { WalkError, buildWalkPrompts, validateWalkthrough, walkFrames, type WalkStep } from "./study/walkthrough.js";
 import { PdfError } from "./sources/pdf.js";
 import { DEFAULT_WATCH_DIR, watchFolder, type FolderWatcher } from "./sources/watch.js";
 import { TRASH_DAYS, TrashError, emptyOldTrash, listTrash, moveToTrash, purgeTrash, restoreFromTrash, type TrashKind } from "./study/trash.js";
@@ -502,7 +505,7 @@ export function createApp(rawDeps: AppDeps) {
     const cur = current();
     const bodies = new Map(loadNotes(course, cur.dir, activeIdsOf(cur.courses)).map((n) => [n.id, n.body]));
     const failing = listQuestions(sdb(), course, 5000)
-      .map((q) => ({ q, why: auditQuestion(q, q.noteId ? bodies.get(q.noteId) : undefined) }))
+      .map((q) => ({ q, why: auditQuestion({ ...q, shownLabels: q.graph ? graphLabels(q.graph) : [] }, q.noteId ? bodies.get(q.noteId) : undefined) }))
       .filter((x): x is { q: (typeof x)["q"]; why: string } => !!x.why);
     const lectures = [...new Set(failing.map((x) => x.q.noteId).filter((id): id is string => !!id))];
     if (req.body?.dryRun !== false) return res.json({ count: failing.length, lectures, examples: failing.slice(0, 5).map((x) => ({ stem: x.q.stem, why: x.why })) });
@@ -961,6 +964,35 @@ export function createApp(rawDeps: AppDeps) {
   }));
 
   /** A second explanation of one question, written from the lecture note. Costs one Claude call; the answer key itself was already checked. */
+  // A step-by-step walkthrough on a question's own graph: written once by Claude, checked, saved, then free to replay.
+  app.post("/api/study/quiz/walkthrough", studyRoute(async (req, res) => {
+    const db = sdb();
+    const q = getQuestion(db, String(req.body?.questionId ?? ""));
+    if (!q) return res.status(404).json({ error: "That question was deleted." });
+    if (!q.graph) return res.status(400).json({ error: "This question has no graph to walk through." });
+    const saved = db.prepare("SELECT steps FROM walkthroughs WHERE question_id = ?").get(q.id) as { steps: string } | undefined;
+    if (saved) return res.json({ steps: walkFrames(q.graph, JSON.parse(saved.steps) as WalkStep[]), noteId: q.noteId, cached: true });
+    if (paused()) return res.status(409).json({ error: "AI is paused. Resume it in the sidebar to make a walkthrough." });
+    const cur = current();
+    const note = loadNotes(q.course, cur.dir, activeIdsOf(cur.courses)).find((n) => n.id === q.noteId);
+    if (!note) return res.status(400).json({ error: "The lecture this question came from isn't available, so the walkthrough can't be checked against it." });
+    const { system, prompt } = buildWalkPrompts({ stem: q.stem, explanation: q.explanation, graph: q.graph }, note);
+    const r = await deps.runner({ system, prompt, timeoutMs: 150_000 });
+    try {
+      recordUsage(db, "quiz", 1, r.costUsd ?? 0);
+    } catch {
+      // usage tracking must never break an answer
+    }
+    let steps: WalkStep[];
+    try {
+      steps = validateWalkthrough(parseJsonList(r.text, "steps", "steps"), q.graph, note, `${q.stem} ${q.explanation}`).steps;
+    } catch (e) {
+      return res.status(422).json({ error: e instanceof WalkError ? e.message : "Claude's walkthrough couldn't be read. Try again." });
+    }
+    db.prepare("INSERT OR REPLACE INTO walkthroughs (question_id, steps, created_at) VALUES (?, ?, ?)").run(q.id, JSON.stringify(steps), Date.now());
+    res.json({ steps: walkFrames(q.graph, steps), noteId: q.noteId, cached: false });
+  }));
+
   app.post("/api/study/quiz/explain", studyRoute(async (req, res) => {
     if (paused()) return res.status(409).json({ error: "AI is paused. Resume it in the sidebar to get another explanation." });
     const q = getQuestion(sdb(), String(req.body?.questionId ?? ""));

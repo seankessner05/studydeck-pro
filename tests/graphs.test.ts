@@ -173,3 +173,113 @@ describe("graphs on generated questions and problems", async () => {
     closeStudyDbs();
   });
 });
+
+describe("drag the new equilibrium", async () => {
+  const { DRAG_TOLERANCE, dragCandidates, dragProblem, judgeDrag } = await import("../src/study/graphs.js");
+  // AD shifts right (up by 1): equilibrium moves from (120, 4.4) to (140, 4.8)
+  const g = parseGraph({ ...adas, curves: [{ label: "AD", y: "8 - 0.03*x", after: "9 - 0.03*x" }, adas.curves[1]] });
+
+  it("knows the right point and the usual wrong ones, all from the equations", () => {
+    const c = dragCandidates(g);
+    expect(c.correct).toEqual({ x: 140, y: 4.8 });
+    expect(c.stay).toEqual({ x: 120, y: 4.4 });
+    expect(c.reversed).toEqual({ x: 100, y: 4 }); // AD moved down by 1 instead
+    // SRAS moved right by AD's horizontal shift (33.33) instead of AD moving
+    expect(c["wrong-curve"]!.x).toBeCloseTo(133.3, 0);
+    expect(c["wrong-curve"]!.y).toBeLessThan(4.4);
+  });
+
+  it("grades a dot near the right point, and explains each usual mistake", () => {
+    const right = judgeDrag(g, { x: 141, y: 4.85 });
+    expect(right).toMatchObject({ correct: true, matched: "correct", target: { x: 140, y: 4.8 } });
+    expect(right.message).toContain("Output rises and Price level rises");
+    expect(judgeDrag(g, { x: 120, y: 4.4 })).toMatchObject({ correct: false, matched: "stay" });
+    expect(judgeDrag(g, { x: 100.5, y: 4.0 }).matched).toBe("reversed");
+    const c = dragCandidates(g);
+    expect(judgeDrag(g, c["wrong-curve"]!).message).toContain("if SRAS had moved instead");
+  });
+
+  it("says when the dot is on only one curve, or neither", () => {
+    expect(judgeDrag(g, { x: 60, y: 9 - 0.03 * 60 }).message).toMatch(/on AD′ but not on SRAS/);
+    expect(judgeDrag(g, { x: 180, y: 9.5 }).message).toMatch(/neither curve/);
+  });
+
+  it("refuses a drag question whose answer is too close to the start, or that has nothing moving", () => {
+    expect(dragProblem(g)).toBeUndefined();
+    const tiny = parseGraph({ ...adas, curves: [{ label: "AD", y: "8 - 0.03*x", after: "8.05 - 0.03*x" }, adas.curves[1]] });
+    expect(dragProblem(tiny)).toMatch(/too close/);
+    expect(dragProblem(parseGraph(adas))).toMatch(/neither curve/);
+    expect(DRAG_TOLERANCE).toBeGreaterThan(0.02);
+  });
+
+  it("works for a vertical curve that moves (money supply) on another kind of graph", () => {
+    const mm = parseGraph({ x: { label: "Real money (M/P)", max: 100 }, y: { label: "Interest rate (r)", max: 20 }, curves: [{ label: "MS", x: "50", after: "60" }, { label: "MD", y: "15 - 0.1*x" }], points: [{ label: "E", on: ["MS", "MD"] }] });
+    expect(dragCandidates(mm).correct).toEqual({ x: 60, y: 9 });
+    expect(judgeDrag(mm, { x: 60, y: 9 }).message).toContain("Interest rate falls");
+    expect(judgeDrag(mm, { x: 40, y: 11 }).matched).toBe("reversed");
+  });
+});
+
+describe("drag questions end to end", async () => {
+  const path = await import("node:path");
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const { loadNotes } = await import("../src/notes");
+  const { validateQuestions, buildSolverPrompts, compareWithKey } = await import("../src/study/quizgen");
+  const { studyDb, closeStudyDbs } = await import("../src/study/db");
+  const { addGeneratedQuestions, answerQuestion, getQuestion, startQuiz } = await import("../src/study/questions");
+  const { auditQuestion } = await import("../src/study/standalone");
+  const fiscal = loadNotes("all", path.resolve("sample-notes")).find((n) => n.file.includes("fiscal-multipliers"))!;
+  const drag = {
+    kind: "drag",
+    stem: "Households become more confident about their jobs and spend more at every price level. Drag the dot from point E1 to the new short-run equilibrium.",
+    graph: { ...adas, curves: [{ label: "AD", y: "8 - 0.03*x", after: "9 - 0.03*x" }, adas.curves[1]], values: false },
+    explanation: "More spending at every price level shifts AD right, so output rises to 140 and the price level rises to 4.8 along SRAS.",
+    quote: "With MPC = 0.8 the multiplier is 1 / (1 − 0.8) = 5.",
+  };
+
+  it("accepts a fair drag question: no options, the app's own point may appear in the explanation", () => {
+    const r = validateQuestions([drag], fiscal, [], 5);
+    expect(r.rejected).toEqual([]);
+    expect(r.accepted[0]).toMatchObject({ kind: "drag", options: [], answer: [] });
+  });
+
+  it("rejects a drag question with no moving curve, and a second one for the same lecture", () => {
+    expect(validateQuestions([{ ...drag, graph: { ...adas, values: false } }], fiscal, [], 5).rejected[0]).toMatchObject({ reason: "bad_graph" });
+    const two = validateQuestions([drag, { ...drag, stem: "Firms expect higher sales and order more machines at every price level. Drag the dot to the new short-run equilibrium." }], fiscal, [], 5);
+    expect(two.accepted).toHaveLength(1);
+    expect(two.rejected[0]).toMatchObject({ reason: "too_many_graphs" });
+  });
+
+  it("the no-notes solver must give the same directions the equations do", () => {
+    const { accepted } = validateQuestions([drag], fiscal, [], 5);
+    expect(buildSolverPrompts(fiscal, accepted).prompt).toContain("where does the equilibrium go?");
+    expect(compareWithKey(accepted, [{ n: 1, answer: { x: "up", y: "up" } }])).toEqual(["ok"]);
+    expect(compareWithKey(accepted, [{ n: 1, answer: { x: "up", y: "down" } }])).toEqual(["key_disagrees"]);
+    expect(compareWithKey(accepted, [{ n: 1, answer: "B" }])).toEqual(["not_checked"]);
+  });
+
+  it("is graded by the app when answered, shows the move afterwards, and never sends the moved curve before", () => {
+    const db = studyDb(fs.mkdtempSync(path.join(os.tmpdir(), "sd-drag-")));
+    const { accepted } = validateQuestions([drag], fiscal, [], 5);
+    addGeneratedQuestions(db, { id: fiscal.id, course: fiscal.course }, "v1", accepted);
+    const run = startQuiz(db, { course: fiscal.course, length: 5 });
+    const pub = run.questions[0] as any;
+    expect(pub.kind).toBe("drag");
+    expect(JSON.stringify(pub)).not.toContain("9 - 0.03");
+    expect(pub.figure.curves.map((c: any) => c.label)).toEqual(["AD", "SRAS"]);
+    const wrong = answerQuestion(db, { runId: run.runId, questionId: pub.id, picked: { x: 120, y: 4.4 } });
+    expect(wrong).toMatchObject({ correct: false, drag: { matched: "stay", target: { x: 140, y: 4.8 } } });
+    expect(wrong.drag!.answerFigure!.curves.map((c) => c.label)).toContain("AD′");
+    const right = answerQuestion(db, { runId: run.runId, questionId: pub.id, picked: { x: 139, y: 4.78 } });
+    expect(right).toMatchObject({ correct: true, attempt: 2 });
+    expect(() => answerQuestion(db, { runId: run.runId, questionId: pub.id, picked: [0] })).toThrow(/Drag the dot/);
+    closeStudyDbs();
+  });
+
+  it("'Check my questions' lets a question name its own graph's labels", () => {
+    const q = { kind: "single", stem: "Where is point E after the shift?", options: ["a", "b"], answer: [0], explanation: "x", quote: null };
+    expect(auditQuestion(q, undefined)).toMatch(/point E/);
+    expect(auditQuestion({ ...q, shownLabels: ["E", "AD"] }, undefined)).toBeUndefined();
+  });
+});

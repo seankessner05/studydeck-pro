@@ -52,9 +52,10 @@ test.describe("the five things that must always work", () => {
     await expect(page.locator("#exitQuiz")).toBeVisible();
     let answered = 0;
     // the results screen has no options and no "next" button
-    for (let i = 0; i < 40 && (await page.locator("#studyBody [data-opt], #nextQ").count()); i++) {
+    for (let i = 0; i < 40 && (await page.locator("#studyBody [data-opt], #nextQ, #dragDot").count()); i++) {
       if (await page.locator("#nextQ").isVisible()) { await page.locator("#nextQ").click(); await page.waitForFunction(() => !document.querySelector("#nextQ")); continue; }
-      await page.locator("#studyBody [data-opt]").first().click();
+      if (await page.locator("#dragDot").count()) await page.locator("#checkAnswer").click(); // a drag question: check the dot where it starts
+      else await page.locator("#studyBody [data-opt]").first().click();
       if (await page.locator("#checkAnswer").isVisible()) await page.locator("#checkAnswer").click();
       await expect(page.locator("#nextQ")).toBeVisible();
       answered++;
@@ -191,10 +192,11 @@ test.describe("text typed into the app can never run as code", () => {
     await page.locator("#startQuiz").click();
     await expect(page.locator("#exitQuiz")).toBeVisible();
     let sawHostileQuestion = false;
-    for (let i = 0; i < 60 && (await page.locator("#studyBody [data-opt], #nextQ").count()); i++) {
+    for (let i = 0; i < 60 && (await page.locator("#studyBody [data-opt], #nextQ, #dragDot").count()); i++) {
       if (await page.locator("#nextQ").isVisible()) { await page.locator("#nextQ").click(); await page.waitForFunction(() => !document.querySelector("#nextQ")); continue; }
       sawHostileQuestion ||= (await page.locator("#studyBody").innerText()).includes("Hostile question");
-      await page.locator("#studyBody [data-opt]").last().click();
+      if (await page.locator("#dragDot").count()) await page.locator("#checkAnswer").click();
+      else await page.locator("#studyBody [data-opt]").last().click();
       if (await page.locator("#checkAnswer").isVisible()) await page.locator("#checkAnswer").click();
       await expect(page.locator("#nextQ")).toBeVisible();
       await expectNothingRan(page, `quiz feedback ${i}`);
@@ -409,6 +411,54 @@ test.describe("step by step", () => {
     await page.locator("#stepInput").press("Enter");
     await expect(page.locator("#nextP")).toBeVisible();
     await expect(page.locator("#studyBody")).toContainText("Steps right: 1 of 2 (50%)");
+    expect(problems).toEqual([]);
+  });
+});
+
+test.describe("drag the equilibrium", () => {
+  test("drag the dot (mouse, then keys), check, and see which mistake it was and the right point", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await page.locator('[data-course="ECON196"]').dispatchEvent("click");
+    await expect(page.locator("main")).toContainText("Accounting");
+    await page.locator('[data-view="study"]').click();
+    await page.locator('#studyBody [data-sub="quiz"]').click();
+    await page.locator("#startQuiz").click();
+    const dot = page.locator("#dragDot");
+    await expect(dot).toBeVisible();
+    // first try: leave the dot on the old equilibrium
+    await page.locator("#checkAnswer").click();
+    await expect(page.locator("#studyBody")).toContainText("That's the old equilibrium");
+    await expect(page.locator("#studyBody figure")).toContainText("New equilibrium");
+    await page.locator("#nextQ").click();
+    // second try (asked again at the end): drag to the right spot with the pointer, fine-tune with the keys
+    await expect(dot).toBeVisible();
+    const svg = page.locator("[data-drag-graph]");
+    const box = (await svg.boundingBox())!;
+    // the graph is 420 x 300 units with margins 56 / 64 / 30 / 44; x 60 of 100, y 9 of 20
+    const at = (x: number, y: number) => ({ x: box.x + ((56 + (x / 100) * 300) / 420) * box.width, y: box.y + ((256 - (y / 20) * 226) / 300) * box.height });
+    const p = at(58, 9);
+    await page.mouse.click(p.x, p.y);
+    await dot.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#studyBody")).toContainText("Right. The new equilibrium is where MS′ meets MD");
+    await expect(page.locator("#studyBody")).toContainText("Interest rate falls");
+
+    // then walk through it on the graph: three steps, each drawn by the app, each with a quote from the note
+    await page.locator("[data-walk]").click();
+    const dlg = page.locator("#dialogPanel");
+    await expect(dlg).toContainText("Step 1 of 3");
+    await expect(dlg).toContainText("Start where MS meets MD at point E.");
+    await expect(dlg.locator("figure svg")).toBeVisible();
+    await page.locator("[data-wt-next]").click();
+    await expect(dlg).toContainText("Buying bonds raises the money supply, so MS moves right to MS′.");
+    await expect(dlg.locator("figure svg")).toContainText("MS′");
+    await page.locator("[data-wt-next]").click();
+    await expect(dlg.locator("figure svg")).toContainText("E′");
+    await page.locator("[data-wt-next]").click(); // Done
+    await expect(dlg).toHaveCount(0);
     expect(problems).toEqual([]);
   });
 });

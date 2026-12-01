@@ -11,7 +11,8 @@ export default defineConfig({
   fullyParallel: false,
   timeout: 30_000,
   reporter: [["list"]],
-  use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
+  // Reduced motion (which the app honours) so a screen's fade-in never makes a button "not stable" on a slow run.
+  use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure", contextOptions: { reducedMotion: "reduce" } },
   webServer: {
     command: `npm run css && PORT=${PORT} npx tsx --disable-warning=ExperimentalWarning e2e/server.ts`,
     url: `http://localhost:${PORT}/api/state`,

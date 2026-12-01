@@ -3,12 +3,13 @@ import { $, Q, S, api, courseName, esc, palette, plural, state } from "./core.js
 import { refreshState } from "./shell.js";
 import { loadStudyToday, renderStudy, statTile } from "./cards.js";
 import { genPanelHtml } from "./generate.js";
-import { figureSvg } from "./graph.js";
+import { dataToSvg, figureSvg, pointerToData } from "./graph.js";
 import { refreshAi } from "./panels.js";
+import { walkButtonHtml } from "./walkthrough.js";
 
 // ---- quizzes ----
-export const KIND_LABEL = { single: "Pick one", multi: "Select all that apply", tf: "True or false" };
-export const KIND_SHORT = { single: "Pick 1", multi: "Select all", tf: "T / F" };
+export const KIND_LABEL = { single: "Pick one", multi: "Select all that apply", tf: "True or false", drag: "Drag the dot" };
+export const KIND_SHORT = { single: "Pick 1", multi: "Select all", tf: "T / F", drag: "Drag" };
 export const LETTER = "ABCDE";
 
 export function subSwitch() {
@@ -66,7 +67,7 @@ export async function startQuiz(noteIds) {
   const d = await res.json().catch(() => ({}));
   if (!res.ok) { Q.error = d.error || "Couldn't start a quiz."; return renderQuizHome(); }
   Q.error = "";
-  Object.assign(Q, { mode: "play", runId: d.runId, queue: d.questions, idx: 0, picked: [], result: null, explain: null, asked: 0, correct: 0, t0: Date.now(), qT0: Date.now(), busy: false, summary: null });
+  Object.assign(Q, { mode: "play", runId: d.runId, queue: d.questions, idx: 0, picked: [], dot: null, result: null, explain: null, asked: 0, correct: 0, t0: Date.now(), qT0: Date.now(), busy: false, summary: null });
   S.sub = "quiz";
   renderStudy();
 }
@@ -102,10 +103,18 @@ export function renderQuizPlay() {
       <span class="${isTf ? "" : "flex-1"}">${esc(o)}</span>${mark ? `<span class="shrink-0 text-sm font-extrabold">${mark}</span>` : ""}</button>`;
   }).join("");
 
+  // A drag question: the dot starts on the old equilibrium; after checking, the graph shows the move, your dot and the answer.
+  const isDrag = q.kind === "drag";
+  if (isDrag && !Q.dot) Q.dot = q.figure?.points?.[0] ? { x: q.figure.points[0].x, y: q.figure.points[0].y } : { x: (q.figure.x.min + q.figure.x.max) / 2, y: (q.figure.y.min + q.figure.y.max) / 2 };
+  const figureHtml = !isDrag ? figureSvg(q.figure)
+    : r?.drag ? figureSvg(r.drag.answerFigure || q.figure, "Dashed: the curve after the change.", { marks: [{ ...r.drag.picked, label: "You", tone: "you" }, { ...r.drag.target, label: "New equilibrium", tone: "answer" }] })
+    : figureSvg(q.figure, "Drag the dot (or use the arrow keys) to where the new equilibrium will be.", { drag: Q.dot });
+
   let feedback = "";
   if (r) {
     const ex = Q.explain;
     feedback = `<div class="fade-in space-y-3">
+      ${r.drag ? `<div class="rounded-2xl bg-slate-50 px-4 py-3 text-sm font-semibold leading-relaxed dark:bg-ink-700">${esc(r.drag.message)}</div>` : ""}
       <div role="status" aria-live="polite" class="rounded-2xl px-4 py-3 ${r.correct ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200" : "bg-red-50 text-red-900 dark:bg-red-500/10 dark:text-red-200"}">
         <div class="text-base font-extrabold">${r.correct ? (r.attempt > 1 ? "Got it this time 💪" : "Correct! 🎉") : q.kind === "multi" ? "Not quite: you need every right option and no wrong ones" : "Not quite"}</div>
         <div class="mt-1 text-sm leading-relaxed font-medium">${esc(r.explanation)}</div></div>
@@ -114,7 +123,10 @@ export function renderQuizPlay() {
       ${!r.correct ? (ex && ex.text ? `<div class="rounded-2xl bg-brand-50 px-4 py-3 text-sm leading-relaxed dark:bg-brand-500/10"><div class="mb-1 text-[10px] font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-300">Another explanation · written by Claude from your note</div>${esc(ex.text)}</div>`
         : ex && ex.loading ? `<div class="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-500 dark:bg-ink-700"><span class="dots"><span></span><span></span><span></span></span>Asking Claude…</div>`
         : `<button id="explainBtn" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700">💡 Explain it another way</button>${ex && ex.error ? `<div class="mt-2 text-xs font-semibold text-red-600 dark:text-red-400">${esc(ex.error)}</div>` : ""}`) : ""}
+      ${walkButtonHtml(q)}
       <button id="nextQ" class="w-full rounded-2xl bg-brand-500 py-4 text-base font-extrabold text-white shadow-card transition hover:bg-brand-600 active:scale-[0.99]">${Q.idx + 1 >= Q.queue.length ? "Finish quiz" : "Next question"} <span class="ml-1 text-xs font-bold opacity-70">(Enter)</span></button></div>`;
+  } else if (isDrag) {
+    feedback = `<button id="checkAnswer" class="w-full rounded-2xl bg-brand-500 py-4 text-base font-extrabold text-white shadow-card transition hover:bg-brand-600 active:scale-[0.99]">Check where I put it <span class="ml-1 text-xs font-bold opacity-70">(Enter)</span></button>`;
   } else if (q.kind === "multi") {
     feedback = `<button id="checkAnswer" ${Q.picked.length ? "" : "disabled"} class="w-full rounded-2xl bg-brand-500 py-4 text-base font-extrabold text-white shadow-card transition hover:bg-brand-600 active:scale-[0.99] disabled:opacity-40">Check answer <span class="ml-1 text-xs font-bold opacity-70">(Enter)</span></button>`;
   }
@@ -125,11 +137,11 @@ export function renderQuizPlay() {
       <span class="text-xs font-extrabold tabular-nums text-slate-400">${Q.idx + 1} / ${total}</span></div>
     <div class="rounded-3xl bg-white p-6 shadow-pop ring-1 ring-slate-200/70 md:p-8 dark:bg-ink-800 dark:ring-ink-600">
       <div class="mb-3 flex flex-wrap items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-400"><span class="rounded-full px-2 py-0.5 ${palette(q.course).tile} ${palette(q.course).text}">${esc(q.course)}</span>${KIND_LABEL[q.kind]}${q.again ? '<span class="rounded-full bg-sun/30 px-2 py-0.5 text-amber-800 dark:text-sun">Second try</span>' : ""}</div>
-      <div class="text-xl leading-snug font-extrabold md:text-2xl">${esc(q.stem)}</div>${figureSvg(q.figure)}
+      <div class="text-xl leading-snug font-extrabold md:text-2xl">${esc(q.stem)}</div>${figureHtml}
     </div>
     <div class="${isTf ? "grid grid-cols-2" : "flex flex-col"} gap-2.5">${optHtml}</div>
     ${feedback}
-    <div class="text-center text-[11px] font-semibold text-slate-400">${r ? "Missed questions come back at the end of this quiz, and first in the next one." : q.kind === "multi" ? "Tick every option that applies, then check. Keys 1 to 5 toggle." : "Click an answer, or press " + (isTf ? "1 for True, 2 for False." : "1 to 4.") + " Esc to leave."}</div>
+    <div class="text-center text-[11px] font-semibold text-slate-400">${r ? "Missed questions come back at the end of this quiz, and first in the next one." : isDrag ? "Arrow keys move the dot (hold Shift for bigger steps). Esc to leave." : q.kind === "multi" ? "Tick every option that applies, then check. Keys 1 to 5 toggle." : "Click an answer, or press " + (isTf ? "1 for True, 2 for False." : "1 to 4.") + " Esc to leave."}</div>
   </div>`;
 }
 
@@ -146,10 +158,11 @@ export async function pickOption(i) {
 
 export async function submitQuizAnswer() {
   const q = Q.queue[Q.idx];
-  if (!q || Q.result || Q.busy || !Q.picked.length) return;
+  if (!q || Q.result || Q.busy || (q.kind !== "drag" && !Q.picked.length)) return;
   Q.busy = true;
   try {
-    const res = await fetch("/api/study/quiz/answer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ runId: Q.runId, questionId: q.id, picked: Q.picked, msTaken: Date.now() - Q.qT0 }) });
+    const picked = q.kind === "drag" ? Q.dot : Q.picked;
+    const res = await fetch("/api/study/quiz/answer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ runId: Q.runId, questionId: q.id, picked, msTaken: Date.now() - Q.qT0 }) });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) { alert(d.error || "Couldn't save that answer."); return; }
     Q.result = d;
@@ -165,6 +178,7 @@ export function nextQuizQuestion() {
   if (!Q.result) return;
   Q.idx++;
   Q.picked = [];
+  Q.dot = null;
   Q.result = null;
   Q.explain = null;
   Q.qT0 = Date.now();
@@ -241,7 +255,51 @@ export function auditPanelHtml() {
   return `<div class="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600" role="region" aria-label="Check saved questions"><div class="mb-1 text-xs font-extrabold uppercase tracking-wider text-slate-400">Question quality</div>${body}</div>`;
 }
 
+/** Move the dot without redrawing the whole question (smooth while dragging). */
+function placeDot(p) {
+  const q = Q.queue[Q.idx];
+  const dot = document.getElementById("dragDot");
+  if (!q || !dot) return;
+  Q.dot = p;
+  const { cx, cy } = dataToSvg(q.figure, p);
+  dot.setAttribute("transform", `translate(${cx.toFixed(1)} ${cy.toFixed(1)})`);
+  const n = (v) => String(Number(Number(v).toPrecision(3)));
+  dot.setAttribute("aria-valuetext", `${q.figure.x.label} ${n(p.x)}, ${q.figure.y.label} ${n(p.y)}`);
+}
+
+function initDrag() {
+  let dragging = null;
+  document.addEventListener("pointerdown", (e) => {
+    const svg = e.target.closest?.("[data-drag-graph]");
+    if (!svg || Q.result) return;
+    e.preventDefault();
+    dragging = { svg, id: e.pointerId };
+    svg.setPointerCapture?.(e.pointerId);
+    placeDot(pointerToData(svg, e.clientX, e.clientY));
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!dragging || e.pointerId !== dragging.id) return;
+    placeDot(pointerToData(dragging.svg, e.clientX, e.clientY));
+  });
+  const stop = (e) => { if (dragging && e.pointerId === dragging.id) { dragging.svg.releasePointerCapture?.(e.pointerId); dragging = null; } };
+  document.addEventListener("pointerup", stop);
+  document.addEventListener("pointercancel", stop);
+  // Keyboard: arrows move the dot by 1% of each axis (5% with Shift); Enter checks.
+  document.addEventListener("keydown", (e) => {
+    if (e.target?.id !== "dragDot" || Q.result) return;
+    const q = Q.queue[Q.idx];
+    const step = e.shiftKey ? 0.05 : 0.01;
+    const dx = { ArrowRight: 1, ArrowLeft: -1 }[e.key] ?? 0, dy = { ArrowUp: 1, ArrowDown: -1 }[e.key] ?? 0;
+    if (!dx && !dy) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    placeDot({ x: clamp(Q.dot.x + dx * step * (q.figure.x.max - q.figure.x.min), q.figure.x.min, q.figure.x.max), y: clamp(Q.dot.y + dy * step * (q.figure.y.max - q.figure.y.min), q.figure.y.min, q.figure.y.max) });
+  }, true);
+}
+
 export function init() {
+  initDrag();
   document.addEventListener("click", async (e) => {
     const check = e.target.closest("[data-audit-check]");
     const go = e.target.closest("[data-audit-go]");

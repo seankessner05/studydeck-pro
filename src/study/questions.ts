@@ -3,7 +3,7 @@ import type { Db } from "../library/db.js";
 import { tx } from "./db.js";
 import type { GeneratedQuestion, QKind } from "./quizgen.js";
 import { figureOf } from "./figure.js";
-import type { Figure } from "./graphs.js";
+import { buildFigure, graphLabels, judgeDrag, type DragMistake, type Figure, type GraphSpec } from "./graphs.js";
 
 const DAY = 86_400_000;
 const startOfDay = (ms: number) => new Date(new Date(ms).setHours(0, 0, 0, 0)).getTime();
@@ -27,6 +27,8 @@ export interface QuestionRow {
   createdAt: number;
   /** A graph shown with the question, drawn from a checked spec. */
   figure: Figure | null;
+  /** The checked spec itself (with any "after" equations): stays on the server. */
+  graph: GraphSpec | null;
 }
 
 /** A question as the quiz player sees it: no key, no explanation, no quote until it has been answered. */
@@ -46,6 +48,7 @@ function toRow(r: any): QuestionRow {
     id: r.id, course: r.course, noteId: r.note_id, section: r.section, kind: r.kind, stem: r.stem,
     options: JSON.parse(r.options), answer: JSON.parse(r.answer), explanation: r.explanation, quote: r.quote, createdAt: r.created_at,
     figure: figureOf(r.graph),
+    graph: r.graph ? (JSON.parse(r.graph) as GraphSpec) : null,
   };
 }
 
@@ -180,6 +183,8 @@ export function startQuiz(
 
 export interface AnswerResult {
   correct: boolean;
+  /** Drag questions: what the app made of the dot, the true point, and the graph with the move drawn in. */
+  drag?: { matched: DragMistake | null; message: string; target: { x: number; y: number }; picked: { x: number; y: number }; answerFigure: Figure | null };
   /** 1 on the first time this question comes up in the run; 2+ when it is asked again after a miss. */
   attempt: number;
   answer: number[];
@@ -194,6 +199,7 @@ export function answerQuestion(db: Db, o: { runId: string; questionId: string; p
   if (!run) throw new QuizError("That quiz isn't running any more. Start a new one.");
   const q = getQuestion(db, o.questionId);
   if (!q) throw new QuizError("That question was deleted.");
+  if (q.kind === "drag") return answerDrag(db, run.id, q, o, now);
   if (!Array.isArray(o.picked) || !o.picked.length || !o.picked.every((n) => Number.isInteger(n) && n >= 0 && n < q.options.length)) throw new QuizError("Pick an answer first.");
   const picked = [...new Set(o.picked as number[])].sort((a, b) => a - b);
   if (q.kind !== "multi" && picked.length !== 1) throw new QuizError("Pick one answer.");
@@ -204,6 +210,32 @@ export function answerQuestion(db: Db, o: { runId: string; questionId: string; p
   );
   return { correct, attempt: prior + 1, answer: q.answer, explanation: q.explanation, quote: q.quote, noteId: q.noteId };
 }
+
+/** A dragged dot: graded by the app from the graph's equations, never by the AI. */
+function answerDrag(db: Db, runId: string, q: QuestionRow, o: { picked: unknown; msTaken?: number }, now: Date): AnswerResult {
+  const p = (o.picked && typeof o.picked === "object" ? o.picked : {}) as Record<string, unknown>;
+  const x = Number(p.x), y = Number(p.y);
+  if (!q.graph) throw new QuizError("This question's graph is missing.");
+  if (!Number.isFinite(x) || !Number.isFinite(y)) throw new QuizError("Drag the dot to where you think the new equilibrium is, then check.");
+  const j = judgeDrag(q.graph, { x, y });
+  const prior = Number((db.prepare("SELECT COUNT(*) n FROM quiz_answers WHERE run_id = ? AND question_id = ?").get(runId, q.id) as { n: number }).n);
+  db.prepare("INSERT INTO quiz_answers (run_id, question_id, course, section, picked, correct, attempt, answered_at, ms_taken) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
+    runId, q.id, q.course, q.section, JSON.stringify({ x, y, matched: j.matched }), j.correct ? 1 : 0, prior + 1, now.getTime(), Number.isFinite(o.msTaken) ? Math.round(o.msTaken!) : null,
+  );
+  let answerFigure: Figure | null = null;
+  try {
+    answerFigure = buildFigure(q.graph, { showAfter: true });
+  } catch {
+    // the question still grades; only the picture of the answer is missing
+  }
+  return {
+    correct: j.correct, attempt: prior + 1, answer: [], explanation: q.explanation, quote: q.quote, noteId: q.noteId,
+    drag: { matched: j.matched, message: j.message, target: j.target, picked: { x, y }, answerFigure },
+  };
+}
+
+/** Labels a question's own graph shows, for the "points at something unseen" check. */
+export const shownLabelsOf = (q: QuestionRow): string[] => (q.graph ? graphLabels(q.graph) : []);
 
 export interface QuizSummary {
   runId: string;
