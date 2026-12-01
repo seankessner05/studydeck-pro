@@ -17,6 +17,8 @@ export const QUIZ_TARGET: Record<Density, number> = { light: 4, normal: 6, thoro
 export const maxQuestions = (density: Density): number => QUIZ_TARGET[density] + Math.ceil(QUIZ_TARGET[density] / 4);
 
 const MAX_STEM = 300;
+/** A question that comes with a graph may say a little more about the change (the graph itself is drawn by the app). */
+const MAX_STEM_WITH_GRAPH = 450;
 const MAX_OPTION = 200;
 const MAX_EXPLANATION = 600;
 /** True/false is 50% guessable, so it can only ever be a small part of the bank. */
@@ -125,9 +127,9 @@ export function buildQuestionPrompts(note: Note, opts: QuizPromptOptions): { sys
     "10. Skip administrative content: logistics, homework or exam dates, attendance, office hours, grades, announcements.",
     "11. The idea and the correct answer must agree with the note: if the note's professor uses a particular convention or result, follow it. Numbers in the correct option and the explanation must come from the note or from your own stem.",
     `12. ${MATH_RULE}`,
-    '13. GRAPHS: where SEEING a graph is the point (which curve shifts, where the new equilibrium is, reading a value off it), you may attach "graph" to a question. The app draws it from your equations, so it is exact. Refer to it as "the graph" and use its curve and point labels exactly ("curve AD", "point E1"). The graph shows the situation AFTER or BEFORE a change, or both (a moved curve gets its own label, e.g. AD2, with "dashed": true). Never ask about areas. Any number in the right answer or explanation must be written in the stem or marked on the graph ("values": true). When the note teaches a graph (supply and demand, AD-AS, IS-LM, the money market, the Keynesian cross, the Solow diagram...), write at least one question that comes with that graph; at most a third of the questions get one.',
+    '13. GRAPHS: where SEEING a graph is the point (which curve shifts, where the new equilibrium is, reading a value off it), you may attach "graph" to a question. The app draws it from your equations, so it is exact. Refer to it as "the graph" and use its curve and point labels exactly ("curve AD", "point E1"). Do NOT describe the graph in words in the stem: the student sees it. Say only what changed and what you ask. The graph shows the situation AFTER or BEFORE a change, or both (a moved curve gets its own label, e.g. AD2, with "dashed": true). Never ask about areas. Any number in the right answer or explanation must be written in the stem or marked on the graph ("values": true). When the note teaches a graph (supply and demand, AD-AS, IS-LM, the money market, the Keynesian cross, the Solow diagram...), write at least one question that comes with that graph; at most a third of the questions get one.',
     `   ${GRAPH_SPEC_RULE}`,
-    '14. DRAG (only when the note teaches a graph where a change moves an equilibrium): "kind":"drag" asks the student to drag a dot to the NEW equilibrium after a change. Give "graph" showing the STARTING situation, with "after" on the curve(s) the change moves (their new equation) and points[0] = the starting equilibrium where the two curves cross. The stem describes the change in words, never which way the curve moves or where the new point is ("The central bank buys bonds. Drag the dot to the new equilibrium."). No options and no answer: the app works out the right point. The explanation says why that curve moves and what happens to each axis variable. At most one drag question per lecture.',
+    '14. DRAG (only when the note teaches a graph where a change moves an equilibrium): "kind":"drag" asks the student to drag a dot to the NEW equilibrium after a change. Give "graph" showing the STARTING situation, with "after" on the curve(s) the change moves (their new equation) and points[0] = the starting equilibrium where the two curves cross. The stem describes the change in words, never which way the curve moves or where the new point is ("The central bank buys bonds. Drag the dot to the new equilibrium."). No options and no answer: the app works out the right point. Make the change big enough to see: the new equilibrium should be at least a tenth of each axis away from the old one. The explanation says why that curve moves and what happens to each axis variable. When the note teaches a graph in which a change moves an equilibrium (IS-LM, AD-AS, the money market, supply and demand, loanable funds), include exactly ONE drag question; otherwise none.',
     style ? `\nCOURSE STYLE\n${style}` : "",
     materialGuidance(opts.courses, note.course, "quiz") ? `\nSUBJECT\n${materialGuidance(opts.courses, note.course, "quiz")}` : "",
     "",
@@ -267,7 +269,8 @@ export function validateQuestions(
     const reject = (reason: QRejectReason, detail?: string) => rejected.push({ stem: stem || "(empty)", reason, detail });
 
     if (!["single", "multi", "tf", "drag"].includes(kind) || !stem || !explanation || !quote) { reject("malformed"); continue; }
-    if (stem.length > MAX_STEM || explanation.length > MAX_EXPLANATION) { reject("too_long"); continue; }
+    const hasGraph = c.graph !== undefined && c.graph !== null;
+    if (stem.length > (hasGraph ? MAX_STEM_WITH_GRAPH : MAX_STEM) || explanation.length > MAX_EXPLANATION) { reject("too_long", `${stem.length} characters`); continue; }
     const badMath = [stem, explanation, ...(Array.isArray(c.options) ? c.options.filter((o): o is string => typeof o === "string") : [])].map(mathProblem).find(Boolean);
     if (badMath) { reject("bad_math", badMath); continue; }
     if (/\b(according to|as (stated|mentioned|said) in|in) (the|these|my) (notes?|lecture|transcript|slides?)\b/i.test(stem)) { reject("refers_to_notes"); continue; }

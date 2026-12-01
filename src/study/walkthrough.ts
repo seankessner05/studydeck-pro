@@ -143,13 +143,12 @@ export function stepFigure(g: GraphSpec, step: { show: string[]; points: string[
   }
   const has = (l: string) => curves.some((c) => c.label === l);
   const pts: PointSpec[] = [];
-  if (t >= 1) {
-    for (const p of g.points) {
-      if (step.points.includes(p.label) && p.on.every(has)) pts.push(p);
-      if (step.points.includes(p.label + PRIME)) {
+  for (const p of g.points) {
+    // the starting point stays put while a curve slides; the new one appears once the curve has arrived
+    if (step.points.includes(p.label) && p.on.every(has)) pts.push(p);
+    if (t >= 1 && step.points.includes(p.label + PRIME)) {
         const on = p.on.map((c) => (has(c + PRIME) ? c + PRIME : c)) as [string, string];
-        if (on.every(has)) pts.push({ label: p.label + PRIME, on });
-      }
+      if (on.every(has)) pts.push({ label: p.label + PRIME, on });
     }
   }
   const spec: GraphSpec = { ...g, curves, points: pts };

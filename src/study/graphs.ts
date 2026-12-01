@@ -79,6 +79,19 @@ function at(expr: string, of: "x" | "y", t: number): number | undefined {
   return "value" in r ? r.value : undefined;
 }
 
+/**
+ * Typographic maths into plain arithmetic, so "8 − 0.03×x" or "y = 2 + x" reads as intended. Only symbols with one
+ * meaning are changed; anything else still has to pass the calculator's own check.
+ */
+export function plainExpr(e: string): string {
+  return e
+    .replace(/[\u2212\u2013\u2014]/g, "-")
+    .replace(/[\u00d7\u00b7\u22c5]/g, "*")
+    .replace(/\u00f7/g, "/")
+    .replace(/^\s*[xyXY]\s*=\s*/, "")
+    .trim();
+}
+
 /** Check a spec Claude wrote and return it in the app's own shape. Throws GraphError with a reason. */
 export function parseGraph(raw: unknown): GraphSpec {
   const g = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -93,8 +106,8 @@ export function parseGraph(raw: unknown): GraphSpec {
     if (!LABEL.test(label) || curves.some((k) => k.label === label)) throw new GraphError(`curve label “${label}” is missing, too long or repeated`);
     const of: "x" | "y" | undefined = typeof cc.y === "string" || typeof cc.y === "number" ? "y" : typeof cc.x === "string" || typeof cc.x === "number" ? "x" : undefined;
     if (!of) throw new GraphError(`curve ${label} has no "y" or "x" equation`);
-    const expr = String(of === "y" ? cc.y : cc.x).trim();
-    const after = cc.after === undefined || cc.after === null || cc.after === "" ? undefined : String(cc.after).trim();
+    const expr = plainExpr(String(of === "y" ? cc.y : cc.x));
+    const after = cc.after === undefined || cc.after === null || cc.after === "" ? undefined : plainExpr(String(cc.after));
     const dom = of === "y" ? x : y;
     for (const e of after === undefined ? [expr] : [expr, after]) {
       const mid = (dom.min + dom.max) / 2;

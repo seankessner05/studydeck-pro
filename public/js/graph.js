@@ -39,8 +39,10 @@ export function figureSvg(fig, caption = "", opts = {}) {
   const py = (y) => pyOf(fig, y);
   const x0 = px(fig.x.min), y0 = py(fig.y.min), x1 = px(fig.x.max), y1 = py(fig.y.max);
   const colourOf = new Map();
+  // A moved curve (AD′) always takes its original's colour, whether it came from "after" or a walkthrough step.
+  const baseOf = (label) => (fig.curves.some((k) => k.label === label.replace(/′$/, "")) ? label.replace(/′$/, "") : label);
   for (const c of fig.curves) {
-    const base = c.after ? c.label.replace(/′$/, "") : c.label;
+    const base = baseOf(c.label);
     if (!colourOf.has(base)) colourOf.set(base, COLOURS[colourOf.size % COLOURS.length]);
   }
   const parts = [];
@@ -78,7 +80,7 @@ export function figureSvg(fig, caption = "", opts = {}) {
   // curves (drawn first, labelled after the points so point labels get the best spots)
   const curveLabels = [];
   for (const c of fig.curves) {
-    const base = c.after ? c.label.replace(/′$/, "") : c.label;
+    const base = baseOf(c.label);
     const d = c.segments.map((seg) => seg.map(([x, y], i) => `${i ? "L" : "M"}${px(x).toFixed(1)} ${py(y).toFixed(1)}`).join("")).join("");
     parts.push(`<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"${c.dashed ? ' stroke-dasharray="7 5"' : ""} class="${colourOf.get(base)}"/>`);
     curveLabels.push([c, colourOf.get(base)]);

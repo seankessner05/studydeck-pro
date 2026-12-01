@@ -35,6 +35,9 @@ describe("parseGraph", () => {
     bad({ curves: [{ label: "A", y: "2 + 0.01*x" }, { label: "B", y: "4 + 0.01*x" }], points: [{ label: "E", on: ["A", "B"] }] }, /don't cross/);
     bad({ curves: [{ label: "A", y: "0.001*(x-100)^2 + 2" }, { label: "B", y: "5" }], points: [{ label: "E", on: ["A", "B"] }] }, /more than once/);
     expect(() => parseGraph(null)).toThrow(GraphError);
+    // typographic maths is read as plain arithmetic
+    const typo = parseGraph({ ...adas, curves: [{ label: "AD", y: "y = 8 − 0.03×x" }, { label: "SRAS", y: "2 + 0.02·x" }], points: [{ label: "E1", on: ["AD", "SRAS"] }] });
+    expect(typo.curves.map((c) => c.expr)).toEqual(["8 - 0.03*x", "2 + 0.02*x"]);
   });
 
   it("ignores a crossing on the edge of the axes when one real crossing is inside (the Solow diagram)", () => {
