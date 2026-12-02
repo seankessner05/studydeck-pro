@@ -579,3 +579,13 @@ test.describe("inbox", () => {
     expect(problems).toEqual([]);
   });
 });
+
+test.describe("the look", () => {
+  test("night study is the default look", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    const look = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, font: getComputedStyle(document.body).fontFamily }));
+    expect(look.bg).toBe("rgb(8, 11, 22)");
+    expect(look.font).toContain("Inter");
+  });
+});
