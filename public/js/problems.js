@@ -4,6 +4,7 @@ import { loadStudyToday, renderStudy, statTile } from "./cards.js";
 import { genPanelHtml, resumeGeneration } from "./generate.js";
 import { subSwitch } from "./quiz.js";
 import { figureSvg } from "./graph.js";
+import { mistakesBannerHtml } from "./mistakes.js";
 import { goSub, renderStudyMore } from "./studyhub.js";
 
 // =============================================================== practice problems
@@ -31,7 +32,7 @@ export function renderProblemsHome() {
       <div class="min-w-0 flex-1"><div class="truncate text-sm font-bold">${esc(p.stem)}</div><div class="truncate text-xs text-slate-400">${esc(p.section || "")}${state.course === "all" ? ` · ${esc(p.course)}` : ""}</div></div>
       ${p.asked ? `<span class="shrink-0 text-xs font-extrabold ${p.right === p.asked ? "text-emerald-600 dark:text-emerald-300" : p.right === 0 ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-sun"}">${p.right}/${p.asked}</span>` : ""}
       <button data-del-p="${esc(p.id)}" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-lg leading-none text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10" title="Move to trash (you can undo)" aria-label="Move to trash: problem">×</button></div>`).join("");
-  $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}
+  $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}${mistakesBannerHtml(h.mistakes, "problems")}
     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 p-6 text-white shadow-pop md:p-8">
       <div class="absolute -top-8 -right-8 text-[9rem] leading-none opacity-10">🧮</div>
       <div class="flex items-start justify-between gap-3"><div class="text-sm font-extrabold opacity-80">Practice problems · ${esc(courseName(state.course))}</div><div class="rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold">🔥 ${h.streak}-day streak</div></div>

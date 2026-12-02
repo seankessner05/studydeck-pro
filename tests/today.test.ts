@@ -69,5 +69,12 @@ describe("cram mode", () => {
     const both = buildPlan({ db, exams: [exam], notes, minutes: 120, now: day(14), dueCards: () => 5, newCards: () => 10 });
     expect(both.items.find((i) => i.kind === "cards")).toMatchObject({ title: "Study 15 cards", detail: expect.stringContaining("5 due now, 10 new") });
     expect(buildPlan({ db, exams: [exam], notes, minutes: 120, now: day(14), dueCards: () => 0, newCards: () => 0 }).items.some((i) => i.kind === "cards")).toBe(false);
+    // due mistakes get their own step, early, and only for this exam's lectures
+    let asked: string[] = [];
+    const withMistakes = buildPlan({ db, exams: [exam], notes, minutes: 120, now: day(14), dueCards: () => 5, mistakes: (_c, ids) => { asked = ids; return { dueQuestions: 2, dueProblems: 1 }; } });
+    const step = withMistakes.items.find((i) => i.kind === "mistakes")!;
+    expect(step).toMatchObject({ title: "Review 3 mistakes", detail: expect.stringContaining("2 questions and 1 problem with new numbers") });
+    expect(withMistakes.items.findIndex((i) => i.kind === "mistakes")).toBeLessThan(withMistakes.items.findIndex((i) => i.kind === "quiz") === -1 ? 99 : withMistakes.items.findIndex((i) => i.kind === "quiz"));
+    expect(asked).toEqual(["ECON300/a.md"]);
   });
 });

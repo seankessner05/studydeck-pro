@@ -43,6 +43,7 @@ import { auditQuestion } from "./study/standalone.js";
 import { importFile } from "./sources/import.js";
 import { ocr } from "./sources/ocr.js";
 import { searchNotes, syncIndex } from "./search.js";
+import { dueIds, mistakeCounts } from "./study/mistakes.js";
 import { graphLabels } from "./study/graphs.js";
 import { parseJsonList } from "./study/cardgen.js";
 import { WalkError, buildWalkPrompts, validateWalkthrough, walkFrames, type WalkStep } from "./study/walkthrough.js";
@@ -510,7 +511,7 @@ export function createApp(rawDeps: AppDeps) {
     if (!course) return res.status(404).json({ error: "Unknown class" });
     const db = sdb();
     // Only what the list shows: the answer key, options and explanation stay on the server until a question is answered.
-    res.json({ counts: quizCounts(db, course), accuracy: quizAccuracy(db, course), streak: streakNow(), questions: listQuestions(db, course, 300).map((q) => ({ id: q.id, course: q.course, noteId: q.noteId, section: q.section, kind: q.kind, stem: q.stem, asked: q.asked, right: q.right })) });
+    res.json({ counts: quizCounts(db, course), accuracy: quizAccuracy(db, course), mistakes: mistakeCounts(db, course), streak: streakNow(), questions: listQuestions(db, course, 300).map((q) => ({ id: q.id, course: q.course, noteId: q.noteId, section: q.section, kind: q.kind, stem: q.stem, asked: q.asked, right: q.right })) });
   }));
 
   /**
@@ -605,7 +606,7 @@ export function createApp(rawDeps: AppDeps) {
     const db = sdb();
     const exams = listExams(db, course);
     const minutes = Math.max(10, Math.min(240, Number(req.query.minutes) || 45));
-    const plan = buildPlan({ db, exams, notes: noteRefs("all"), minutes, dueCards: dueIn, newCards: (c) => counts(sdb(), c, new Date(), newLimitFor).newAvailable });
+    const plan = buildPlan({ db, exams, notes: noteRefs("all"), minutes, dueCards: dueIn, newCards: (c) => counts(sdb(), c, new Date(), newLimitFor).newAvailable, mistakes: (c, noteIds) => mistakeCounts(db, c, new Date(), noteIds) });
     res.json({ ...plan, plans: plan.plans.map((p) => ({ ...p, exam: { ...p.exam, daysLeft: p.daysLeft } })) });
   }));
 
@@ -927,7 +928,7 @@ export function createApp(rawDeps: AppDeps) {
     const course = scopeOf(req.query.course);
     if (!course) return res.status(404).json({ error: "Unknown class" });
     const db = sdb();
-    res.json({ counts: problemCounts(db, course), accuracy: problemAccuracy(db, course), streak: streakNow(), problems: listProblems(db, course, 300).map((p) => ({ id: p.id, course: p.course, noteId: p.noteId, section: p.section, stem: p.stem, difficulty: p.difficulty, asked: p.asked, right: p.right })) });
+    res.json({ counts: problemCounts(db, course), accuracy: problemAccuracy(db, course), mistakes: mistakeCounts(db, course), streak: streakNow(), problems: listProblems(db, course, 300).map((p) => ({ id: p.id, course: p.course, noteId: p.noteId, section: p.section, stem: p.stem, difficulty: p.difficulty, asked: p.asked, right: p.right })) });
   }));
 
   app.post("/api/study/problems/start", studyRoute((req, res) => {
@@ -969,6 +970,29 @@ export function createApp(rawDeps: AppDeps) {
     await deps.watcher.scan();
     res.json({ folder: deps.watcher.folder, events: deps.watcher.events() });
   });
+
+  // ---- the mistake review deck ----
+  app.get("/api/study/mistakes", studyRoute((req, res) => {
+    const course = scopeOf(req.query.course);
+    if (!course) return res.status(404).json({ error: "Unknown class" });
+    res.json(mistakeCounts(sdb(), course));
+  }));
+
+  /** Review what's due: questions as a quiz run, problems as a practice run with new numbers. */
+  app.post("/api/study/mistakes/start", studyRoute((req, res) => {
+    const b = req.body ?? {};
+    const course = scopeOf(b.course);
+    if (!course) return res.status(404).json({ error: "Unknown class" });
+    const db = sdb();
+    if (b.kind === "problems") {
+      const ids = dueIds(db, "problem", course);
+      const r = startPractice(db, { course, ids, variants: true });
+      return res.json({ kind: "problems", runId: r.runId, problems: r.problems });
+    }
+    const ids = dueIds(db, "question", course);
+    const r = startQuiz(db, { course, ids, length: ids.length || 1 });
+    res.json({ kind: "quiz", runId: r.runId, questions: r.questions });
+  }));
 
   app.post("/api/study/problems/step", studyRoute((req, res) => {
     const b = req.body ?? {};

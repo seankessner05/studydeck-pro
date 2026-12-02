@@ -209,7 +209,7 @@ export function insights(db: Db, lectures: LectureProgress[], studyDays: string[
 
 // ---------- the daily plan ----------
 
-export type PlanKind = "generate" | "cards" | "quiz" | "problems" | "tutor" | "exam";
+export type PlanKind = "generate" | "cards" | "mistakes" | "quiz" | "problems" | "tutor" | "exam";
 
 export interface PlanItem {
   kind: PlanKind;
@@ -241,10 +241,12 @@ export interface PlanInput {
   dueCards: (course: string) => number;
   /** New cards you may still learn today per class (after the daily limit) */
   newCards?: (course: string) => number;
+  /** Mistakes due for review per class, among these lectures */
+  mistakes?: (course: string, noteIds: string[]) => { dueQuestions: number; dueProblems: number };
 }
 
 /** Order what to do today for one exam: material first if there is none, then due cards, then the weakest topics, then untried ones. */
-function examItems(exam: Exam, lectures: LectureProgress[], due: number, daysLeft: number, fresh = 0): PlanItem[] {
+function examItems(exam: Exam, lectures: LectureProgress[], due: number, daysLeft: number, fresh = 0, mistakes = { dueQuestions: 0, dueProblems: 0 }): PlanItem[] {
   const items: PlanItem[] = [];
   const course = exam.course;
   const noMaterial = lectures.filter((l) => !l.material.cards && !l.material.questions && !l.material.problems);
@@ -259,6 +261,12 @@ function examItems(exam: Exam, lectures: LectureProgress[], due: number, daysLef
       detail: due && fresh ? `${due} due now, ${fresh} new. Spaced repetition: due cards first, later is harder.` : due ? "Spaced repetition: these are due now, and later is harder." : "New cards from your lectures, introduced a few at a time so they stick.",
       minutes: Math.min(20, Math.max(3, Math.ceil(due * 0.4 + fresh * 0.6))), course, examId: exam.id,
     });
+  }
+  // Your own mistakes come back early: they are the clearest sign of what isn't solid yet.
+  const m = mistakes.dueQuestions + mistakes.dueProblems;
+  if (m > 0) {
+    const parts = [mistakes.dueQuestions ? `${mistakes.dueQuestions} ${mistakes.dueQuestions === 1 ? "question" : "questions"}` : "", mistakes.dueProblems ? `${mistakes.dueProblems} ${mistakes.dueProblems === 1 ? "problem" : "problems"} with new numbers` : ""].filter(Boolean);
+    items.push({ kind: "mistakes", title: `Review ${m} ${m === 1 ? "mistake" : "mistakes"}`, detail: `${parts.join(" and ")} you missed before. Three right in a row and they leave the deck.`, minutes: Math.min(15, Math.max(3, mistakes.dueQuestions * 1.5 + mistakes.dueProblems * 4)), course, examId: exam.id });
   }
   const weak = weakSpots(lectures, 4);
   const seen = new Set<string>();
@@ -313,7 +321,7 @@ export function buildPlan(input: PlanInput): { plans: ExamPlan[]; items: PlanIte
     const scope = inScope(exam, input.notes);
     const lectures = lectureProgress(input.db, scope, now);
     const daysLeft = daysUntil(exam, now);
-    plans.push({ exam, daysLeft, readiness: readiness(lectures), next: readinessNext(lectures), inScope: scope.length, items: examItems(exam, lectures, input.dueCards(exam.course), daysLeft, input.newCards?.(exam.course) ?? 0) });
+    plans.push({ exam, daysLeft, readiness: readiness(lectures), next: readinessNext(lectures), inScope: scope.length, items: examItems(exam, lectures, input.dueCards(exam.course), daysLeft, input.newCards?.(exam.course) ?? 0, input.mistakes?.(exam.course, scope.map((l) => l.id))) });
   }
   // Cram mode: the exam that's days away comes first, weakest topics before due cards, card sessions kept short, and
   // nothing that spends Claude usage (making material) unless you ask for it yourself.
@@ -323,7 +331,7 @@ export function buildPlan(input: PlanInput): { plans: ExamPlan[]; items: PlanIte
   if (cram) {
     plans.sort((a, b) => (a.exam.id === cram.examId ? -1 : b.exam.id === cram.examId ? 1 : 0));
     const p = plans[0];
-    const rank = (it: PlanItem) => ({ quiz: 0, problems: 1, cards: 2, tutor: 3, exam: 4, generate: 5 })[it.kind] ?? 6;
+    const rank = (it: PlanItem) => ({ mistakes: 0, quiz: 1, problems: 2, cards: 3, tutor: 4, exam: 5, generate: 6 })[it.kind] ?? 7;
     optional.push(...p.items.filter((it) => it.kind === "generate").map((it) => ({ ...it, detail: `${it.detail} Making material uses Claude, so it's up to you.` })));
     p.items = p.items
       .filter((it) => it.kind !== "generate")

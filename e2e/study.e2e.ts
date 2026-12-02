@@ -396,6 +396,26 @@ test.describe("adding a PDF", () => {
   });
 });
 
+test.describe("mistake review", () => {
+  test("due mistakes show on Quiz and Problems; a problem comes back with new numbers", async ({ page }) => {
+    const problems = watch(page);
+    const hook = await page.request.post("/api/__test/mistakes-due", { data: {} });
+    expect(hook.status(), await hook.text()).toBe(200);
+    await openStudy(page, "problems");
+    const banner = page.locator("[data-mistakes='problems']");
+    await expect(banner).toBeVisible();
+    await banner.click();
+    const stem = page.locator("#studyBody").getByText(/A monopolist faces inverse demand P = \d+ - Q/);
+    await expect(stem).toBeVisible();
+    await expect(page.locator("#studyBody")).not.toContainText("P = 40 - Q and has marginal cost of 10.");
+    await page.locator("#exitPractice").click();
+    await page.locator('#studyBody [data-sub="quiz"]').click();
+    await page.locator("[data-mistakes='quiz']").click();
+    await expect(page.locator("#studyBody")).toContainText("Which cost does not change with output?");
+    expect(problems).toEqual([]);
+  });
+});
+
 test.describe("search", () => {
   test("searching notes ranks matches and marks the matching words; a match opens the note", async ({ page }) => {
     const problems = watch(page);

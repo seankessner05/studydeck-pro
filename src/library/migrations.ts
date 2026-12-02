@@ -343,4 +343,37 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    version: 14,
+    name: "study: mistake review deck, and practice problems with new numbers",
+    sql: `
+      -- Every first-try miss on a quiz question or practice problem; it comes back after 1, 3 and 7 days and leaves the
+      -- deck after three right answers in a row. A miss puts it back to the start.
+      CREATE TABLE mistakes (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind          TEXT NOT NULL,                -- question | problem
+        ref_id        TEXT NOT NULL,                -- the question's or problem's id
+        course        TEXT NOT NULL,
+        note_id       TEXT,
+        first_missed  INTEGER NOT NULL,
+        due_at        INTEGER NOT NULL,
+        interval_days INTEGER NOT NULL,
+        streak        INTEGER NOT NULL DEFAULT 0,   -- right answers in a row since the last miss
+        misses        INTEGER NOT NULL DEFAULT 1,
+        cleared_at    INTEGER,
+        UNIQUE (kind, ref_id)
+      );
+      CREATE INDEX idx_mistakes_due ON mistakes (cleared_at, due_at);
+      -- A practice problem with new numbers, made by the app (the steps recomputed by its own calculator).
+      CREATE TABLE problem_variants (
+        id          TEXT PRIMARY KEY,
+        problem_id  TEXT NOT NULL REFERENCES problems (id) ON DELETE CASCADE,
+        stem        TEXT NOT NULL,
+        givens      TEXT NOT NULL,
+        steps       TEXT NOT NULL,
+        answer      REAL NOT NULL,
+        created_at  INTEGER NOT NULL
+      );
+    `,
+  },
 ];

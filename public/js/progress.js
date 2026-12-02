@@ -1,3 +1,4 @@
+import { startMistakes } from "./mistakes.js";
 import { icon } from "./icons.js";
 import { $, S, api, barOf, btnGhost, btnPrimary, esc, fmtDate, loadingHtml, palette, panelCls, plural, state, toneOf } from "./core.js";
 import { selectCourse } from "./shell.js";
@@ -22,7 +23,7 @@ export async function loadProgress() {
   if (state.view === "study" && S.sub === "progress") renderProgress();
 }
 
-export const PLAN_ICON = { generate: icon("sparkles"), cards: icon("cards"), quiz: icon("quiz"), problems: icon("problems"), tutor: icon("tutor"), exam: icon("exam") };
+export const PLAN_ICON = { generate: icon("sparkles"), cards: icon("cards"), quiz: icon("quiz"), problems: icon("problems"), tutor: icon("tutor"), exam: icon("exam"), mistakes: icon("redo") };
 export const LEVEL_LABEL = { unknown: "not practiced yet", weak: "needs work", shaky: "getting there", solid: "solid" };
 
 export function masteryBar(m) {
@@ -79,6 +80,7 @@ export async function startPlanStep(it, stillWanted = () => true) {
   if (!stillWanted()) return;
   if (it.kind === "cards") { S.sub = "cards"; S.mode = "home"; renderStudy(); await loadStudyToday(); return startStudySession(); }
   if (it.kind === "quiz") { S.sub = "quiz"; return startQuiz(it.noteIds); }
+  if (it.kind === "mistakes") return startMistakes("any");
   if (it.kind === "problems") return startPractice(it.noteIds);
   if (it.kind === "generate") {
     S.sub = "cards";

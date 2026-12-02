@@ -3,6 +3,7 @@ import type { Db } from "../library/db.js";
 import { tx } from "./db.js";
 import type { GeneratedQuestion, QKind } from "./quizgen.js";
 import { figureOf } from "./figure.js";
+import { recordReview } from "./mistakes.js";
 import { buildFigure, graphLabels, judgeDrag, type DragMistake, type Figure, type GraphSpec } from "./graphs.js";
 
 const DAY = 86_400_000;
@@ -144,7 +145,7 @@ export interface QuizStart {
  */
 export function startQuiz(
   db: Db,
-  o: { course: string; noteIds?: string[]; length?: number },
+  o: { course: string; noteIds?: string[]; length?: number; ids?: string[] },
   now = new Date(),
   rand: () => number = Math.random,
 ): QuizStart {
@@ -158,8 +159,9 @@ export function startQuiz(
        FROM questions q WHERE ${sc.sql}`,
     )
     .all(...sc.args) as any[];
-  const pool = rows.filter((r) => !o.noteIds || o.noteIds.includes(r.note_id));
-  if (!pool.length) throw new QuizError(o.noteIds?.length ? "None of those lectures have quiz questions yet." : "No quiz questions yet. Make some from your lectures first.");
+  // the mistake deck asks for exact questions, in order
+  const pool = o.ids ? o.ids.map((id) => rows.find((r) => r.id === id)).filter(Boolean) : rows.filter((r) => !o.noteIds || o.noteIds.includes(r.note_id));
+  if (!pool.length) throw new QuizError(o.ids ? "No questions from your mistakes are due right now." : o.noteIds?.length ? "None of those lectures have quiz questions yet." : "No quiz questions yet. Make some from your lectures first.");
 
   const shuffle = <T>(a: T[]): T[] => {
     const x = [...a];
@@ -208,6 +210,7 @@ export function answerQuestion(db: Db, o: { runId: string; questionId: string; p
   db.prepare("INSERT INTO quiz_answers (run_id, question_id, course, section, picked, correct, attempt, answered_at, ms_taken) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
     o.runId, q.id, q.course, q.section, JSON.stringify(picked), correct ? 1 : 0, prior + 1, now.getTime(), Number.isFinite(o.msTaken) ? Math.round(o.msTaken!) : null,
   );
+  recordReview(db, { kind: "question", refId: q.id, correct, firstTry: prior === 0, course: q.course, noteId: q.noteId }, now);
   return { correct, attempt: prior + 1, answer: q.answer, explanation: q.explanation, quote: q.quote, noteId: q.noteId };
 }
 
@@ -222,6 +225,7 @@ function answerDrag(db: Db, runId: string, q: QuestionRow, o: { picked: unknown;
   db.prepare("INSERT INTO quiz_answers (run_id, question_id, course, section, picked, correct, attempt, answered_at, ms_taken) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
     runId, q.id, q.course, q.section, JSON.stringify({ x, y, matched: j.matched }), j.correct ? 1 : 0, prior + 1, now.getTime(), Number.isFinite(o.msTaken) ? Math.round(o.msTaken!) : null,
   );
+  recordReview(db, { kind: "question", refId: q.id, correct: j.correct, firstTry: prior === 0, course: q.course, noteId: q.noteId }, now);
   let answerFigure: Figure | null = null;
   try {
     answerFigure = buildFigure(q.graph, { showAfter: true });

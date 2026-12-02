@@ -4,6 +4,7 @@ import { tx } from "./db.js";
 import { numbersClose, parseNumber, type Given, type GeneratedProblem, type Step } from "./problemgen.js";
 import { QuizError } from "./questions.js";
 import { figureOf } from "./figure.js";
+import { mutateProblem, recordReview, saveVariant } from "./mistakes.js";
 import type { Figure } from "./graphs.js";
 
 const DAY = 86_400_000;
@@ -24,6 +25,8 @@ export interface ProblemRow {
   quote: string | null;
   createdAt: number;
   figure: Figure | null;
+  /** The original problem's id; differs from id for a copy with new numbers ("v-…"). */
+  baseId: string;
 }
 
 /** What the practice screen gets: the problem and the label of its first step as a hint, but no numbers from the solution. */
@@ -44,6 +47,7 @@ function toRow(r: any): ProblemRow {
     id: r.id, course: r.course, noteId: r.note_id, section: r.section, stem: r.stem, givens: JSON.parse(r.givens), steps: JSON.parse(r.steps),
     unit: r.unit, difficulty: r.difficulty, answer: r.answer, quote: r.quote, createdAt: r.created_at,
     figure: figureOf(r.graph),
+    baseId: r.id,
   };
 }
 
@@ -73,6 +77,11 @@ export function addGeneratedProblems(db: Db, note: { id: string; course: string 
 }
 
 export function getProblem(db: Db, id: string): ProblemRow | undefined {
+  if (id.startsWith("v-")) {
+    // a copy with new numbers: the original's everything, with the variant's text, numbers and computed steps
+    const v = db.prepare("SELECT v.id vid, v.stem vstem, v.givens vgivens, v.steps vsteps, v.answer vanswer, p.* FROM problem_variants v JOIN problems p ON p.id = v.problem_id WHERE v.id = ?").get(id) as any;
+    return v ? { ...toRow({ ...v, stem: v.vstem, givens: v.vgivens, steps: v.vsteps, answer: v.vanswer }), id: v.vid, baseId: v.id } : undefined;
+  }
   const r = db.prepare("SELECT * FROM problems WHERE id = ?").get(id);
   return r ? toRow(r) : undefined;
 }
@@ -121,7 +130,11 @@ export function problemCoverage(db: Db): Map<string, { problems: number; version
 // ---------- a practice session ----------
 
 /** Pick problems: never-seen first, then last-missed, then the rest, each group shuffled, optionally limited to some lectures. */
-export function startPractice(db: Db, o: { course: string; noteIds?: string[]; length?: number }, now = new Date(), rand: () => number = Math.random): { runId: string; problems: PublicProblem[] } {
+/**
+ * Start a practice run. `ids` picks exact problems (the mistake deck), in that order; `variants` gives each one new
+ * numbers when that can be done safely (a problem with a graph keeps its numbers: the graph shows them).
+ */
+export function startPractice(db: Db, o: { course: string; noteIds?: string[]; length?: number; ids?: string[]; variants?: boolean }, now = new Date(), rand: () => number = Math.random): { runId: string; problems: PublicProblem[] } {
   const length = Math.max(1, Math.min(30, Math.floor(o.length ?? 5)));
   const sc = scope(o.course, "p.course");
   const rows = db
@@ -132,6 +145,21 @@ export function startPractice(db: Db, o: { course: string; noteIds?: string[]; l
        FROM problems p WHERE ${sc.sql}`,
     )
     .all(...sc.args) as any[];
+  if (o.ids) {
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const chosen = o.ids.map((id) => byId.get(id)).filter(Boolean).map((r) => toRow(r));
+    if (!chosen.length) throw new QuizError("No problems from your mistakes are due right now.");
+    const problems = chosen.map((p) => {
+      if (!o.variants || p.figure) return toPublic(p);
+      const v = mutateProblem(p, rand);
+      if (!v) return toPublic(p);
+      const id = saveVariant(db, p.id, v, now);
+      return toPublic({ ...p, id, stem: v.stem, givens: v.givens, steps: v.steps, answer: v.answer });
+    });
+    const runId = randomUUID();
+    db.prepare("INSERT INTO quiz_runs (id, course, started_at, total) VALUES (?, ?, ?, ?)").run(runId, o.course, now.getTime(), problems.length);
+    return { runId, problems };
+  }
   const pool = rows.filter((r) => !o.noteIds || o.noteIds.includes(r.note_id));
   if (!pool.length) throw new QuizError(o.noteIds?.length ? "None of those lectures have practice problems yet." : "No practice problems yet. Make some from your lectures first.");
   const shuffle = <T>(a: T[]): T[] => {
@@ -177,10 +205,12 @@ export function answerProblem(db: Db, o: { runId: string; problemId: string; sub
     submitted = n;
   }
   const correct = submitted !== null && numbersClose(submitted, p.answer);
-  const prior = Number((db.prepare("SELECT COUNT(*) n FROM problem_attempts WHERE run_id = ? AND problem_id = ?").get(o.runId, p.id) as { n: number }).n);
+  const prior = Number((db.prepare("SELECT COUNT(*) n FROM problem_attempts WHERE run_id = ? AND problem_id = ?").get(o.runId, p.baseId) as { n: number }).n);
   db.prepare("INSERT INTO problem_attempts (problem_id, run_id, course, section, submitted, correct, hinted, attempt, answered_at, ms_taken) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
-    p.id, o.runId, p.course, p.section, submitted, correct ? 1 : 0, o.hinted ? 1 : 0, prior + 1, now.getTime(), Number.isFinite(o.msTaken) ? Math.round(o.msTaken!) : null,
+    p.baseId, o.runId, p.course, p.section, submitted, correct ? 1 : 0, o.hinted ? 1 : 0, prior + 1, now.getTime(), Number.isFinite(o.msTaken) ? Math.round(o.msTaken!) : null,
   );
+  // a first-try miss joins the mistake deck; a right answer moves a due mistake along
+  recordReview(db, { kind: "problem", refId: p.baseId, correct, firstTry: prior === 0, course: p.course, noteId: p.noteId }, now);
   const off = submitted !== null && !correct && p.answer !== 0 ? Math.abs(submitted - p.answer) / Math.abs(p.answer) : null;
   return { correct, attempt: prior + 1, answer: p.answer, unit: p.unit, steps: p.steps, quote: p.quote, noteId: p.noteId, off };
 }

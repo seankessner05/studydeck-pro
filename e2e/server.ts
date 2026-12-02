@@ -110,6 +110,20 @@ backupNow(db, dataDir, new Date(Date.now() - 3_600_000));
  * apostrophe and an ampersand, the characters that are easiest to get wrong when an answer is escaped for display.
  */
 const CITED = `A firm's fixed cost is paid whatever it produces [ECON301 2026-10-08: Theory of costs | "A firm's fixed cost doesn't change with output & is paid even at Q = 0"].`;
+// Mistakes due for review: the monopoly problem (it comes back with new numbers) and a cost question. Other tests answer
+// these too, which moves them along the deck, so the review test calls /api/__test/mistakes-due first to make them due again.
+const seedMistakes = () => {
+  // the backup test restores the database, which closes old handles: always use the current one
+  const db = studyDb(dataDir);
+  const yesterday = Date.now() - 86_400_000;
+  const due = (kind: string, id: string, course: string) =>
+    db.prepare(`INSERT INTO mistakes (kind, ref_id, course, note_id, first_missed, due_at, interval_days) VALUES (?, ?, ?, NULL, ?, ?, 1)
+                ON CONFLICT (kind, ref_id) DO UPDATE SET due_at = excluded.due_at, streak = 0, cleared_at = NULL`).run(kind, id, course, yesterday - 86_400_000, yesterday);
+  due("problem", (db.prepare("SELECT id FROM problems WHERE stem LIKE 'A monopolist faces%'").get() as { id: string }).id, "ECON301");
+  due("question", (db.prepare("SELECT id FROM questions WHERE stem LIKE 'Which cost does not change%'").get() as { id: string }).id, "ECON301");
+};
+seedMistakes();
+
 // A walkthrough for the money-market drag question, written the way Claude would (and checked like Claude's).
 const WALK = JSON.stringify([
   { say: "Start where MS meets MD at point E.", show: ["MS", "MD"], points: ["E"], quote: "the interest rate adjusts until money demand equals money supply" },
@@ -125,4 +139,7 @@ const runner: Runner = async (o) => {
 };
 
 const port = Number(process.env.PORT ?? 3210);
-createApp({ runner, notesDir, sampleDir: path.resolve("sample-notes"), dataDir }).listen(port, "127.0.0.1", () => console.log(`e2e server on http://localhost:${port} (${root})`));
+const app = createApp({ runner, notesDir, sampleDir: path.resolve("sample-notes"), dataDir });
+// Test-only hook (this file is the test server, not the app): make the seeded mistakes due again.
+app.post("/api/__test/mistakes-due", (_req, res) => { seedMistakes(); res.json({ ok: true }); });
+app.listen(port, "127.0.0.1", () => console.log(`e2e server on http://localhost:${port} (${root})`));

@@ -31,6 +31,7 @@ const P = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   warn: '<path d="M12 3 2 21h20z"/><path d="M12 10v4M12 18h.01"/>',
   skip: '<path d="m5 4 10 8-10 8zM19 5v14"/>',
+  redo: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
   pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
 };
 
