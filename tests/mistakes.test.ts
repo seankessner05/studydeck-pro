@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { closeStudyDbs, studyDb } from "../src/study/db";
-import { CLEAR_AFTER, dueIds, mistakeCounts, mutateProblem, recordMiss, recordReview } from "../src/study/mistakes";
+import { CLEAR_AFTER, backfillMistakes, dueIds, mistakeCounts, mutateProblem, recordMiss, recordReview } from "../src/study/mistakes";
 import { addGeneratedProblems, answerProblem, getProblem, startPractice } from "../src/study/problems";
 import { addGeneratedQuestions, answerQuestion, startQuiz } from "../src/study/questions";
 
@@ -109,5 +109,46 @@ describe("reviewing from the deck", () => {
     answerQuestion(db, { runId: run.runId, questionId: qid, picked: [1] }, t0);
     const due = dueIds(db, "question", "ECON300", later(1));
     expect(startQuiz(db, { course: "ECON300", ids: due, length: due.length }, later(1)).questions.map((q) => q.id)).toEqual([qid]);
+  });
+});
+
+describe("filling the deck from past answers", () => {
+  const q = (stem: string) => ({ kind: "single", stem, options: ["Right", "Left", "No shift", "Up only"], answer: [0], explanation: "Because.", quote: "q", section: "s" }) as any;
+
+  it("replays first-try answers through the deck's rules, and running it again changes nothing", () => {
+    const db = tmpDb();
+    addGeneratedQuestions(db, { id: "ECON300/n.md", course: "ECON300" }, "v1", [q("Which way does AD shift when confidence rises?"), q("Which way does AS shift when oil gets cheaper?"), q("Which way does LM shift when money supply rises?")]);
+    addGeneratedProblems(db, { id: "ECON301/m.md", course: "ECON301" }, "v1", [monopoly as any]);
+    const [q1, q2, q3] = (db.prepare("SELECT id FROM questions ORDER BY stem").all() as { id: string }[]).map((r) => r.id);
+    const pid = (db.prepare("SELECT id FROM problems").get() as { id: string }).id;
+    // history: q1 missed then right on the second try; q2 right; q3 missed, then right on a later day when it was due
+    const r1 = startQuiz(db, { course: "ECON300" }, t0);
+    answerQuestion(db, { runId: r1.runId, questionId: q1, picked: [1] }, t0);
+    answerQuestion(db, { runId: r1.runId, questionId: q1, picked: [0] }, t0);
+    answerQuestion(db, { runId: r1.runId, questionId: q2, picked: [0] }, t0);
+    answerQuestion(db, { runId: r1.runId, questionId: q3, picked: [2] }, t0);
+    const r2 = startQuiz(db, { course: "ECON300" }, later(1));
+    answerQuestion(db, { runId: r2.runId, questionId: q3, picked: [0] }, later(1));
+    const p1 = startPractice(db, { course: "ECON301" }, t0);
+    answerProblem(db, { runId: p1.runId, problemId: pid, submitted: "20" }, t0);
+    const live = db.prepare("SELECT kind, ref_id, due_at, streak, misses FROM mistakes ORDER BY kind, ref_id").all();
+    db.exec("DELETE FROM mistakes"); // as if the deck hadn't existed yet
+
+    expect(backfillMistakes(db)).toEqual({ questions: 2, problems: 1 });
+    expect(db.prepare("SELECT kind, ref_id, due_at, streak, misses FROM mistakes ORDER BY kind, ref_id").all()).toEqual(live);
+    expect(mistakeCounts(db, "all", later(30))).toMatchObject({ dueQuestions: 2, dueProblems: 1, open: 3 });
+    expect(backfillMistakes(db)).toEqual({ questions: 0, problems: 0 });
+    expect(mistakeCounts(db, "all", later(30)).open).toBe(3);
+  });
+
+  it("leaves an entry the deck already has alone", () => {
+    const db = tmpDb();
+    addGeneratedQuestions(db, { id: "ECON300/n.md", course: "ECON300" }, "v1", [q("Which way does AD shift when confidence rises?")]);
+    const qid = (db.prepare("SELECT id FROM questions").get() as { id: string }).id;
+    const run = startQuiz(db, { course: "ECON300" }, t0);
+    answerQuestion(db, { runId: run.runId, questionId: qid, picked: [1] }, t0);
+    db.prepare("UPDATE mistakes SET streak = 2").run();
+    expect(backfillMistakes(db)).toEqual({ questions: 0, problems: 0 });
+    expect((db.prepare("SELECT streak, misses FROM mistakes").get() as { streak: number; misses: number })).toEqual({ streak: 2, misses: 1 });
   });
 });

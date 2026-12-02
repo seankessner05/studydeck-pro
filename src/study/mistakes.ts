@@ -185,3 +185,34 @@ export function saveVariant(db: Db, problemId: string, v: Variant, now = new Dat
   db.prepare("INSERT INTO problem_variants (id, problem_id, stem, givens, steps, answer, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)").run(id, problemId, v.stem, JSON.stringify(v.givens), JSON.stringify(v.steps), v.answer, now.getTime());
   return id;
 }
+
+/**
+ * Fill the deck from answers given before it existed: every first-try answer, oldest first, goes through the same rules
+ * as a live one (a miss joins the deck, a right answer only moves it along when it was due). Anything already in the
+ * deck is left alone, so running this twice changes nothing. Returns how many entries it added.
+ */
+export function backfillMistakes(db: Db): { questions: number; problems: number } {
+  const known = new Set((db.prepare("SELECT kind || ':' || ref_id k FROM mistakes").all() as { k: string }[]).map((r) => r.k));
+  const rows = db.prepare(`
+    SELECT 'question' kind, a.question_id ref_id, a.correct, a.answered_at, q.course, q.note_id
+      FROM quiz_answers a JOIN questions q ON q.id = a.question_id WHERE a.attempt = 1
+    UNION ALL
+    SELECT 'problem', a.problem_id, a.correct, a.answered_at, p.course, p.note_id
+      FROM problem_attempts a JOIN problems p ON p.id = a.problem_id WHERE a.attempt = 1
+    ORDER BY answered_at`).all() as { kind: MistakeKind; ref_id: string; correct: number; answered_at: number; course: string; note_id: string | null }[];
+  const added = { questions: 0, problems: 0 };
+  db.exec("BEGIN");
+  try {
+    for (const r of rows) {
+      if (known.has(`${r.kind}:${r.ref_id}`)) continue;
+      const had = db.prepare("SELECT 1 FROM mistakes WHERE kind = ? AND ref_id = ?").get(r.kind, r.ref_id);
+      recordReview(db, { kind: r.kind, refId: r.ref_id, correct: r.correct === 1, firstTry: true, course: r.course, noteId: r.note_id }, new Date(r.answered_at));
+      if (!had && db.prepare("SELECT 1 FROM mistakes WHERE kind = ? AND ref_id = ?").get(r.kind, r.ref_id)) added[r.kind === "question" ? "questions" : "problems"]++;
+    }
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+  return added;
+}
