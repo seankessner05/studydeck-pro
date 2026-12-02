@@ -1,7 +1,7 @@
 import { icon } from "./icons.js";
 import { Marked } from "/vendor/marked/marked.esm.js";
 import DOMPurify from "/vendor/dompurify/purify.es.mjs";
-import { $, BAD_CHIP, EMPTY_LINES, SAMPLE_QUESTIONS, courseName, courseOf, esc, fmtDate, iconFor, inline, palette, plural, state, unesc } from "./core.js";
+import { $, BAD_CHIP, SAMPLE_QUESTIONS, courseName, courseOf, esc, fmtDate, iconFor, inline, palette, plural, state, unesc } from "./core.js";
 
 // Must match src/citations.ts (runs on escaped HTML, so quotes may appear as &quot;)
 export const CITE_RE = /\[([A-Za-z0-9]+) (\d{4}-\d{2}-\d{2}): ([^\]|]+?)(?:\s*\|\s*(?:&quot;|["“])([^\]]*?)(?:&quot;|["”]))?\s*\]/g;
@@ -140,12 +140,12 @@ export function renderTryRow(show) {
 }
 
 export function emptyState() {
-  const line = EMPTY_LINES[Math.floor(Math.random() * EMPTY_LINES.length)];
   const count = state.course === "all" ? state.total : courseOf(state.course)?.count ?? 0;
-  $("messages").innerHTML = `<div class="empty fade-in mx-auto mt-[5vh] max-w-lg text-center">
-    <div class="pop mx-auto grid h-20 w-20 place-items-center rounded-3xl text-4xl ${palette(state.course).tile}">${iconFor(state.course)}</div>
-    <h2 class="mt-5 text-2xl font-extrabold tracking-tight">${line}</h2>
-    <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">${count ? `Searching ${plural(count, "note")} in <b>${esc(courseName(state.course))}</b>. Every answer shows the notes it came from.` : "No notes here yet. Sync from Granola to fill this class up."}</p>
-    ${count ? `<button data-view-go="notes" class="mt-4 rounded-full bg-brand-50 px-5 py-2 text-sm font-bold text-brand-700 transition hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200">${icon("notes")} Browse the notes</button>` : ""}
+  $("messages").innerHTML = `<div class="empty fade-in mx-auto mt-[6vh] max-w-lg text-center">
+    <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-500/10 text-brand-600 dark:text-brand-300">${icon("learn", "h-6 w-6")}</div>
+    <div class="sd-kicker mt-5">Learn · Ask</div>
+    <h2 class="mt-1 text-2xl font-bold tracking-tight">Ask a question about ${state.course === "all" ? "your classes" : esc(courseName(state.course))}</h2>
+    <p class="mt-2 text-sm text-slate-500 dark:text-muted">${count ? `Answers come only from your ${plural(count, "note")}, and every source is footnoted. Outside knowledge is used only when you tick the box below, and it is labeled.` : "No notes here yet. Sync from Granola or add a PDF in Library to fill this class."}</p>
+    ${count ? `<button data-view-go="notes" class="sd-btn-ghost mt-5 text-sm">${icon("library")} Browse the notes</button>` : ""}
   </div>`;
 }

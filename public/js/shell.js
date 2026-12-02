@@ -73,6 +73,11 @@ export function renderHeader() {
   const tab = TABS.find((t) => t.id === place.tab);
   $("subnav").innerHTML = tab.subs.map((s) => `<button data-sub="${s.id}" aria-current="${s.id === place.sub ? "page" : "false"}">${esc(s.label)}</button>`).join("");
   $("clearBtn").classList.toggle("hidden", state.view !== "chat");
+  // the sub-screen row lines up with the width of the screen below it
+  const width = state.view === "notes" ? "max-w-5xl" : state.view === "study" && state.study.sub === "today" ? "max-w-6xl" : "max-w-3xl";
+  const row = $("subnavRow");
+  row.classList.remove("max-w-3xl", "max-w-5xl", "max-w-6xl");
+  row.classList.add(width);
 }
 
 /** From now on, moving around adds to the browser's history (so Back works); before, it only replaces the address. */

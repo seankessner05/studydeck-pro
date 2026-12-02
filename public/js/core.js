@@ -45,12 +45,6 @@ export const SAMPLE_QUESTIONS = [
   { course: "ECON300", q: "What did we learn about the Solow growth model?" },
 ];
 
-export const EMPTY_LINES = [
-  "Your notes are ready. Your brain might need coffee.",
-  "Ask me anything. If it's not in your notes, I'll say so. No bluffing.",
-  "Study mode: on. Let's turn your notes into answers.",
-  "No hallucinations here, just your notes and receipts.",
-];
 
 // Escapes both kinds of quote, so the result is safe in text and inside either style of attribute.
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
