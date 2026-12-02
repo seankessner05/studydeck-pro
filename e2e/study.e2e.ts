@@ -716,3 +716,27 @@ test.describe("class switcher and jump palette", () => {
     });
   }
 });
+
+test.describe("scrolling and motion", () => {
+  test("the reading bar follows the scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 420 });
+    await page.goto("/");
+    await goTo(page, "library", "notes");
+    await expect(page.locator("#notesGrid > div").first()).toBeVisible();
+    await page.locator("#notesGrid").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await expect.poll(async () => page.evaluate(() => document.getElementById("readbar")!.getBoundingClientRect().width / document.getElementById("topbar")!.getBoundingClientRect().width)).toBeGreaterThan(0.9);
+  });
+
+  test("with reduced motion, content that would fade in is shown at once", async ({ page }) => {
+    await page.goto("/");
+    const shown = await page.evaluate(async () => {
+      const el = document.createElement("div");
+      el.className = "reveal";
+      el.textContent = "later content";
+      document.getElementById("studyBody")!.appendChild(el);
+      await new Promise((r) => setTimeout(r, 50));
+      return el.classList.contains("in");
+    });
+    expect(shown).toBe(true);
+  });
+});

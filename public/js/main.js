@@ -15,6 +15,7 @@ import { init as math } from "./math.js";
 import { init as sources } from "./sources.js";
 import { init as walkthrough } from "./walkthrough.js";
 import { init as mistakes } from "./mistakes.js";
+import { init as motion } from "./motion.js";
 import "./core.js";
 import "./chat.js";
 import "./shell.js";
@@ -30,4 +31,4 @@ import "./exams.js";
 import "./progress.js";
 import "./match.js";
 
-for (const start of [events, studyhub, studyevents, dialog, trash, restore, realexam, quiz, cardtools, today, inbox, math, sources, walkthrough, mistakes]) start();
+for (const start of [events, studyhub, studyevents, dialog, trash, restore, realexam, quiz, cardtools, today, inbox, math, sources, walkthrough, mistakes, motion]) start();
