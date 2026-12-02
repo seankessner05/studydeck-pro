@@ -740,3 +740,26 @@ test.describe("scrolling and motion", () => {
     expect(shown).toBe(true);
   });
 });
+
+test.describe("today, new look", () => {
+  test("Today shows the date, the plan, and readiness only where it was measured", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await page.evaluate(() => localStorage.removeItem("today-run"));
+    await goTo(page, "today", "today");
+    const weekday = new Date().toLocaleDateString("en-GB", { weekday: "long" });
+    await expect(page.locator("#studyBody .sd-kicker").first()).toContainText(weekday);
+    await expect(page.getByRole("heading", { name: "Today's plan" })).toBeVisible();
+    await expect(page.locator("#studyBody .sd-hero")).toHaveCount(1);
+    const plan = await api(page, "/api/study/plan?course=all&minutes=45");
+    for (const p of plan.plans.slice(0, 4)) {
+      const card = page.locator("[data-readiness]", { hasText: p.exam.name }).first();
+      await expect(card).toBeVisible();
+      if (p.readiness.practiced === 0) {
+        await expect(card).toContainText("Not measured yet");
+        await expect(card).not.toContainText("%");
+      } else await expect(card).toContainText(`${Math.round(p.readiness.score * 100)}%`);
+    }
+    expect(problems).toEqual([]);
+  });
+});

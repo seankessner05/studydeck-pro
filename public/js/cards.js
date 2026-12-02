@@ -40,6 +40,10 @@ export async function loadStudyToday() {
 
 export function renderStudy() {
   renderTodayBar();
+  // Today has two columns; the other study screens keep a reading width
+  const wide = S.sub === "today";
+  $("studyBody").classList.toggle("max-w-6xl", wide);
+  $("studyBody").classList.toggle("max-w-3xl", !wide);
   if (S.sub === "today") return renderToday();
   if (S.sub === "mistakes") return renderMistakesHome();
   if (typeof MT !== "undefined" && MT.on && S.sub === "cards") return renderMatch();
