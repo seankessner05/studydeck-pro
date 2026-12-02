@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 import { $, esc, state } from "./core.js";
 import { renderMarkdown } from "./chat.js";
 import { loadNotes, refreshState } from "./shell.js";
@@ -73,7 +74,7 @@ export async function showPreview(chip) {
     p.style.top = (r.top > 150 ? r.top - p.offsetHeight - 8 : r.bottom + 8) + "px";
   };
   const head = `<div class="mb-1 font-extrabold opacity-70">${esc(chip.dataset.label)}</div>`;
-  p.innerHTML = chip.dataset.why ? head + `⚠ ${esc(chip.dataset.why)}` : head + "…";
+  p.innerHTML = chip.dataset.why ? head + `${icon("warn")} ${esc(chip.dataset.why)}` : head + "…";
   p.classList.remove("hidden");
   place();
   if (!chip.dataset.id || chip.dataset.why) return;

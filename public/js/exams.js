@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 import { $, S, api, barOf, btnGhost, btnPrimary, courseName, esc, fmtNum, fmtUnit, mmss, palette, panelCls, plural, state, toneOf } from "./core.js";
 import { loadStudyToday } from "./cards.js";
 import { KIND_LABEL, LETTER, subSwitch } from "./quiz.js";
@@ -49,7 +50,7 @@ export function renderExamHome() {
         <button data-ex-del="${esc(e.id)}" class="ml-auto rounded-lg px-2 text-lg leading-none text-slate-300 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10" aria-label="Remove exam">×</button></div>
       <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">${new Date(e.dateMs).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · covers ${plural(e.lectures, "lecture")} from ${esc(e.from)}${e.to ? ` through ${esc(e.to)}` : ""}</div>
       ${realExamCardHtml(e)}
-      <div class="flex flex-wrap gap-2"><button data-ex-start="${esc(e.id)}" class="${btnPrimary}">🎯 Mock exam</button><button data-sheet-make="onepage" data-exam="${esc(e.id)}" class="${btnGhost}">📄 One-page cheat sheet</button><button data-sheet-make="guide" data-exam="${esc(e.id)}" class="${btnGhost}">📚 Study guide</button></div>
+      <div class="flex flex-wrap gap-2"><button data-ex-start="${esc(e.id)}" class="${btnPrimary}">${icon("exam")} Mock exam</button><button data-sheet-make="onepage" data-exam="${esc(e.id)}" class="${btnGhost}">${icon("notes")} One-page cheat sheet</button><button data-sheet-make="guide" data-exam="${esc(e.id)}" class="${btnGhost}">${icon("book")} Study guide</button></div>
       ${sheetsFor(e.id).length ? `<div class="flex flex-wrap gap-2 text-xs">${sheetsFor(e.id).map((s) => `<button data-sheet-open="${esc(s.id)}" class="rounded-full bg-slate-100 px-3 py-1 font-bold text-slate-600 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-300">${s.kind === "onepage" ? "Cheat sheet" : "Study guide"} v${s.version} · ${s.cards} cards</button>`).join("")}</div>` : ""}
     </div>`).join("");
   const presets = Object.entries(PRESET_INFO).map(([id, [label, what, mins]]) => `<button data-ex-preset="${id}" class="rounded-xl px-3 py-2 text-left text-xs transition ${EXM.preset === id ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-300"}"><div class="font-extrabold">${label}</div><div class="opacity-80">${what}</div><div class="opacity-60">${mins}</div></button>`).join("");
@@ -57,7 +58,6 @@ export function renderExamHome() {
       ${h.finishedAt ? `<span class="text-sm font-extrabold ${toneOf(h.pct ?? 0)}">${h.pct}%</span>${h.writtenPending ? '<span class="text-xs font-semibold text-amber-600 dark:text-sun">grading pending</span>' : ""}<button data-ex-review="${esc(h.id)}" class="text-xs font-extrabold text-brand-600 underline dark:text-brand-300">Review</button>` : `<button data-ex-review="${esc(h.id)}" class="text-xs font-extrabold text-brand-600 underline dark:text-brand-300">Resume</button>`}</div>`).join("");
   $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}
     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500 via-red-500 to-orange-500 p-6 text-white shadow-pop md:p-8">
-      <div class="absolute -top-8 -right-8 text-[9rem] leading-none opacity-10">🎯</div>
       <div class="text-sm font-extrabold opacity-80">Exam mode · ${esc(courseName(state.course))}</div>
       <h2 class="mt-2 text-3xl font-extrabold tracking-tight">${EXM.exams.length ? "Your next exams" : "Set up your next exam"}</h2>
       <p class="mt-2 max-w-xl text-sm font-semibold opacity-90">Timed mock exams from your own bank, plus a one-page cheat sheet and a full study guide built from your verified cards. Add the exam's date and which lectures it covers.</p>
@@ -114,7 +114,7 @@ export function openSitting(s, warnings = []) {
 }
 
 export function renderExamBuilding() {
-  $("studyBody").innerHTML = `<div class="mx-auto max-w-md py-20 text-center"><div class="text-6xl animate-pulse">📝</div><h2 class="mt-4 text-2xl font-extrabold">Building your exam…</h2>
+  $("studyBody").innerHTML = `<div class="mx-auto max-w-md py-20 text-center"><div class="grid place-items-center text-brand-400 animate-pulse">${icon("pen", "h-14 w-14")}</div><h2 class="mt-4 text-2xl font-extrabold">Building your exam…</h2>
     <p class="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">Picking questions from every lecture it covers, and having Claude write the written questions from your notes. About 20 seconds.</p></div>`;
 }
 
@@ -182,7 +182,7 @@ export async function submitExam(auto = false) {
   }
   EXM.busy = true;
   clearInterval(EXM.timer);
-  $("studyBody").innerHTML = `<div class="mx-auto max-w-md py-20 text-center"><div class="text-6xl animate-pulse">✅</div><h2 class="mt-4 text-2xl font-extrabold">${auto ? "Time's up. " : ""}Handing in…</h2></div>`;
+  $("studyBody").innerHTML = `<div class="mx-auto max-w-md py-20 text-center"><div class="grid place-items-center text-brand-400 animate-pulse">${icon("check", "h-14 w-14")}</div><h2 class="mt-4 text-2xl font-extrabold">${auto ? "Time's up. " : ""}Handing in…</h2></div>`;
   const r = await api(`/api/study/exam/${s.id}/submit`, "POST", { answers: EXM.answers });
   EXM.busy = false;
   if (!r.ok) { EXM.mode = "take"; EXM.error = r.data.error || "Couldn't hand in."; alert(EXM.error); return renderExamTake(); }
@@ -225,18 +225,18 @@ export function renderExamResults() {
   const TYPE_LABEL = { mcq: "Multiple choice", problem: "Problems", written: "Written" };
   const review = order.map((it, i) => {
     const r = byId[it.id];
-    const mark = it.type === "written" ? (r.graded ? `${r.earned}/${r.max}` : "…") : r.correct ? "✓" : r.answered ? "✗" : "–";
+    const mark = it.type === "written" ? (r.graded ? `${r.earned}/${r.max}` : "…") : r.correct ? icon("check") : r.answered ? icon("x") : "–";
     const tone = it.type === "written" ? (r.graded ? toneOf(Math.round((100 * r.earned) / Math.max(1, r.max))) : "text-slate-400") : r.correct ? "text-emerald-600 dark:text-emerald-300" : "text-red-600 dark:text-red-400";
     let body = "";
     if (it.type === "mcq") {
-      body = `<div class="mt-2 space-y-1">${it.options.map((o, k) => { const right = r.answer.includes(k); const picked = (r.picked || []).includes(k); return `<div class="flex gap-2 rounded-lg px-2 py-1 text-xs ${right ? "bg-emerald-50 font-bold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300" : picked ? "bg-red-50 font-bold text-red-700 dark:bg-red-500/10 dark:text-red-300" : "text-slate-500"}"><span>${it.kind === "tf" ? "" : LETTER[k] + "."}</span><span class="flex-1">${esc(o)}</span><span>${right ? "✓" : picked ? "✗ your pick" : ""}</span></div>`; }).join("")}</div>
+      body = `<div class="mt-2 space-y-1">${it.options.map((o, k) => { const right = r.answer.includes(k); const picked = (r.picked || []).includes(k); return `<div class="flex gap-2 rounded-lg px-2 py-1 text-xs ${right ? "bg-emerald-50 font-bold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300" : picked ? "bg-red-50 font-bold text-red-700 dark:bg-red-500/10 dark:text-red-300" : "text-slate-500"}"><span>${it.kind === "tf" ? "" : LETTER[k] + "."}</span><span class="flex-1">${esc(o)}</span><span>${right ? icon("check") : picked ? icon("x") + " your pick" : ""}</span></div>`; }).join("")}</div>
         <div class="mt-2 text-xs text-slate-600 dark:text-slate-300">${esc(r.explanation || "")}</div>${r.quote ? `<div class="mt-1 text-[11px] text-slate-400">From your notes: “${esc(r.quote)}” <button data-open-note="${esc(it.noteId || "")}" data-quote="${esc(r.quote)}" class="font-extrabold underline">Open →</button></div>` : ""}`;
     } else if (it.type === "problem") {
       body = `<div class="mt-2 text-xs">You answered <b>${r.answered ? esc(fmtUnit(r.submitted, r.unit)) : "nothing"}</b>. The answer is <b>${esc(fmtUnit(r.answer, r.unit))}</b>.</div>
         <details class="mt-1 text-xs"><summary class="cursor-pointer font-bold text-brand-600 dark:text-brand-300">Worked solution</summary><ol class="mt-1 space-y-1 pl-4">${r.steps.map((st) => `<li><b>${esc(st.label)}</b>: <span class="font-mono">${esc(st.expr)}</span> = <b>${fmtNum(st.value)}</b></li>`).join("")}</ol></details>`;
     } else if (r.graded) {
       body = `<div class="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-xs dark:bg-ink-700">${esc(r.text || "(no answer)")}</div>
-        <ul class="mt-2 space-y-1.5">${r.points.map((p) => `<li class="text-xs"><span class="font-extrabold ${p.met ? "text-emerald-600 dark:text-emerald-300" : "text-red-600 dark:text-red-400"}">${p.met ? "✓" : "✗"}</span> ${esc(p.text)}${p.met ? `<div class="pl-4 text-[11px] text-slate-400">your words: “${esc(p.evidence)}”</div>` : p.note ? `<div class="pl-4 text-[11px] text-amber-700 dark:text-sun">${esc(p.note)}</div>` : ""}</li>`).join("")}</ul>
+        <ul class="mt-2 space-y-1.5">${r.points.map((p) => `<li class="text-xs"><span class="font-extrabold ${p.met ? "text-emerald-600 dark:text-emerald-300" : "text-red-600 dark:text-red-400"}">${p.met ? icon("check") : icon("x")}</span> ${esc(p.text)}${p.met ? `<div class="pl-4 text-[11px] text-slate-400">your words: “${esc(p.evidence)}”</div>` : p.note ? `<div class="pl-4 text-[11px] text-amber-700 dark:text-sun">${esc(p.note)}</div>` : ""}</li>`).join("")}</ul>
         ${r.remark ? `<div class="mt-2 text-xs text-slate-500 dark:text-slate-400"><b>Feedback:</b> ${esc(r.remark)}</div>` : ""}
         ${r.answered && !r.remarkUsed ? (EXM.remarkFor === it.id ? `<div class="mt-2 space-y-2"><textarea data-remark-text rows="3" placeholder="Which point do you think you earned, and where in your answer did you say it?" class="w-full rounded-lg border border-slate-200 bg-transparent p-2 text-xs dark:border-ink-600">${esc(EXM.remarkText)}</textarea><div class="flex gap-2"><button data-remark-send="${esc(it.id)}" class="${btnPrimary} !py-1.5 !text-xs">Ask for a second look</button><button data-remark-cancel class="${btnGhost} !py-1.5 !text-xs">Cancel</button></div>${EXM.remarkMsg ? `<div class="text-xs text-red-600 dark:text-red-400">${esc(EXM.remarkMsg)}</div>` : ""}</div>` : `<button data-remark-open="${esc(it.id)}" class="mt-2 text-xs font-extrabold text-brand-600 underline dark:text-brand-300">Contest this grade</button>`) : r.remarkUsed ? '<div class="mt-2 text-[11px] font-semibold text-slate-400">You used your second look on this one.</div>' : ""}`;
     } else body = `<div class="mt-2 text-xs text-slate-400">${EXM.grading ? "Grading this one now…" : "Waiting to be graded."}</div>`;
@@ -284,7 +284,7 @@ export function renderSheet() {
   $("studyBody").innerHTML = `<div class="mx-auto max-w-3xl space-y-4 fade-in">
     <div class="flex flex-wrap items-center gap-3 print:hidden"><button id="sheetBack" class="rounded-xl px-3 py-1.5 text-sm font-bold text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-ink-700">← Back</button>
       <div class="min-w-0 flex-1 text-sm font-extrabold">${g.kind === "onepage" ? "One-page cheat sheet" : "Study guide"} · version ${sh.version}</div>
-      <button id="sheetPrint" class="${btnPrimary}">🖨 Print / save as PDF</button><a href="/api/study/sheets/${esc(sh.id)}/export.md" download class="${btnGhost}">⬇ Markdown</a><button data-sheet-del="${esc(sh.id)}" class="${btnGhost} text-red-600">Delete</button></div>
+      <button id="sheetPrint" class="${btnPrimary}">${icon("print")} Print / save as PDF</button><a href="/api/study/sheets/${esc(sh.id)}/export.md" download class="${btnGhost}">${icon("download")} Markdown</a><button data-sheet-del="${esc(sh.id)}" class="${btnGhost} text-red-600">Delete</button></div>
     <div id="sheetPrintArea" class="print-sheet rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600 ${dense ? "print-dense" : ""}">
       <h2 class="text-xl font-extrabold tracking-tight">${esc(g.title)}</h2>
       <div class="mb-3 text-xs font-semibold text-slate-400">${g.cards} cards, each from your own lecture notes${g.left ? ` · ${g.left} more didn't fit on one page (they're in the study guide)` : ""}</div>

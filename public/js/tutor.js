@@ -23,7 +23,6 @@ export function renderTutor() {
   const hist = TUT.history.length ? `<div class="${panelCls}"><div class="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">Your teach-backs</div>${TUT.history.map((h) => `<div class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm"><span class="min-w-0 flex-1 truncate"><b>${esc(h.topic)}</b> <span class="text-xs text-slate-400">${esc(h.lecture)}</span></span>${h.finishedAt ? `<span class="shrink-0 text-xs font-extrabold ${toneOf(Math.round((h.score ?? 0) * 100))}">${h.score === null ? "–" : Math.round(h.score * 100) + "%"}${h.gaps ? ` · ${plural(h.gaps, "gap")}` : ""}</span>` : '<span class="shrink-0 text-xs font-semibold text-slate-400">unfinished</span>'}</div>`).join("")}</div>` : "";
   $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}
     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-500 via-brand-600 to-sky-500 p-6 text-white shadow-pop md:p-8">
-      <div class="absolute -top-8 -right-8 text-[9rem] leading-none opacity-10">🗣️</div>
       <div class="text-sm font-extrabold opacity-80">Teach it back · ${esc(courseName(state.course))}</div>
       <h2 class="mt-2 text-3xl font-extrabold tracking-tight">Explain it first. Find the gap.</h2>
       <p class="mt-2 max-w-xl text-sm font-semibold opacity-90">You explain a topic in your own words, notes closed. The tutor checks what you got across against your lecture, asks one question at a time, and never hands you the answer. About ${MAX_TUTOR_ROUNDS} short rounds.</p></div>

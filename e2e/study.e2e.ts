@@ -589,3 +589,19 @@ test.describe("the look", () => {
     expect(look.font).toContain("Inter");
   });
 });
+
+test.describe("icons", () => {
+  test("every icon draws", async ({ page }) => {
+    await page.goto("/");
+    const empty = await page.evaluate(async () => {
+      const { icon, ICON_NAMES } = await import("/js/icons.js");
+      const box = document.createElement("div");
+      return ICON_NAMES.filter((n: string) => {
+        box.innerHTML = icon(n);
+        const svg = box.querySelector("svg");
+        return !svg || svg.children.length === 0;
+      });
+    });
+    expect(empty).toEqual([]);
+  });
+});

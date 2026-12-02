@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 import { $, courseName, esc, iconFor, palette, plural, state } from "./core.js";
 import { refreshState, selectCourse } from "./shell.js";
 
@@ -11,7 +12,7 @@ export function renderAi() {
   const calls = u ? u.today.calls : 0;
   el.innerHTML = paused
     ? `<span>⏸ AI paused</span><button id="aiToggle" class="rounded-lg bg-white/70 px-2 py-0.5 font-extrabold dark:bg-ink-900/40">Resume</button>`
-    : `<span title="Questions and, soon, card and exam generation. Reviewing cards uses no AI.">✨ AI on · ${calls} ${calls === 1 ? "call" : "calls"} today</span><button id="aiToggle" class="rounded-lg px-2 py-0.5 font-extrabold text-slate-400 hover:bg-white dark:hover:bg-ink-900/40">Pause</button>`;
+    : `<span title="Questions and, soon, card and exam generation. Reviewing cards uses no AI.">${icon("doctor")} AI on · ${calls} ${calls === 1 ? "call" : "calls"} today</span><button id="aiToggle" class="rounded-lg px-2 py-0.5 font-extrabold text-slate-400 hover:bg-white dark:hover:bg-ink-900/40">Pause</button>`;
   $("q").placeholder = paused ? "AI is paused. Resume it in the sidebar to ask questions." : "Ask anything about your notes…";
 }
 
@@ -43,7 +44,7 @@ export function renderPicker() {
   pickerState.index = Math.min(pickerState.index, Math.max(0, items.length - 1));
   $("pickerList").innerHTML = items.map((c, i) => `<button data-pick="${esc(c.id)}" class="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm ${i === pickerState.index ? "bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-200" : "hover:bg-slate-50 dark:hover:bg-ink-700"}">
       <span class="grid h-8 w-8 place-items-center rounded-xl ${palette(c.id).tile}">${iconFor(c.id)}</span><span class="flex-1 font-bold">${esc(courseName(c.id))}${c.id !== "all" && c.id !== "unsorted" ? ` <span class="font-mono text-[11px] font-semibold text-slate-400">${esc(c.id)}</span>` : ""}</span><span class="text-xs font-bold text-slate-400">${c.count}</span></button>`).join("")
-    || '<div class="px-3 py-6 text-center text-sm text-slate-400">No class matches. Did you mean ECON? 🤓</div>';
+    || '<div class="px-3 py-6 text-center text-sm text-slate-400">No class matches. Did you mean ECON?</div>';
   return items;
 }
 export function openPicker() {
@@ -81,9 +82,9 @@ export async function saveCourse(method, url, body) {
 
 // ---- doctor ----
 export const STATUS_UI = {
-  ok: { icon: "✓", cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300" },
+  ok: { icon: icon("check"), cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300" },
   warn: { icon: "!", cls: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300" },
-  fail: { icon: "✗", cls: "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300" },
+  fail: { icon: icon("x"), cls: "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300" },
 };
 export async function runDoctorUi(deep = false) {
   $("doctor").classList.remove("hidden"); $("doctor").classList.add("flex");
@@ -93,7 +94,7 @@ export async function runDoctorUi(deep = false) {
   try {
     const checks = await fetch(`/api/doctor${deep ? "?deep=1" : ""}`).then((r) => r.json());
     const n = (s) => checks.filter((c) => c.status === s).length;
-    $("doctorSummary").textContent = n("fail") ? `${plural(n("fail"), "problem")} to fix` : n("warn") ? `Working, with ${plural(n("warn"), "thing")} to look at` : "Everything looks good ✨";
+    $("doctorSummary").textContent = n("fail") ? `${plural(n("fail"), "problem")} to fix` : n("warn") ? `Working, with ${plural(n("warn"), "thing")} to look at` : "Everything looks good";
     $("doctorList").innerHTML = checks.map((c) => `<div class="flex gap-3 px-6 py-3.5">
         <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${STATUS_UI[c.status].cls}">${STATUS_UI[c.status].icon}</span>
         <div class="min-w-0 flex-1"><div class="text-sm font-bold">${esc(c.label)}</div>

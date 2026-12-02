@@ -54,7 +54,7 @@ function stepsHtml(items, run) {
     const done = run && run.done.includes(i);
     const current = run && !done && run.idx === i;
     return `<li class="flex items-center gap-3 rounded-xl px-3 py-2.5 ${current ? "bg-brand-50 ring-1 ring-brand-200 dark:bg-brand-500/15 dark:ring-brand-500/30" : ""}">
-        <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-extrabold ${done ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-500 dark:bg-ink-700 dark:text-slate-300"}" aria-hidden="true">${done ? "✓" : i + 1}</span>
+        <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-extrabold ${done ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-500 dark:bg-ink-700 dark:text-slate-300"}" aria-hidden="true">${done ? icon("check", "h-3.5 w-3.5") : i + 1}</span>
         <span class="min-w-0 flex-1"><span class="block text-sm font-bold ${done ? "text-slate-400 line-through" : ""}">${icon(KIND_ICON[it.kind] ?? "", "mr-1 h-4 w-4 text-slate-400")}${esc(it.title)} <span class="text-[10px] font-extrabold text-slate-400">${esc(it.course)}</span></span><span class="block text-xs text-slate-500 dark:text-slate-400">${esc(it.detail)}</span></span>
         <span class="shrink-0 text-xs font-bold text-slate-400">${it.minutes} min</span>
         <span class="sr-only">${done ? "done" : current ? "next up" : ""}</span>
@@ -161,7 +161,7 @@ function renderSummary() {
   const s = TD.summary;
   $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}
     <div class="${panelCls} space-y-4 text-center !p-8">
-      <div class="text-5xl" aria-hidden="true">🎉</div>
+      <div class="grid place-items-center text-brand-400" aria-hidden="true">${icon("trophy", "h-12 w-12")}</div>
       <h2 class="text-2xl font-extrabold">Done for today</h2>
       <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">${plural(s.steps, "step")} in about ${plural(s.minutes, "minute")}.</p>
       <div class="mx-auto max-w-md space-y-3 text-left">${s.exams.map((e) => {

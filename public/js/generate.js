@@ -15,19 +15,19 @@ export const GEN_STATE_ICON = { queued: icon("hourglass", "h-4 w-4 text-slate-40
 // The same panel makes flashcards (Flashcards tab) or quiz questions (Quizzes tab); everything that differs lives here.
 export const GEN_CFG = {
   cards: {
-    st: () => S.gen, base: "/api/study/generate", one: "card", many: "cards", icon: "✨",
+    st: () => S.gen, base: "/api/study/generate", one: "card", many: "cards", icon: icon("cards"),
     lead: "Make cards from your lectures", title: "Make cards", pitch: "Each card comes with a quote from your note as its receipt. Cards that can't prove themselves are dropped.",
     per: "Cards per lecture", callsPer: 1, working: "writing…", have: (n) => n + (n === 1 ? " card" : " cards"),
     headBusy: "Writing cards…", doneBtn: "Study them now →",
   },
   quiz: {
-    st: () => S.qgen, base: "/api/study/quiz/generate", one: "question", many: "questions", icon: "📝",
+    st: () => S.qgen, base: "/api/study/quiz/generate", one: "question", many: "questions", icon: icon("quiz"),
     lead: "Make quiz questions from your lectures", title: "Make questions", pitch: "Each question is written from your note, checked against it, then solved blind by a second Claude call that never sees the answer key. Any that don't hold up are dropped.",
     per: "Questions per lecture", callsPer: 2, working: "writing and checking…", have: (n) => n + (n === 1 ? " question" : " questions"),
     headBusy: "Writing and checking questions…", doneBtn: "Quiz me now →",
   },
   problems: {
-    st: () => S.pgen, base: "/api/study/problems/generate", one: "problem", many: "problems", icon: "🧮",
+    st: () => S.pgen, base: "/api/study/problems/generate", one: "problem", many: "problems", icon: icon("problems"),
     lead: "Make practice problems from your lectures", title: "Make problems", pitch: "Each problem is written as a small program, the app computes every step itself, and a second Claude call solves it blind. Lectures with no calculations make none.",
     per: "Problems per lecture", callsPer: 2, working: "writing and solving…", have: (n) => n + (n === 1 ? " problem" : " problems"),
     headBusy: "Writing and solving problems…", doneBtn: "Practice now →",
@@ -109,7 +109,7 @@ export function genJobHtml(job, kind = gk()) {
     ? `<details class="mt-3 rounded-xl bg-slate-50 px-4 py-3 text-xs dark:bg-ink-700"><summary class="cursor-pointer font-extrabold">${plural(dropped.length, C.one)} didn't pass the checks and ${dropped.length === 1 ? "was" : "were"} not saved</summary>
         <ul class="mt-2 space-y-1.5 font-medium text-slate-600 dark:text-slate-300">${dropped.map((d) => `<li><span class="font-bold">${esc(d.front)}</span><br><span class="text-slate-400">${esc(d.title)} · ${esc(d.why)}</span></li>`).join("")}</ul></details>`
     : "";
-  const head = !done ? `${C.headBusy} ${settled} of ${job.items.length} lectures` : job.status === "cancelled" ? "Stopped" : job.stoppedBecause ? (t.created ? `Added ${plural(t.created, "new " + C.one)}, then stopped` : "Stopped before anything was made") : t.created ? `🎉 Added ${plural(t.created, "new " + C.one)}` : "Nothing new to add";
+  const head = !done ? `${C.headBusy} ${settled} of ${job.items.length} lectures` : job.status === "cancelled" ? "Stopped" : job.stoppedBecause ? (t.created ? `Added ${plural(t.created, "new " + C.one)}, then stopped` : "Stopped before anything was made") : t.created ? `Added ${plural(t.created, "new " + C.one)}` : "Nothing new to add";
   const sub = done
     ? `${plural(job.items.filter((i) => i.state === "done").length, "lecture")} processed · ${t.duplicates} duplicate${t.duplicates === 1 ? "" : "s"} skipped · ${t.dropped} dropped · ${plural(t.calls, "Claude call")}`
     : `${plural(t.created, C.one)} so far · ${plural(t.calls, "Claude call")}`;

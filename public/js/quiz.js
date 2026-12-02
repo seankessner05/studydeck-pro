@@ -46,9 +46,8 @@ export function renderQuizHome() {
       <button data-del-q="${esc(q.id)}" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-lg leading-none text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10" title="Move to trash (you can undo)" aria-label="Move to trash: question">×</button></div>`).join("");
   $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}${mistakesBannerHtml(h.mistakes, "quiz")}
     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-500 via-teal-600 to-brand-600 p-6 text-white shadow-pop md:p-8">
-      <div class="absolute -top-8 -right-8 text-[9rem] leading-none opacity-10">📝</div>
       <div class="flex items-start justify-between gap-3"><div class="text-sm font-extrabold opacity-80">Quiz yourself · ${esc(courseName(state.course))}</div>
-        <div class="rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold">🔥 ${h.streak}-day streak</div></div>
+        <div class="rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold">${icon("trend")} ${h.streak}-day streak</div></div>
       <div class="mt-2 flex items-baseline gap-2"><span class="text-6xl font-extrabold tabular-nums">${total}</span><span class="text-lg font-bold opacity-80">${total === 1 ? "question" : "questions"} ready</span></div>
       <div class="mt-1 text-sm font-semibold opacity-80">${total ? `${h.counts.seen} seen · new and missed questions come first` : "Make some from your lectures below."}</div>
       <div class="mt-5 flex flex-wrap items-center gap-3">
@@ -91,12 +90,12 @@ export function renderQuizPlay() {
     const picked = Q.picked.includes(i);
     let cls = "border-slate-200 bg-white hover:border-brand-400 hover:bg-brand-50 dark:border-ink-600 dark:bg-ink-800 dark:hover:bg-ink-700";
     let chip = "bg-slate-100 text-slate-500 dark:bg-ink-700 dark:text-slate-300";
-    let mark = q.kind === "multi" ? (picked ? "☑" : "☐") : "";
+    let mark = q.kind === "multi" ? (picked ? icon("checked") : icon("square")) : "";
     if (!r && picked) { cls = "border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-500/15"; chip = "bg-brand-500 text-white"; }
     if (r) {
       const right = r.answer.includes(i);
-      if (right) { cls = "border-emerald-500 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-500/15"; chip = "bg-emerald-500 text-white"; mark = picked || q.kind !== "multi" ? "✓" : "✓ missed"; }
-      else if (picked) { cls = "border-red-400 bg-red-50 dark:border-red-400 dark:bg-red-500/10"; chip = "bg-red-500 text-white"; mark = "✗"; }
+      if (right) { cls = "border-emerald-500 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-500/15"; chip = "bg-emerald-500 text-white"; mark = picked || q.kind !== "multi" ? icon("check") : icon("check") + " missed"; }
+      else if (picked) { cls = "border-red-400 bg-red-50 dark:border-red-400 dark:bg-red-500/10"; chip = "bg-red-500 text-white"; mark = icon("x"); }
       else { cls = "border-slate-100 bg-white opacity-60 dark:border-ink-700 dark:bg-ink-800"; mark = ""; }
     }
     return `<button data-opt="${i}" ${r ? "disabled" : ""} class="${isTf ? "justify-center py-6 text-xl" : "py-3.5 text-left text-[15px]"} flex w-full items-center gap-3 rounded-2xl border-2 px-4 font-bold transition active:scale-[0.99] ${cls}">
@@ -117,13 +116,13 @@ export function renderQuizPlay() {
     feedback = `<div class="fade-in space-y-3">
       ${r.drag ? `<div class="rounded-2xl bg-slate-50 px-4 py-3 text-sm font-semibold leading-relaxed dark:bg-ink-700">${esc(r.drag.message)}</div>` : ""}
       <div role="status" aria-live="polite" class="rounded-2xl px-4 py-3 ${r.correct ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200" : "bg-red-50 text-red-900 dark:bg-red-500/10 dark:text-red-200"}">
-        <div class="text-base font-extrabold">${r.correct ? (r.attempt > 1 ? "Got it this time 💪" : "Correct! 🎉") : q.kind === "multi" ? "Not quite: you need every right option and no wrong ones" : "Not quite"}</div>
+        <div class="text-base font-extrabold">${r.correct ? (r.attempt > 1 ? "Got it this time" : "Correct") : q.kind === "multi" ? "Not quite: you need every right option and no wrong ones" : "Not quite"}</div>
         <div class="mt-1 text-sm leading-relaxed font-medium">${esc(r.explanation)}</div></div>
       ${r.quote ? `<div class="rounded-2xl bg-sun/20 px-4 py-3 text-left text-xs leading-relaxed text-amber-900 dark:text-sun"><div class="mb-1 text-[10px] font-extrabold uppercase tracking-wider opacity-70">From your notes</div>“${esc(r.quote)}”
         ${r.noteId ? `<button data-open-note="${esc(r.noteId)}" data-quote="${esc(r.quote)}" class="mt-1.5 block font-extrabold underline">Open the note →</button>` : ""}</div>` : ""}
       ${!r.correct ? (ex && ex.text ? `<div class="rounded-2xl bg-brand-50 px-4 py-3 text-sm leading-relaxed dark:bg-brand-500/10"><div class="mb-1 text-[10px] font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-300">Another explanation · written by Claude from your note</div>${esc(ex.text)}</div>`
         : ex && ex.loading ? `<div class="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-500 dark:bg-ink-700"><span class="dots"><span></span><span></span><span></span></span>Asking Claude…</div>`
-        : `<button id="explainBtn" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700">💡 Explain it another way</button>${ex && ex.error ? `<div class="mt-2 text-xs font-semibold text-red-600 dark:text-red-400">${esc(ex.error)}</div>` : ""}`) : ""}
+        : `<button id="explainBtn" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700">${icon("idea")} Explain it another way</button>${ex && ex.error ? `<div class="mt-2 text-xs font-semibold text-red-600 dark:text-red-400">${esc(ex.error)}</div>` : ""}`) : ""}
       ${walkButtonHtml(q)}
       <button id="nextQ" class="w-full rounded-2xl bg-brand-500 py-4 text-base font-extrabold text-white shadow-card transition hover:bg-brand-600 active:scale-[0.99]">${Q.idx + 1 >= Q.queue.length ? "Finish quiz" : "Next question"} <span class="ml-1 text-xs font-bold opacity-70">(Enter)</span></button></div>`;
   } else if (isDrag) {
@@ -212,10 +211,10 @@ export async function finishQuizRun() {
 export function renderQuizDone() {
   const s = Q.summary;
   if (!s || !s.total) {
-    $("studyBody").innerHTML = `<div class="mx-auto max-w-md rounded-3xl bg-white p-8 text-center shadow-pop ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600"><div class="text-5xl">🤷</div><h2 class="mt-3 text-2xl font-extrabold">No answers yet</h2><button id="exitQuiz" class="mt-5 rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold dark:border-ink-600">Back to Study</button></div>`;
+    $("studyBody").innerHTML = `<div class="mx-auto max-w-md rounded-3xl bg-white p-8 text-center shadow-pop ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600"><div class="grid place-items-center text-slate-400">${icon("search", "h-12 w-12")}</div><h2 class="mt-3 text-2xl font-extrabold">No answers yet</h2><button id="exitQuiz" class="mt-5 rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold dark:border-ink-600">Back to Study</button></div>`;
     return;
   }
-  const verdict = s.pct >= 90 ? ["🏆", "Excellent!"] : s.pct >= 70 ? ["🎉", "Solid work!"] : s.pct >= 50 ? ["💪", "Getting there"] : ["🌱", "Good practice"];
+  const verdict = s.pct >= 90 ? [icon("trophy", "h-14 w-14"), "Excellent!"] : s.pct >= 70 ? [icon("check", "h-14 w-14"), "Solid work!"] : s.pct >= 50 ? [icon("trend", "h-14 w-14"), "Getting there"] : [icon("sprout", "h-14 w-14"), "Good practice"];
   const mins = Math.floor(s.seconds / 60);
   const bars = s.bySection.slice(0, 8).map((x) => {
     const p = Math.round((100 * x.right) / x.asked);
@@ -223,7 +222,7 @@ export function renderQuizDone() {
       <div class="h-2 w-24 shrink-0 overflow-hidden rounded-full bg-slate-100 dark:bg-ink-700"><div class="h-full rounded-full ${p >= 70 ? "bg-emerald-500" : p >= 40 ? "bg-amber-500" : "bg-red-500"}" style="width:${Math.max(p, 4)}%"></div></div>
       <span class="w-10 shrink-0 text-right text-xs font-extrabold tabular-nums text-slate-500">${x.right}/${x.asked}</span></div>`;
   }).join("");
-  const burst = s.pct >= 70 ? ["🎉", "✨", "⭐", "🎊", "💫", "📝", "🔥", "✨", "🎉", "⭐"].map((e, i) => `<span style="--x:${(i - 4.5) * 34}px;--r:${(i % 2 ? 1 : -1) * (20 + i * 9)}deg;animation-delay:${i * 40}ms">${e}</span>`).join("") : "";
+  const burst = s.pct >= 70 ? [].map((e, i) => `<span style="--x:${(i - 4.5) * 34}px;--r:${(i % 2 ? 1 : -1) * (20 + i * 9)}deg;animation-delay:${i * 40}ms">${e}</span>`).join("") : "";
   $("studyBody").innerHTML = `<div class="relative mx-auto max-w-lg overflow-hidden rounded-3xl bg-white p-8 text-center shadow-pop ring-1 ring-slate-200/70 fade-in dark:bg-ink-800 dark:ring-ink-600">
     <div class="confetti">${burst}</div>
     <div class="text-6xl">${verdict[0]}</div><h2 class="mt-3 text-3xl font-extrabold tracking-tight">${verdict[1]}</h2>
@@ -231,7 +230,7 @@ export function renderQuizDone() {
     <div class="mt-6 grid grid-cols-3 gap-3">${statTile("First try", s.pct + "%", s.pct >= 70 ? "text-emerald-600 dark:text-emerald-300" : "text-amber-600 dark:text-sun")}${statTile("Missed", s.missed.length, "text-brand-600 dark:text-brand-300")}${statTile("Time", mins + ":" + String(s.seconds % 60).padStart(2, "0"), "text-slate-700 dark:text-slate-200")}</div>
     ${bars ? `<div class="mt-6 text-left"><div class="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">By topic · weakest first</div><div class="space-y-2">${bars}</div></div>` : ""}
     ${s.missed.length ? `<details class="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-left text-xs dark:bg-ink-700"><summary class="cursor-pointer font-extrabold">What you missed</summary><ul class="mt-2 list-disc space-y-1 pl-4 font-medium text-slate-600 dark:text-slate-300">${s.missed.map((m) => `<li>${esc(m.stem)}</li>`).join("")}</ul></details>` : ""}
-    <div class="mt-4 inline-block rounded-full bg-sun/30 px-4 py-1.5 text-sm font-extrabold text-amber-800 dark:text-sun">🔥 ${state.streak}-day streak</div>
+    <div class="mt-4 inline-block rounded-full bg-sun/30 px-4 py-1.5 text-sm font-extrabold text-amber-800 dark:text-sun">${icon("trend")} ${state.streak}-day streak</div>
     <div class="mt-6 flex justify-center gap-3"><button id="exitQuiz" class="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700">Back to Study</button>
       <button id="startQuiz" class="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-600">Another quiz →</button></div>
     ${s.missed.length ? '<p class="mt-3 text-[11px] font-semibold text-slate-400">Questions you missed come first next time.</p>' : ""}</div>`;

@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 import { $, BAD_CHIP, EMPTY_LINES, SAMPLE_QUESTIONS, courseName, courseOf, esc, fmtDate, iconFor, inline, palette, plural, state, unesc } from "./core.js";
 
 // Must match src/citations.ts (runs on escaped HTML, so quotes may appear as &quot;)
@@ -57,8 +58,8 @@ export function renderAnswer(text, msg) {
       data-id="${esc(id)}" data-quote="${esc(quote)}" data-label="${esc(label)}" data-why="${esc(why)}" aria-label="Source ${src.n}: ${esc(label)}">${bad ? "!" : src.n}</button>`;
   });
 
-  html = html.replace(/\(General knowledge\)/g, '<span class="rounded-md bg-sun/30 px-1.5 py-px text-[11px] font-extrabold text-amber-800 dark:text-sun">🌐 General knowledge</span>');
-  html = html.replace(/Not in your notes\.?/g, (m) => `<span class="inline-flex items-center gap-1 rounded-lg bg-ink-900 px-2.5 py-0.5 text-xs font-extrabold text-white dark:bg-white dark:text-ink-900">🔎 ${m}</span>`);
+  html = html.replace(/\(General knowledge\)/g, '<span class="rounded-md bg-sun/30 px-1.5 py-px text-[11px] font-extrabold text-amber-800 dark:text-sun">' + icon("globe") + ' General knowledge</span>');
+  html = html.replace(/Not in your notes\.?/g, (m) => `<span class="inline-flex items-center gap-1 rounded-lg bg-ink-900 px-2.5 py-0.5 text-xs font-extrabold text-white dark:bg-white dark:text-ink-900">${icon("search")} ${m}</span>`);
 
   let footer = "";
   if (sources.size) {
@@ -83,7 +84,7 @@ export function messageEl(msg) {
   const el = document.createElement("div");
   el.className = "fade-in mx-auto max-w-3xl";
   if (msg.role === "user") {
-    el.innerHTML = `<div class="flex justify-end"><div class="max-w-[85%] rounded-3xl rounded-br-lg bg-brand-500 px-5 py-3 text-[15px] font-medium text-white shadow-card md:max-w-[75%]">${esc(msg.text)}${msg.useGeneral ? '<div class="mt-1 text-[10px] font-bold text-brand-100">🌐 general knowledge on</div>' : ""}</div></div>`;
+    el.innerHTML = `<div class="flex justify-end"><div class="max-w-[85%] rounded-3xl rounded-br-lg bg-brand-500 px-5 py-3 text-[15px] font-medium text-white shadow-card md:max-w-[75%]">${esc(msg.text)}${msg.useGeneral ? '<div class="mt-1 text-[10px] font-bold text-brand-100">' + icon("globe") + ' general knowledge on</div>' : ""}</div></div>`;
   } else {
     el.innerHTML = `<div class="flex gap-3"><img src="/logo.svg" alt="" class="mt-1 hidden h-8 w-8 shrink-0 sm:block" />
       <div class="bubble min-w-0 max-w-full rounded-3xl rounded-tl-lg px-5 py-4 text-[15px] shadow-card ring-1"><div class="md body"></div><div class="meta"></div></div></div>`;
@@ -97,7 +98,7 @@ export function updateAssistant(el, msg, streaming = false) {
   bubble.className = "bubble min-w-0 max-w-full rounded-3xl rounded-tl-lg px-5 py-4 text-[15px] shadow-card ring-1 " +
     (msg.error ? "bg-red-50 text-red-900 ring-red-200 dark:bg-red-500/10 dark:text-red-100 dark:ring-red-500/30" : "bg-white ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600");
   const body = el.querySelector(".body");
-  if (msg.error) body.innerHTML = `<p><b>😕 Hmm, that didn't work.</b></p><p>${esc(msg.text.replace(/^Error:\s*/, ""))}</p>`;
+  if (msg.error) body.innerHTML = `<p><b>That didn't work.</b></p><p>${esc(msg.text.replace(/^Error:\s*/, ""))}</p>`;
   const meta = el.querySelector(".meta");
   if (msg.error || !msg.text) {
     if (!msg.error && !msg.text) body.innerHTML = `<div class="flex items-center gap-2 text-slate-400"><span class="dots"><span></span><span></span><span></span></span>Reading ${msg.notesUsed ? plural(msg.notesUsed.length, "note") : "your notes"}…</div>`;
@@ -139,6 +140,6 @@ export function emptyState() {
     <div class="pop mx-auto grid h-20 w-20 place-items-center rounded-3xl text-4xl ${palette(state.course).tile}">${iconFor(state.course)}</div>
     <h2 class="mt-5 text-2xl font-extrabold tracking-tight">${line}</h2>
     <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">${count ? `Searching ${plural(count, "note")} in <b>${esc(courseName(state.course))}</b>. Every answer shows the notes it came from.` : "No notes here yet. Sync from Granola to fill this class up."}</p>
-    ${count ? `<button data-view-go="notes" class="mt-4 rounded-full bg-brand-50 px-5 py-2 text-sm font-bold text-brand-700 transition hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200">📚 Browse the notes</button>` : ""}
+    ${count ? `<button data-view-go="notes" class="mt-4 rounded-full bg-brand-50 px-5 py-2 text-sm font-bold text-brand-700 transition hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200">${icon("notes")} Browse the notes</button>` : ""}
   </div>`;
 }

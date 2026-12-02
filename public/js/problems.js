@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 import { $, S, api, btnGhost, btnPrimary, courseName, esc, fmtNum, fmtUnit, loadingHtml, palette, panelCls, state, toneOf } from "./core.js";
 import { refreshState, setView } from "./shell.js";
 import { loadStudyToday, renderStudy, statTile } from "./cards.js";
@@ -34,8 +35,7 @@ export function renderProblemsHome() {
       <button data-del-p="${esc(p.id)}" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-lg leading-none text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10" title="Move to trash (you can undo)" aria-label="Move to trash: problem">×</button></div>`).join("");
   $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}${mistakesBannerHtml(h.mistakes, "problems")}
     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 p-6 text-white shadow-pop md:p-8">
-      <div class="absolute -top-8 -right-8 text-[9rem] leading-none opacity-10">🧮</div>
-      <div class="flex items-start justify-between gap-3"><div class="text-sm font-extrabold opacity-80">Practice problems · ${esc(courseName(state.course))}</div><div class="rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold">🔥 ${h.streak}-day streak</div></div>
+      <div class="flex items-start justify-between gap-3"><div class="text-sm font-extrabold opacity-80">Practice problems · ${esc(courseName(state.course))}</div><div class="rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold">${icon("trend")} ${h.streak}-day streak</div></div>
       <div class="mt-2 flex items-baseline gap-2"><span class="text-6xl font-extrabold tabular-nums">${total}</span><span class="text-lg font-bold opacity-80">${total === 1 ? "problem" : "problems"} ready</span></div>
       <div class="mt-1 text-sm font-semibold opacity-80">${total ? "Numbers you work out yourself. The app checks them: every answer is computed, not guessed." : "Make some from your lectures below."}</div>
       <div class="mt-5 flex flex-wrap items-center gap-3">
@@ -78,7 +78,7 @@ export function renderProblemPlay() {
         <td class="px-3 py-2 align-top font-mono text-xs text-slate-600 dark:text-slate-300">${esc(s.expr)}</td><td class="px-3 py-2 text-right align-top font-extrabold tabular-nums">${fmtNum(s.value)}</td></tr>`).join("")}</tbody></table></div>` : "";
   const feedback = r ? `<div class="fade-in space-y-3">
       <div role="status" aria-live="polite" class="rounded-2xl px-4 py-3 ${r.correct ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200" : "bg-red-50 text-red-900 dark:bg-red-500/10 dark:text-red-200"}">
-        <div class="text-base font-extrabold">${r.correct ? (r.attempt > 1 ? "Got it this time 💪" : PRB.hinted ? "Correct, with a hint" : "Correct! 🎉") : r.gaveUp ? "Here's how it works" : "Not quite"}</div>
+        <div class="text-base font-extrabold">${r.correct ? (r.attempt > 1 ? "Got it this time" : PRB.hinted ? "Correct, with a hint" : "Correct") : r.gaveUp ? "Here's how it works" : "Not quite"}</div>
         ${PRB.steps?.done.length ? `<div class="mt-1 text-sm font-extrabold">${stepScoreLine(PRB.steps)}</div>` : ""}
         <div class="mt-1 text-sm font-medium">The answer is <b>${esc(fmtUnit(r.answer, r.unit))}</b>.${!r.correct && r.off !== null ? ` You were off by ${Math.round(r.off * 100)}%.` : ""} The app computed every step below itself.</div></div>
       ${steps}
@@ -94,9 +94,9 @@ export function renderProblemPlay() {
       <div class="text-lg leading-relaxed font-bold md:text-xl">${esc(p.stem)}</div>${figureSvg(p.figure)}</div>
     ${!r && PRB.steps ? stepModeHtml(p) : ""}
     ${!r && !PRB.steps ? `<div class="space-y-3">
-      <button id="stepMode" class="${btnGhost} w-full">🪜 Solve it step by step <span class="text-xs font-semibold text-slate-400">(each step checked, like partial credit on the exam)</span></button>
+      <button id="stepMode" class="${btnGhost} w-full">${icon("steps")} Solve it step by step <span class="text-xs font-semibold text-slate-400">(each step checked, like partial credit on the exam)</span></button>
       ${PRB.hintShown ? `<div class="rounded-2xl bg-brand-50 px-4 py-3 text-sm dark:bg-brand-500/10"><div class="text-[10px] font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-300">Hint · your first step</div><b>${esc(p.hint.label)}.</b> ${esc(p.hint.explain)}</div>`
-        : `<button id="hintBtn" class="${btnGhost}">💡 Show a hint <span class="text-xs font-semibold text-slate-400">(counts as help)</span></button>`}
+        : `<button id="hintBtn" class="${btnGhost}">${icon("idea")} Show a hint <span class="text-xs font-semibold text-slate-400">(counts as help)</span></button>`}
       <div class="flex items-center gap-2"><div class="relative flex-1"><input id="problemInput" value="${esc(PRB.input)}" inputmode="decimal" autocomplete="off" placeholder="Your answer${p.unit ? ` (${esc(p.unit)})` : ""}" class="w-full rounded-2xl border-2 border-slate-200 bg-white px-4 py-3.5 text-lg font-extrabold tabular-nums focus:border-brand-500 focus:outline-none dark:border-ink-600 dark:bg-ink-800" /></div>
         <button id="checkProblem" class="${btnPrimary} !py-3.5">Check</button></div>
       ${PRB.error ? `<div class="text-xs font-semibold text-red-600 dark:text-red-400">${esc(PRB.error)}</div>` : ""}
@@ -116,7 +116,7 @@ function stepModeHtml(p) {
   const st = PRB.steps;
   const done = st.done.map((d, i) => `<li class="rounded-xl px-3 py-2 ${d.correct ? "bg-emerald-50 dark:bg-emerald-500/10" : "bg-red-50 dark:bg-red-500/10"}">
       <div class="flex flex-wrap items-baseline justify-between gap-2"><span class="text-sm font-bold">${i + 1}. ${esc(d.label)}</span>
-        <span class="text-xs font-extrabold ${d.correct ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300"}">${d.skipped ? "Skipped" : `You: ${esc(d.submitted)}`} · ${d.correct ? "✓" : `the app's value: ${esc(fmtNum(d.value))}`}</span></div>
+        <span class="text-xs font-extrabold ${d.correct ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300"}">${d.skipped ? "Skipped" : `You: ${esc(d.submitted)}`} · ${d.correct ? icon("check") : `the app's value: ${esc(fmtNum(d.value))}`}</span></div>
       ${d.explain ? `<div class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">${esc(d.explain)}</div>` : ""}</li>`).join("");
   const current = st.index < st.total ? `<div class="space-y-2">
       <label for="stepInput" class="block text-sm font-extrabold">Step ${st.index + 1} of ${st.total}: ${esc(st.label)}${st.index === st.total - 1 && p.unit ? ` <span class="text-xs font-semibold text-slate-400">(${esc(p.unit)})</span>` : ""}</label>
@@ -201,8 +201,8 @@ export async function finishPracticeRun() {
 
 export function renderProblemsDone() {
   const s = PRB.summary;
-  if (!s || !s.total) { $("studyBody").innerHTML = `<div class="${panelCls} mx-auto max-w-md text-center"><div class="text-5xl">🤷</div><h2 class="mt-3 text-2xl font-extrabold">Nothing attempted</h2><button id="exitPractice" class="${btnGhost} mt-5">Back to Study</button></div>`; return; }
-  const verdict = s.pct >= 90 ? ["🏆", "Excellent!"] : s.pct >= 70 ? ["🎉", "Solid work!"] : s.pct >= 50 ? ["💪", "Getting there"] : ["🌱", "Good practice"];
+  if (!s || !s.total) { $("studyBody").innerHTML = `<div class="${panelCls} mx-auto max-w-md text-center"><div class="grid place-items-center text-slate-400">${icon("search", "h-12 w-12")}</div><h2 class="mt-3 text-2xl font-extrabold">Nothing attempted</h2><button id="exitPractice" class="${btnGhost} mt-5">Back to Study</button></div>`; return; }
+  const verdict = s.pct >= 90 ? [icon("trophy", "h-14 w-14"), "Excellent!"] : s.pct >= 70 ? [icon("check", "h-14 w-14"), "Solid work!"] : s.pct >= 50 ? [icon("trend", "h-14 w-14"), "Getting there"] : [icon("sprout", "h-14 w-14"), "Good practice"];
   $("studyBody").innerHTML = `<div class="${panelCls} mx-auto max-w-lg text-center !p-8 !shadow-pop fade-in">
     <div class="text-6xl">${verdict[0]}</div><h2 class="mt-3 text-3xl font-extrabold tracking-tight">${verdict[1]}</h2>
     <p class="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">${s.correct} of ${s.total} right on the first try${s.recovered ? `, and you fixed ${s.recovered} on the second` : ""}.</p>

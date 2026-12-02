@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 import { $, courseName, courseOf, esc, fmtDate, iconFor, palette, plural, state } from "./core.js";
 import { emptyState, messageEl, renderTryRow, scrollDown, updateAssistant } from "./chat.js";
 import { loadStudyToday, renderStudy } from "./cards.js";
@@ -30,8 +31,8 @@ export function renderSidebar() {
 export function renderStreak() {
   const n = state.streak;
   $("streak").innerHTML = n > 0
-    ? `<span class="text-lg">🔥</span><span><b class="font-extrabold">${n}-day streak</b> <span class="font-medium opacity-70">${n >= 3 ? "· on a roll!" : "· keep it alive"}</span></span>`
-    : `<span class="text-lg grayscale">🔥</span><span class="font-medium opacity-80">Ask a question to start a streak</span>`;
+    ? `<span class="text-lg">${icon("trend")}</span><span><b class="font-extrabold">${n}-day streak</b> <span class="font-medium opacity-70">${n >= 3 ? "· on a roll!" : "· keep it alive"}</span></span>`
+    : `<span class="text-lg grayscale">${icon("trend")}</span><span class="font-medium opacity-80">Ask a question to start a streak</span>`;
 }
 
 // ---- header ----
@@ -100,7 +101,7 @@ export function noteCard(n) {
   const inbox = n.course === "unsorted";
   const mover = inbox && state.source === "notes"
     ? `<select data-move="${esc(n.id)}" class="mt-3 w-full rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-900 dark:border-sun/40 dark:bg-sun/10 dark:text-sun">
-         <option value="">📥 File under a class…</option>${state.courses.filter((c) => !c.archived && c.id !== "unsorted").map((c) => `<option value="${esc(c.id)}">${esc(c.id)} · ${esc(c.name)}</option>`).join("")}</select>`
+         <option value="">File under a class…</option>${state.courses.filter((c) => !c.archived && c.id !== "unsorted").map((c) => `<option value="${esc(c.id)}">${esc(c.id)} · ${esc(c.name)}</option>`).join("")}</select>`
     : "";
   const sug = inbox ? INBOX.suggestions.get(n.file) : null;
   const suggestion = sug
@@ -137,7 +138,7 @@ async function runSearch(q) {
   const hits = r?.hits ?? [];
   $("notesGrid").innerHTML = hits.length
     ? `<div class="col-span-full text-xs font-semibold text-slate-500 dark:text-slate-400" role="status">${hits.length} note${hits.length === 1 ? "" : "s"} match, best first</div>${hits.map(searchCard).join("")}`
-    : `<div class="col-span-full mx-auto mt-10 max-w-sm text-center text-sm text-slate-500" role="status"><div class="text-4xl">🤷</div><p class="mt-3 font-semibold">No notes match that search.</p></div>`;
+    : `<div class="col-span-full mx-auto mt-10 max-w-sm text-center text-sm text-slate-500" role="status"><div class="grid place-items-center text-slate-400">${icon("search", "h-10 w-10")}</div><p class="mt-3 font-semibold">No notes match that search.</p></div>`;
 }
 
 export function renderNotes() {
@@ -153,7 +154,7 @@ export function renderNotes() {
     : "";
   $("notesGrid").innerHTML = list.length
     ? bulk + list.map(noteCard).join("")
-    : `<div class="col-span-full mx-auto mt-10 max-w-sm text-center text-sm text-slate-500"><div class="text-4xl">${q ? "🤷" : "📭"}</div><p class="mt-3 font-semibold">${q ? "No notes match that search." : "No notes in here yet."}</p>${q ? "" : '<p class="mt-1">Connect Granola in the sidebar and your classes fill up automatically.</p>'}</div>`;
+    : `<div class="col-span-full mx-auto mt-10 max-w-sm text-center text-sm text-slate-500"><div class="text-4xl">${q ? icon("search", "h-10 w-10") : icon("inbox", "h-10 w-10")}</div><p class="mt-3 font-semibold">${q ? "No notes match that search." : "No notes in here yet."}</p>${q ? "" : '<p class="mt-1">Connect Granola in the sidebar and your classes fill up automatically.</p>'}</div>`;
 }
 
 export async function selectCourse(id, { keepView = true } = {}) {

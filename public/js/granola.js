@@ -40,7 +40,7 @@ export async function connectGranola() {
   try {
     const res = await fetch("/api/granola/connect", { method: "POST" });
     const d = await res.json();
-    if (!res.ok) { G.msg = "😕 " + d.error; return renderGranola(); }
+    if (!res.ok) { G.msg = d.error; return renderGranola(); }
     G.authUrl = d.authUrl;
     G.msg = "Finish signing in on the Granola tab. This page updates by itself.";
     renderGranola();
@@ -48,11 +48,11 @@ export async function connectGranola() {
     for (let i = 0; i < 150; i++) {
       await new Promise((r) => setTimeout(r, 2000));
       const s = await fetch("/api/granola/status").then((r) => r.json());
-      if (s.connected) { G.connected = true; G.authUrl = ""; G.msg = "🎉 Connected! Pulling in your notes…"; renderGranola(); return runGranolaSync(); }
+      if (s.connected) { G.connected = true; G.authUrl = ""; G.msg = "Connected. Pulling in your notes…"; renderGranola(); return runGranolaSync(); }
     }
     G.msg = "Sign-in timed out. Click Connect Granola to try again."; G.authUrl = "";
   } catch (e) {
-    G.msg = "😕 Couldn't start the sign-in. Is StudyDeck still running?";
+    G.msg = "Couldn't start the sign-in. Is StudyDeck still running?";
   }
   renderGranola();
 }
@@ -64,22 +64,22 @@ export async function runGranolaSync() {
     const res = await fetch("/api/sync", { method: "POST" });
     if (!res.ok || !res.body) {
       const d = await res.json().catch(() => ({}));
-      if (d.needsConnect) { G.connected = false; G.msg = "Granola needs to be connected again."; } else G.msg = "😕 " + (d.error || `Sync failed (${res.status})`);
+      if (d.needsConnect) { G.connected = false; G.msg = "Granola needs to be connected again."; } else G.msg = (d.error || `Sync failed (${res.status})`);
       return;
     }
     await readSse(res, (ev, data) => {
       if (ev === "progress") { G.msg = data; renderGranola(); }
       if (ev === "done") {
         const bits = [data.added.length && `${data.added.length} new`, data.updated.length && `${data.updated.length} updated`, data.moved.length && `${data.moved.length} re-filed`].filter(Boolean);
-        G.msg = bits.length ? `🎉 ${bits.join(", ")} (of ${data.scanned} meetings)` : `✅ Already up to date (${data.scanned} meetings checked)`;
+        G.msg = bits.length ? `${bits.join(", ")} (of ${data.scanned} meetings)` : `Already up to date (${data.scanned} meetings checked)`;
         if (data.errors.length) G.msg += ` · ${plural(data.errors.length, "problem")}`;
         G.detail = [...data.added.map((a) => `+ ${a.course}: ${a.title}`), ...data.updated.map((a) => `~ ${a.course}: ${a.title}`), ...data.moved.map((a) => `→ ${a.course}: ${a.title}`),
           ...data.errors.map((e) => `! ${e.title}: ${e.error}`)].join("\n");
       }
-      if (ev === "error") { G.msg = "😕 " + data.message; if (data.needsConnect) G.connected = false; }
+      if (ev === "error") { G.msg = data.message; if (data.needsConnect) G.connected = false; }
     });
   } catch (e) {
-    G.msg = "😕 Lost contact with StudyDeck during the sync.";
+    G.msg = "Lost contact with StudyDeck during the sync.";
   }
   G.syncing = false;
   noteCache.clear();

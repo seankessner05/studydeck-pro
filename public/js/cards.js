@@ -74,7 +74,7 @@ export function renderStudyHome() {
   }).join("");
   const acc = t.accuracy;
   const cardsHtml = (S.cards || []).slice(0, 30).map((c) => `<div class="flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-slate-50 dark:hover:bg-ink-700">
-      <span class="shrink-0 text-base" title="${c.origin === 'generated' ? 'Made from a lecture' : 'Made by hand'}">${c.origin === "generated" ? "✨" : "✍️"}</span><span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-500 dark:bg-ink-700 dark:text-slate-300">${STATE_LABEL[c.state]}</span>
+      <span class="shrink-0 text-base" title="${c.origin === 'generated' ? 'Made from a lecture' : 'Made by hand'}">${c.origin === "generated" ? icon("notes") : icon("pen")}</span><span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-500 dark:bg-ink-700 dark:text-slate-300">${STATE_LABEL[c.state]}</span>
       <div class="min-w-0 flex-1"><div class="truncate text-sm font-bold">${esc(c.front)}</div><div class="truncate text-xs text-slate-400">${esc(c.back)}</div></div>
       <button data-del-card="${esc(c.id)}" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-lg leading-none text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10" title="Move to trash (you can undo)" aria-label="Move to trash: card">×</button></div>`).join("");
   const picker = state.course === "all"
@@ -83,13 +83,12 @@ export function renderStudyHome() {
 
   $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}
     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-fuchsia-500 p-6 text-white shadow-pop md:p-8">
-      <div class="absolute -top-8 -right-8 text-[9rem] leading-none opacity-10">🧠</div>
       <div class="flex items-start justify-between gap-3"><div class="text-sm font-extrabold opacity-80">Study today · ${esc(name)}</div>
-        <div class="rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold">🔥 ${t.streak}-day streak</div></div>
+        <div class="rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold">${icon("trend")} ${t.streak}-day streak</div></div>
       <div class="mt-2 flex items-baseline gap-2"><span class="text-6xl font-extrabold tabular-nums">${todo}</span><span class="text-lg font-bold opacity-80">${todo === 1 ? "card" : "cards"} to study</span></div>
       <div class="mt-1 text-sm font-semibold opacity-80">${k.due} due · ${k.learning} relearning · ${k.newAvailable} new</div>
       <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-bold"><span class="opacity-80" title="How many brand-new cards you are shown each day. Raise it when an exam is close.">New cards a day</span>${[10, 20, 30, 50, 100].map((n) => `<button data-newlimit="${n}" class="rounded-lg px-2.5 py-1 font-extrabold transition ${t.newPerDay === n ? "bg-white text-brand-700" : "bg-white/20 text-white hover:bg-white/30"}">${n}</button>`).join("")}</div>
-      <button id="startStudy" ${todo ? "" : "disabled"} class="mt-5 rounded-2xl bg-white px-6 py-3 text-sm font-extrabold text-brand-700 shadow-card transition hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:hover:translate-y-0">${todo ? "Start session →" : k.total ? "All caught up 🎉" : "No cards yet"}</button>
+      <button id="startStudy" ${todo ? "" : "disabled"} class="mt-5 rounded-2xl bg-white px-6 py-3 text-sm font-extrabold text-brand-700 shadow-card transition hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:hover:translate-y-0">${todo ? "Start session →" : k.total ? "All caught up" : "No cards yet"}</button>
     </div>
 
     <div class="grid grid-cols-3 gap-3">${statTile("Due now", k.due + k.learning, "text-brand-600 dark:text-brand-300")}${statTile("New today", k.newAvailable, "text-emerald-600 dark:text-emerald-300")}${statTile("All cards", k.total, "text-slate-700 dark:text-slate-200")}</div>
@@ -98,7 +97,7 @@ export function renderStudyHome() {
       <div class="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 sm:col-span-3 dark:bg-ink-800 dark:ring-ink-600"><div class="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Next 7 days</div><div class="flex gap-2">${bars}</div></div>
       <div class="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 sm:col-span-2 dark:bg-ink-800 dark:ring-ink-600"><div class="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Last 7 days</div>
         ${acc.reviews ? `<div class="text-4xl font-extrabold tabular-nums">${acc.pct}%</div><div class="mt-1 text-xs font-semibold text-slate-400">remembered, across ${plural(acc.reviews, "review")}</div>
-        <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-ink-700"><div class="h-full rounded-full bg-emerald-500" style="width:${acc.pct}%"></div></div>` : '<div class="text-sm font-semibold text-slate-400">No reviews yet. Your first session starts the chart. ✨</div>'}</div>
+        <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-ink-700"><div class="h-full rounded-full bg-emerald-500" style="width:${acc.pct}%"></div></div>` : '<div class="text-sm font-semibold text-slate-400">No reviews yet. Your first session starts the chart.</div>'}</div>
     </div>
     <div class="flex flex-wrap gap-2">
       <button data-match-start class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold shadow-card hover:bg-slate-50 dark:border-ink-600 dark:bg-ink-800 dark:hover:bg-ink-700">${icon("game", "mr-1 h-4 w-4")}Match game</button>
@@ -211,13 +210,13 @@ export function renderDone() {
   const secs = Math.max(1, Math.round((Date.now() - S.t0) / 1000));
   const pct = S.reviewed ? Math.round((100 * S.correct) / S.reviewed) : 0;
   const more = S.today ? S.today.counts.due + S.today.counts.learning + S.today.counts.newAvailable : 0;
-  const burst = ["🎉", "✨", "⭐", "🎊", "💫", "🧠", "🔥", "✨", "🎉", "⭐"].map((e, i) => `<span style="--x:${(i - 4.5) * 34}px;--r:${(i % 2 ? 1 : -1) * (20 + i * 9)}deg;animation-delay:${i * 40}ms">${e}</span>`).join("");
+  const burst = [].map((e, i) => `<span style="--x:${(i - 4.5) * 34}px;--r:${(i % 2 ? 1 : -1) * (20 + i * 9)}deg;animation-delay:${i * 40}ms">${e}</span>`).join("");
   $("studyBody").innerHTML = `<div class="relative mx-auto max-w-md overflow-hidden rounded-3xl bg-white p-8 text-center shadow-pop ring-1 ring-slate-200/70 fade-in dark:bg-ink-800 dark:ring-ink-600">
     <div class="confetti">${burst}</div>
-    <div class="text-6xl">🎉</div><h2 class="mt-3 text-3xl font-extrabold tracking-tight">Session complete!</h2>
+    <div class="grid place-items-center text-brand-400">${icon("trophy", "h-14 w-14")}</div><h2 class="mt-3 text-3xl font-extrabold tracking-tight">Session complete!</h2>
     <p class="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">${S.reviewed ? "Every review makes the next one easier to remember." : "Nothing to review right now."}</p>
     <div class="mt-6 grid grid-cols-3 gap-3">${statTile("Reviewed", S.reviewed, "text-brand-600 dark:text-brand-300")}${statTile("Remembered", S.reviewed ? pct + "%" : "–", "text-emerald-600 dark:text-emerald-300")}${statTile("Time", Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0"), "text-slate-700 dark:text-slate-200")}</div>
-    <div class="mt-4 inline-block rounded-full bg-sun/30 px-4 py-1.5 text-sm font-extrabold text-amber-800 dark:text-sun">🔥 ${state.streak}-day streak</div>
+    <div class="mt-4 inline-block rounded-full bg-sun/30 px-4 py-1.5 text-sm font-extrabold text-amber-800 dark:text-sun">${icon("trend")} ${state.streak}-day streak</div>
     <div class="mt-6 flex justify-center gap-3"><button id="exitStudy" class="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700">Back to Study</button>
       ${more ? `<button id="startStudy" class="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-600">Study ${plural(more, "more card")} →</button>` : ""}</div></div>`;
 }

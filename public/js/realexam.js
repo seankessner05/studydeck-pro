@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 // ---- Mock exams in the professor's own format, with brand-new questions ----
 // The server writes the exam (a few minutes), checks every part, and never sends keys before hand-in.
 import { $, S, api, btnGhost, btnPrimary, esc, fmtNum, mmss, panelCls, plural, state, toneOf } from "./core.js";
@@ -81,8 +82,8 @@ async function build(examId) {
 function renderBuilding() {
   const j = RX.job || {};
   $("studyBody").innerHTML = `<div class="mx-auto max-w-lg py-14 text-center" role="status" aria-live="polite">
-    ${RX.error ? `<div class="text-5xl" aria-hidden="true">😕</div><h2 class="mt-4 text-2xl font-extrabold">That didn't work</h2><p class="mt-2 text-sm font-semibold text-red-700 dark:text-red-300">${esc(RX.error)}</p><button data-rx-leave class="${btnGhost} mt-6">Back to exams</button>`
-      : `<div class="text-6xl animate-pulse" aria-hidden="true">📝</div><h2 class="mt-4 text-2xl font-extrabold">Writing your exam…</h2>
+    ${RX.error ? `<div class="grid place-items-center text-red-400" aria-hidden="true">${icon("warn", "h-12 w-12")}</div><h2 class="mt-4 text-2xl font-extrabold">That didn't work</h2><p class="mt-2 text-sm font-semibold text-red-700 dark:text-red-300">${esc(RX.error)}</p><button data-rx-leave class="${btnGhost} mt-6">Back to exams</button>`
+      : `<div class="grid place-items-center text-brand-400 animate-pulse" aria-hidden="true">${icon("pen", "h-14 w-14")}</div><h2 class="mt-4 text-2xl font-extrabold">Writing your exam…</h2>
     <p class="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">${esc(j.step || "Starting")}${j.seconds ? ` · ${mmss(j.seconds * 1000)}` : ""}</p>
     <p class="mt-6 text-xs font-medium text-slate-400">This takes a few minutes. Claude writes new questions in your professor's format from the lectures this exam covers. The app computes every number itself, and a second solve with no notes has to get the same answers, or the question is rewritten.</p>
     <button data-rx-leave class="${btnGhost} mt-6">Cancel</button>`}
@@ -189,7 +190,7 @@ async function handIn(auto) {
   const blank = parts.filter((p) => !isAnswered(p)).length;
   if (!auto && !confirm(blank ? `${plural(blank, "part")} still blank. Hand in anyway?` : "Hand in your exam?")) return;
   clearInterval(RX.timer);
-  $("studyBody").innerHTML = `<div class="mx-auto max-w-md py-20 text-center" role="status"><div class="text-6xl animate-pulse" aria-hidden="true">✅</div><h2 class="mt-4 text-2xl font-extrabold">${auto ? "Time's up. " : ""}Handing in…</h2></div>`;
+  $("studyBody").innerHTML = `<div class="mx-auto max-w-md py-20 text-center" role="status"><div class="grid place-items-center text-brand-400 animate-pulse" aria-hidden="true">${icon("check", "h-14 w-14")}</div><h2 class="mt-4 text-2xl font-extrabold">${auto ? "Time's up. " : ""}Handing in…</h2></div>`;
   const r = await api(`/api/study/styled/${encodeURIComponent(RX.sitting.id)}/submit`, "POST", { answers: RX.answers });
   if (!r.ok) { RX.mode = "take"; renderTake(); return alert(r.data.error || "Couldn't hand in. Your answers are still here."); }
   try { localStorage.removeItem(store(RX.sitting.id)); } catch {}
@@ -236,7 +237,7 @@ function partResultHtml(p, res) {
   return `<div class="mt-2 space-y-2 text-sm">
       <div>${res.graded ? pts : '<span class="font-semibold text-amber-600 dark:text-sun">Not graded yet</span>'}</div>
       <blockquote class="whitespace-pre-line rounded-xl border-l-4 border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-ink-600 dark:bg-ink-700/50">${res.submitted ? esc(res.submitted) : "<i>You left this blank.</i>"}</blockquote>
-      ${res.points ? `<ul class="space-y-1 text-xs">${res.points.map((pt) => `<li class="flex gap-2"><span aria-hidden="true">${pt.met ? "✅" : "⬜"}</span><span><b>${esc(pt.text)}</b>${pt.met && pt.evidence ? `<br><span class="text-emerald-700 dark:text-emerald-300">You wrote: “${esc(pt.evidence)}”</span>` : ""}${pt.note ? `<br><span class="text-slate-400">${esc(pt.note)}</span>` : ""}</span></li>`).join("")}</ul>` : `<ul class="space-y-1 text-xs">${p.rubric.map((rp) => `<li>• ${esc(rp.text)}</li>`).join("")}</ul>`}
+      ${res.points ? `<ul class="space-y-1 text-xs">${res.points.map((pt) => `<li class="flex gap-2"><span aria-hidden="true">${pt.met ? icon("checked") : icon("square")}</span><span><b>${esc(pt.text)}</b>${pt.met && pt.evidence ? `<br><span class="text-emerald-700 dark:text-emerald-300">You wrote: “${esc(pt.evidence)}”</span>` : ""}${pt.note ? `<br><span class="text-slate-400">${esc(pt.note)}</span>` : ""}</span></li>`).join("")}</ul>` : `<ul class="space-y-1 text-xs">${p.rubric.map((rp) => `<li>• ${esc(rp.text)}</li>`).join("")}</ul>`}
       ${res.remark ? `<p class="text-xs text-slate-600 dark:text-slate-300"><b>How to improve:</b> ${esc(res.remark)}</p>` : ""}
       ${p.model ? `<details class="text-xs"><summary class="cursor-pointer font-bold text-brand-600 dark:text-brand-300">A model answer</summary><p class="mt-1 whitespace-pre-line text-slate-600 dark:text-slate-300">${esc(p.model)}</p></details>` : ""}
     </div>`;

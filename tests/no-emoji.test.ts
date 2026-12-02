@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+/** The interface uses drawn icons and plain words, never emoji: they look different on every device and read as gimmicky. */
+const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2705}\u{274C}]/u;
+
+describe("no emoji in the interface", () => {
+  it("index.html and every front-end module are emoji-free", () => {
+    const dir = path.join(__dirname, "..", "public");
+    const files = ["index.html", ...fs.readdirSync(path.join(dir, "js")).filter((f) => f.endsWith(".js")).map((f) => `js/${f}`)];
+    const hits: string[] = [];
+    for (const f of files) {
+      fs.readFileSync(path.join(dir, f), "utf8").split("\n").forEach((line, i) => {
+        const m = line.match(EMOJI);
+        if (m) hits.push(`${f}:${i + 1} ${m[0]}`);
+      });
+    }
+    expect(hits).toEqual([]);
+  });
+});

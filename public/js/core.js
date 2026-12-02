@@ -46,10 +46,10 @@ export const SAMPLE_QUESTIONS = [
 ];
 
 export const EMPTY_LINES = [
-  "Your notes are ready. Your brain might need coffee. ☕",
+  "Your notes are ready. Your brain might need coffee.",
   "Ask me anything. If it's not in your notes, I'll say so. No bluffing.",
-  "Study mode: on. Let's turn your notes into answers. 🚀",
-  "No hallucinations here, just your notes and receipts. 🧾",
+  "Study mode: on. Let's turn your notes into answers.",
+  "No hallucinations here, just your notes and receipts.",
 ];
 
 // Escapes both kinds of quote, so the result is safe in text and inside either style of attribute.
