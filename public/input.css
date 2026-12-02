@@ -96,6 +96,10 @@ html { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum"; }
   .sd-figure figcaption b { color: var(--color-slate-700); font-weight: 600; }
   .dark .sd-figure figcaption b { color: #b4bccd; }
 
+  .tab.is-on { color: var(--color-slate-900); font-weight: 600; }
+  .dark .tab.is-on { color: #e6e9f2; }
+  .tab.is-on::after { content: ""; position: absolute; left: 0.6rem; right: 0.6rem; bottom: -1px; height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--color-brand-500), var(--color-cyan)); box-shadow: 0 0 10px rgb(139 92 246 / 0.8); }
   .reveal { opacity: 0; transform: translateY(8px); transition: opacity 0.5s ease, transform 0.5s ease; }
   .reveal.in { opacity: 1; transform: none; }
   #readbar { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: linear-gradient(90deg, var(--color-brand-500), var(--color-cyan)); box-shadow: 0 0 8px rgb(139 92 246 / 0.8); pointer-events: none; }

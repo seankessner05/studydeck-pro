@@ -1,6 +1,6 @@
 import { icon } from "./icons.js";
 import { $, Q, S, api, courseName, esc, palette, plural, state } from "./core.js";
-import { refreshState } from "./shell.js";
+import { refreshState, syncPlace } from "./shell.js";
 import { loadStudyToday, renderStudy, statTile } from "./cards.js";
 import { genPanelHtml } from "./generate.js";
 import { dataToSvg, figureSvg, pointerToData } from "./graph.js";
@@ -13,9 +13,9 @@ export const KIND_LABEL = { single: "Pick one", multi: "Select all that apply", 
 export const KIND_SHORT = { single: "Pick 1", multi: "Select all", tf: "T / F", drag: "Drag" };
 export const LETTER = "ABCDE";
 
+/** The sub-screen switch used to sit inside each study screen; it now lives in the header (#subnav). */
 export function subSwitch() {
-  const tabs = [["today", "today", "Today"], ["cards", "cards", "Cards"], ["quiz", "quiz", "Quiz"], ["problems", "problems", "Problems"], ["tutor", "tutor", "Tutor"], ["exam", "exam", "Exam"], ["progress", "progress", "Progress"]];
-  return `<div class="flex gap-1 overflow-x-auto rounded-2xl bg-slate-100 p-1 [scrollbar-width:none] dark:bg-ink-800">${tabs.map(([id, ic, label]) => `<button data-sub="${id}" aria-current="${S.sub === id ? "page" : "false"}" class="inline-flex min-h-11 shrink-0 grow items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-extrabold whitespace-nowrap transition ${S.sub === id ? "bg-white text-brand-700 shadow-card dark:bg-ink-600 dark:text-brand-200" : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"}">${icon(ic, "h-4 w-4")}${label}</button>`).join("")}</div>`;
+  return "";
 }
 
 export function setSub(sub) {
@@ -23,6 +23,7 @@ export function setSub(sub) {
   S.sub = sub;
   renderStudy();
   loadStudyToday();
+  syncPlace();
 }
 
 export async function loadQuizHome() {

@@ -13,12 +13,21 @@ function watch(page: Page) {
 
 const api = async (page: Page, url: string) => (await page.request.get(url)).json();
 
+/** Open a tab, then one of its sub-screens. */
+async function goTo(page: Page, tab: string, sub?: string) {
+  await page.locator(`[data-tab="${tab}"]`).click();
+  if (sub) await page.locator(`#subnav [data-sub="${sub}"]`).click();
+}
+
+/** The study screens by their old names, now spread over the tabs. */
+const PLACE: Record<string, [string, string]> = {
+  today: ["today", "today"], progress: ["today", "progress"], cards: ["practice", "flashcards"], quiz: ["practice", "quiz"],
+  problems: ["practice", "problems"], exam: ["practice", "tests"], tutor: ["learn", "tutor"],
+};
 async function openStudy(page: Page, sub?: string) {
   await page.goto("/");
-  await page.locator('[data-view="study"]').click();
-  await expect(page.locator("#studyBody [data-sub='cards']")).toBeVisible();
-  // Study opens on Today; every other screen is one tab away
-  await page.locator(`#studyBody [data-sub="${sub ?? "cards"}"]`).click();
+  const [tab, s] = PLACE[sub ?? "cards"];
+  await goTo(page, tab, s);
 }
 
 /** The hostile text must show up as text. If it ever ran, it set window.__xss; if it ever became markup, there is an <img src="x">. */
@@ -157,7 +166,7 @@ test.describe("deleting and restoring", () => {
     await dialog.locator("[data-restore-go]").click();
     await page.waitForLoadState("load");
     await expect.poll(async () => (await api(page, "/api/study/backups")).length).toBe(before + 1);
-    await expect(page.locator('[data-view="study"]')).toBeVisible();
+    await expect(page.locator('[data-tab="today"]')).toBeVisible();
   });
 });
 
@@ -236,7 +245,7 @@ test.describe("text typed into the app can never run as code", () => {
     await expect(page.locator("#studyBody")).toContainText("Hostile");
 
     // the note list and the note itself
-    await page.locator('[data-view="notes"]').click();
+    await page.locator('[data-tab="library"]').click();
     await page.locator('[data-open*="hostile"]').click();
     await expect(page.locator("#sourceBody")).toContainText("javascript:alert(1)");
     await expectNothingRan(page, "note viewer");
@@ -256,6 +265,7 @@ test.describe("text typed into the app can never run as code", () => {
   test("a cited answer still links to its passage when the quote has an apostrophe and an ampersand", async ({ page }) => {
     const problems = watch(page);
     await page.goto("/");
+    await goTo(page, "learn", "ask");
     await page.locator("#q").fill("What is fixed cost?");
     await page.locator("#send").click();
     const chip = page.locator("#messages button.cite").first();
@@ -278,8 +288,8 @@ test.describe("the browser enforces the security rules too", () => {
       if (!r.url().startsWith("http://localhost:") && !r.url().startsWith("data:")) outside.push(r.url());
     });
     await openStudy(page, "progress");
-    await page.locator('[data-view="notes"]').click();
-    await page.locator('[data-view="chat"]').click();
+    await page.locator('[data-tab="library"]').click();
+    await page.locator('[data-tab="learn"]').click();
     expect(blocked).toEqual([]);
     expect(outside).toEqual([]);
     // an injected inline script is refused by the policy
@@ -382,12 +392,12 @@ test.describe("adding a PDF", () => {
     const pdf = Buffer.from(makePdf([`Monetary policy shifts the LM curve in the IS-LM model (${info.project.name} ${Date.now()}).`, "A second page about fiscal policy."]));
     const name = `Handout ${info.project.name}`;
     await page.goto("/");
-    await page.locator('[data-view="notes"]').click();
+    await page.locator('[data-tab="library"]').click();
     await page.locator("#pdfInput").setInputFiles({ name: `${name}.pdf`, mimeType: "application/pdf", buffer: pdf });
     await expect(page.locator("#toast")).toContainText(`Added “${name}” (2 pages) to your Inbox`);
     await page.locator("[data-toast-action]").click();
     await expect(page.locator("main")).toContainText("Inbox");
-    await page.locator('[data-view="notes"]').click();
+    await page.locator('[data-tab="library"]').click();
     await expect(page.locator("#notesGrid")).toContainText(name);
     // the same file again is recognised, not added twice
     await page.locator("#pdfInput").setInputFiles({ name: "copy.pdf", mimeType: "application/pdf", buffer: pdf });
@@ -409,7 +419,7 @@ test.describe("mistake review", () => {
     await expect(stem).toBeVisible();
     await expect(page.locator("#studyBody")).not.toContainText("P = 40 - Q and has marginal cost of 10.");
     await page.locator("#exitPractice").click();
-    await page.locator('#studyBody [data-sub="quiz"]').click();
+    await page.locator('#subnav [data-sub="quiz"]').click();
     await page.locator("[data-mistakes='quiz']").click();
     await expect(page.locator("#studyBody")).toContainText("Which cost does not change with output?");
     expect(problems).toEqual([]);
@@ -420,7 +430,7 @@ test.describe("search", () => {
   test("searching notes ranks matches and marks the matching words; a match opens the note", async ({ page }) => {
     const problems = watch(page);
     await page.goto("/");
-    await page.locator('[data-view="notes"]').click();
+    await page.locator('[data-tab="library"]').click();
     await page.locator("#notesSearch").fill("marginal revenue");
     await expect(page.locator("#notesGrid")).toContainText("best first");
     await expect(page.locator("#notesGrid mark").first()).toBeVisible();
@@ -439,8 +449,7 @@ test.describe("step by step", () => {
     await page.goto("/");
     await page.locator('[data-course="ECON300"]').dispatchEvent("click");
     await expect(page.locator("main")).toContainText("Macroeconomics");
-    await page.locator('[data-view="study"]').click();
-    await page.locator('#studyBody [data-sub="problems"]').click();
+    await goTo(page, "practice", "problems");
     await page.locator("#startPractice").click();
     await page.locator("#stepMode").click();
     await expect(page.locator("#studyBody")).toContainText("Step 1 of 2: Output per worker");
@@ -463,8 +472,7 @@ test.describe("drag the equilibrium", () => {
     await page.goto("/");
     await page.locator('[data-course="ECON196"]').dispatchEvent("click");
     await expect(page.locator("main")).toContainText("Accounting");
-    await page.locator('[data-view="study"]').click();
-    await page.locator('#studyBody [data-sub="quiz"]').click();
+    await goTo(page, "practice", "quiz");
     await page.locator("#startQuiz").click();
     const dot = page.locator("#dragDot");
     await expect(dot).toBeVisible();
@@ -512,8 +520,7 @@ test.describe("graphs", () => {
     // on a phone the class list sits in a closed drawer; choosing the class directly is enough here
     await page.locator('[data-course="ECON300"]').dispatchEvent("click");
     await expect(page.locator("main")).toContainText("Macroeconomics");
-    await page.locator('[data-view="study"]').click();
-    await page.locator('#studyBody [data-sub="quiz"]').click();
+    await goTo(page, "practice", "quiz");
     await page.locator("#startQuiz").click();
     const figure = page.locator("#studyBody figure svg[role=img]");
     await expect(figure).toBeVisible();
@@ -530,7 +537,7 @@ test.describe("today", () => {
     const problems = watch(page);
     await page.goto("/");
     await page.evaluate(() => localStorage.removeItem("today-run"));
-    await page.locator('[data-view="study"]').click();
+    await page.locator('[data-tab="today"]').click();
     await expect(page.getByRole("heading", { name: "Today's plan" })).toBeVisible();
     await expect(page.locator("#studyBody")).toContainText("Exam 2");
     await expect(page.locator("#studyBody")).toContainText("To raise it:");
@@ -548,7 +555,7 @@ test.describe("today", () => {
 
     // leave and come back: Today offers to continue
     await page.reload();
-    await page.locator('[data-view="study"]').click();
+    await page.locator('[data-tab="today"]').click();
     await expect(page.locator("[data-today-resume]")).toBeVisible();
     await page.locator("[data-today-resume]").click();
     await expect(bar).toContainText(`step 1 of ${steps}`);
@@ -565,11 +572,10 @@ test.describe("today", () => {
 
 test.describe("inbox", () => {
   test("suggests a class for an unfiled note and files it in one tap; says nothing for a non-class note", async ({ page, isMobile }) => {
-    test.skip(!!isMobile, "the class list is in the sidebar, which the phone layout hides");
+    test.skip(!!isMobile, "runs once: filing the note changes the test data the phone run shares");
     const problems = watch(page);
     await page.goto("/");
-    await page.locator('[data-course="unsorted"]').click();
-    await page.locator('[data-view="notes"]').click();
+    await goTo(page, "library", "inbox");
     const pricing = page.locator("#notesGrid > div", { hasText: "Pricing review" });
     await expect(pricing).toContainText("Microeconomics");
     await expect(page.locator("#notesGrid > div", { hasText: "Visa appointment" }).locator("[data-file-to]")).toHaveCount(0);
@@ -603,5 +609,74 @@ test.describe("icons", () => {
       });
     });
     expect(empty).toEqual([]);
+  });
+});
+
+test.describe("getting around", () => {
+  const TABS: Record<string, string[]> = {
+    today: ["Today", "Progress"],
+    practice: ["Quiz", "Problems", "Flashcards", "Practice tests", "Mistakes"],
+    learn: ["Ask", "Tutor"],
+    library: ["Notes", "Inbox"],
+  };
+
+  test("four tabs, each with its own sub-screens", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    for (const [tab, subs] of Object.entries(TABS)) {
+      await page.locator(`[data-tab="${tab}"]`).click();
+      for (const other of Object.keys(TABS)) await expect(page.locator(`[data-tab="${other}"]`)).toHaveAttribute("aria-selected", String(other === tab));
+      await expect(page.locator("#subnav [data-sub]")).toHaveText(subs);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test("a reload keeps your place", async ({ page }) => {
+    await page.goto("/");
+    await goTo(page, "practice", "problems");
+    await expect(page).toHaveURL(/#\/practice\/problems$/);
+    await page.reload();
+    await expect(page.locator('#subnav [data-sub="problems"]')).toHaveAttribute("aria-current", "page");
+    await expect(page.locator('[data-tab="practice"]')).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("old and broken links open the right place", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/#/nope/x");
+    await expect(page.locator('[data-tab="today"]')).toHaveAttribute("aria-selected", "true");
+    await page.goto("/#/quiz");
+    await page.reload();
+    await expect(page.locator('[data-tab="practice"]')).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('#subnav [data-sub="quiz"]')).toHaveAttribute("aria-current", "page");
+    expect(problems).toEqual([]);
+  });
+
+  test("leaving a quiz mid-way and coming back keeps your place", async ({ page }) => {
+    await openStudy(page, "quiz");
+    await page.locator("#startQuiz").click();
+    // wait for the first question to draw before deciding what kind it is
+    await expect(page.locator("#studyBody [data-opt], #dragDot").first()).toBeVisible();
+    if (await page.locator("#dragDot").count()) await page.locator("#checkAnswer").click();
+    else {
+      await page.locator("#studyBody [data-opt]").first().click();
+      if (await page.locator("#checkAnswer").isVisible()) await page.locator("#checkAnswer").click();
+    }
+    await expect(page.locator("#nextQ")).toBeVisible();
+    const before = await page.locator("#studyBody").innerText();
+    await page.locator('[data-tab="library"]').click();
+    await page.locator('[data-tab="practice"]').click();
+    await expect(page.locator("#exitQuiz")).toBeVisible();
+    await expect(page.locator("#nextQ")).toBeVisible();
+    expect(await page.locator("#studyBody").innerText()).toBe(before);
+  });
+
+  test("no sideways scrolling on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    for (const tab of Object.keys(TABS)) {
+      await page.locator(`[data-tab="${tab}"]`).click();
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(wide, tab).toBeLessThanOrEqual(0);
+    }
   });
 });

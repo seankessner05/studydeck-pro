@@ -17,69 +17,36 @@
 <body class="h-dvh overflow-hidden bg-paper font-sans text-ink-900 antialiased dark:bg-ink-900 dark:text-slate-100">
   <div class="flex h-full">
 
-    <!-- Sidebar (desktop) -->
-    <aside class="hidden w-[288px] shrink-0 flex-col border-r border-slate-200/70 bg-white md:flex dark:border-ink-700 dark:bg-ink-800">
-      <div class="flex items-center gap-3 px-5 pt-6 pb-5">
-        <img src="/logo.svg" alt="" class="h-10 w-10 drop-shadow-sm" />
-        <div>
-          <div class="text-xl font-extrabold leading-none tracking-tight">Study<span class="text-brand-500">Deck</span></div>
-          <div class="mt-1 text-[11px] font-medium text-slate-400">Answers from your notes. Only.</div>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between px-5 pb-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-        <span>Your classes</span>
-        <span class="flex items-center gap-1.5">
-          <button id="manageBtn" class="rounded-md px-1.5 py-0.5 text-[11px] font-bold normal-case tracking-normal text-slate-400 transition hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-ink-700" title="Add, edit or archive classes">Edit</button>
-          <kbd class="rounded-md border border-slate-200 px-1.5 py-0.5 font-sans text-[10px] font-bold text-slate-400 dark:border-ink-600">⌘K</kbd>
-        </span>
-      </div>
-      <nav id="courses" class="flex-1 space-y-0.5 overflow-y-auto px-3 pb-3"></nav>
-
-      <div class="space-y-2.5 border-t border-slate-100 p-4 dark:border-ink-700">
-        <div id="streak" class="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-50 to-amber-100 px-3 py-2 text-xs text-amber-900 dark:from-orange-500/15 dark:to-amber-500/10 dark:text-amber-200"></div>
-        <div id="granolaCard" class="rounded-2xl bg-brand-50 p-3 text-xs text-brand-900 dark:bg-brand-500/10 dark:text-brand-100"></div>
-        <div id="aiChip" class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold"></div>
-        <div class="flex items-center justify-between gap-2">
-          <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-xs text-slate-600 dark:text-slate-300">
-            <input id="demo" type="checkbox" class="peer sr-only" />
-            <span class="relative h-6 w-10 shrink-0 rounded-full bg-slate-200 transition peer-checked:bg-brand-500 dark:bg-ink-600 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"></span>
-            <span class="min-w-0"><b class="font-bold">Demo mode</b><span class="block truncate text-[11px] text-slate-400">Built-in sample notes</span></span>
-          </label>
-          <button class="theme-toggle grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-base transition hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700" title="Toggle dark mode" aria-label="Toggle dark mode"><svg class="inline-block shrink-0 align-[-0.15em] h-[1.1em] w-[1.1em]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
-          <button id="doctorBtn" class="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-base transition hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700" title="Doctor: check that everything is set up" aria-label="Open Doctor"><svg class="inline-block shrink-0 align-[-0.15em] h-[1.1em] w-[1.1em]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg></button>
-        </div>
-      </div>
-    </aside>
-
     <!-- Main -->
     <main class="flex min-w-0 flex-1 flex-col">
-      <header class="shrink-0 px-4 pt-4 md:px-8 md:pt-6">
-        <div class="flex items-center gap-3 md:gap-4">
-          <img src="/logo.svg" alt="StudyDeck" class="h-9 w-9 md:hidden" />
-          <button id="scopeBtn" class="flex min-w-0 flex-1 items-center gap-3 text-left" title="Switch class (⌘K)">
-            <span id="heroIcon" class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl md:h-14 md:w-14 md:text-3xl"></span>
-            <span class="min-w-0">
-              <span class="flex items-center gap-2">
-                <span id="scopeTitle" class="truncate text-xl font-extrabold tracking-tight md:text-3xl">Everything</span>
-                <span class="text-slate-400 md:hidden">▾</span>
-              </span>
-              <span id="scopeSub" class="block truncate text-xs font-medium text-slate-500 md:text-sm dark:text-slate-400"></span>
-            </span>
-          </button>
-          <span id="sourceBadge" class="hidden shrink-0 rounded-full bg-sun/30 px-3 py-1 text-[11px] font-extrabold text-amber-800 dark:bg-sun/15 dark:text-sun"></span>
-          <button class="theme-toggle rounded-xl px-2 py-1 text-base md:hidden" aria-label="Toggle dark mode"><svg class="inline-block shrink-0 align-[-0.15em] h-[1.1em] w-[1.1em]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
-        </div>
-
-        <div role="tablist" class="mt-4 flex items-end justify-between border-b border-slate-200/80 dark:border-ink-700">
-          <div class="flex gap-1">
-            <button role="tab" data-view="chat" class="tab -mb-px border-b-[3px] px-4 py-2.5 text-sm font-bold transition"><svg class="inline-block shrink-0 align-[-0.15em] mr-1 h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>Chat</button>
-            <button role="tab" data-view="notes" class="tab -mb-px border-b-[3px] px-4 py-2.5 text-sm font-bold transition"><svg class="inline-block shrink-0 align-[-0.15em] mr-1 h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22.5z"/><path d="M4 19.5V4.5M8 7h8M8 11h6"/></svg>Notes <span id="notesCount" class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-slate-500 dark:bg-ink-700 dark:text-slate-300"></span></button>
-            <button role="tab" data-view="study" class="tab -mb-px border-b-[3px] px-4 py-2.5 text-sm font-bold transition"><svg class="inline-block shrink-0 align-[-0.15em] mr-1 h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 9v6"/></svg>Study <span id="studyBadge" class="ml-1 hidden rounded-full bg-brand-500 px-2 py-0.5 text-[11px] font-extrabold text-white"></span></button>
+      <header id="topbar" class="relative z-20 shrink-0 border-b border-slate-200/70 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-ink-900/70">
+        <div class="flex h-14 items-stretch gap-1 px-2 sm:gap-3 md:px-6">
+          <a href="#/today/today" class="flex shrink-0 items-center gap-2.5 font-bold tracking-tight" aria-label="StudyDeck, Today"><img src="/logo.svg" alt="" class="h-7 w-7" /><span class="hidden xl:inline">StudyDeck</span></a>
+          <nav id="tabs" role="tablist" aria-label="Sections" class="flex items-stretch">
+            <button role="tab" data-tab="today" aria-selected="false" class="tab relative flex items-center gap-2 px-2 text-[13px] font-medium sm:px-3 sm:text-sm text-slate-500 transition hover:text-slate-900 sm:px-3 dark:text-muted dark:hover:text-slate-100"><span data-icon="today" class="hidden sm:inline-flex"></span>Today<span id="studyBadge" class="hidden max-sm:!hidden rounded-md bg-brand-500/15 px-1.5 font-mono text-[10.5px] text-brand-600 dark:text-brand-300"></span></button>
+            <button role="tab" data-tab="practice" aria-selected="false" class="tab relative flex items-center gap-2 px-2 text-[13px] font-medium sm:px-3 sm:text-sm text-slate-500 transition hover:text-slate-900 sm:px-3 dark:text-muted dark:hover:text-slate-100"><span data-icon="practice" class="hidden sm:inline-flex"></span>Practice</button>
+            <button role="tab" data-tab="learn" aria-selected="false" class="tab relative flex items-center gap-2 px-2 text-[13px] font-medium sm:px-3 sm:text-sm text-slate-500 transition hover:text-slate-900 sm:px-3 dark:text-muted dark:hover:text-slate-100"><span data-icon="learn" class="hidden sm:inline-flex"></span>Learn</button>
+            <button role="tab" data-tab="library" aria-selected="false" class="tab relative flex items-center gap-2 px-2 text-[13px] font-medium sm:px-3 sm:text-sm text-slate-500 transition hover:text-slate-900 sm:px-3 dark:text-muted dark:hover:text-slate-100"><span data-icon="library" class="hidden sm:inline-flex"></span>Library<span id="notesCount" class="hidden font-mono text-[10.5px] text-slate-400 md:inline dark:text-muted"></span></button>
+          </nav>
+          <div class="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <button id="jumpBtn" class="hidden min-h-9 items-center gap-2 rounded-xl px-3 text-[13px] text-slate-500 ring-1 ring-slate-200 transition hover:text-slate-800 lg:flex dark:bg-white/[.035] dark:text-muted dark:ring-white/10 dark:hover:text-slate-200" aria-label="Search or jump to (Command K)"><span data-icon="search"></span><span>Search or jump to…</span><kbd class="ml-6 rounded border border-slate-300 px-1 font-mono text-[10px] dark:border-white/20">⌘K</kbd></button>
+            <span id="sourceBadge" class="hidden shrink-0 rounded-md bg-sun/30 px-2 py-0.5 font-mono text-[10.5px] uppercase text-amber-800 dark:bg-sun/15 dark:text-sun"></span>
+            <button id="scopeBtn" aria-haspopup="true" aria-expanded="false" aria-controls="classMenu" title="Switch class" class="flex min-h-9 min-w-0 items-center gap-2 rounded-xl px-2.5 text-[13px] font-semibold ring-1 ring-slate-200 transition hover:ring-slate-300 dark:bg-white/[.06] dark:ring-white/15 dark:hover:ring-white/25">
+              <span class="h-2 w-2 shrink-0 rounded-full bg-brand-400 shadow-[0_0_8px_var(--color-brand-500)]"></span>
+              <span id="scopeTitle" class="hidden max-w-[16rem] truncate lg:inline">All classes</span>
+              <span id="scopeCode" class="shrink-0 font-mono text-[11px] font-medium text-slate-500 dark:text-muted"></span>
+              <span id="scopeCountdown" class="hidden shrink-0 border-l border-slate-200 pl-2 font-mono text-[11px] font-medium text-amber-600 dark:border-white/15 dark:text-warn"></span>
+              <span data-icon="chevron" class="shrink-0 text-slate-400"></span>
+            </button>
+            <button class="theme-toggle grid h-9 w-9 shrink-0 place-items-center rounded-xl max-sm:hidden text-slate-500 transition hover:bg-slate-100 dark:text-muted dark:hover:bg-white/5" title="Light or dark" aria-label="Toggle dark mode"><span data-icon="theme"></span></button>
           </div>
-          <button id="clearBtn" class="mb-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10">Clear<span class="hidden sm:inline"> chat</span></button>
         </div>
+        <div id="readbar"></div>
       </header>
+      <div class="flex shrink-0 items-center gap-3 px-3 pt-3 md:px-6">
+        <nav id="subnav" class="sd-seg" aria-label="Screens in this section"></nav>
+        <button id="clearBtn" class="ml-auto hidden rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10">Clear<span class="hidden sm:inline"> chat</span></button>
+      </div>
 
       <!-- Chat -->
       <section id="chatView" class="flex min-h-0 flex-1 flex-col">
@@ -148,14 +115,35 @@
     </aside>
   </div>
 
-  <!-- Class picker (⌘K, and the class menu on phones) -->
+
+  <!-- Class switcher menu: classes with their exam countdowns, then app settings (from the old sidebar) -->
+  <div id="classMenu" role="menu" aria-label="Classes" class="pop fixed top-14 right-2 z-40 hidden w-[min(22rem,calc(100vw-1rem))] overflow-hidden rounded-2xl bg-white shadow-pop ring-1 ring-slate-200 md:right-6 dark:bg-ink-800 dark:ring-white/10">
+    <div class="sd-kicker px-4 pt-3">Classes</div>
+    <nav id="courses" class="max-h-[45vh] space-y-0.5 overflow-y-auto p-1.5"></nav>
+    <div class="space-y-2.5 border-t border-slate-100 p-3 dark:border-white/10">
+      <div id="streak" class="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-50 to-amber-100 px-3 py-2 text-xs text-amber-900 dark:from-orange-500/15 dark:to-amber-500/10 dark:text-amber-200"></div>
+      <div id="granolaCard" class="rounded-2xl bg-brand-50 p-3 text-xs text-brand-900 dark:bg-brand-500/10 dark:text-brand-100"></div>
+      <div id="aiChip" class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold"></div>
+      <div class="flex items-center justify-between gap-2">
+        <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-xs text-slate-600 dark:text-slate-300">
+            <input id="demo" type="checkbox" class="peer sr-only" />
+            <span class="relative h-6 w-10 shrink-0 rounded-full bg-slate-200 transition peer-checked:bg-brand-500 dark:bg-ink-600 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"></span>
+            <span class="min-w-0"><b class="font-bold">Demo mode</b><span class="block truncate text-[11px] text-slate-400">Built-in sample notes</span></span>
+          </label>
+        <button class="theme-toggle grid h-9 w-9 shrink-0 place-items-center rounded-xl text-slate-500 ring-1 ring-slate-200 dark:text-muted dark:ring-white/15" title="Light or dark" aria-label="Toggle dark mode"><span data-icon="theme"></span></button>
+        <button id="manageBtn" class="min-h-9 rounded-xl px-3 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 transition hover:text-brand-700 dark:text-slate-300 dark:ring-white/15 dark:hover:text-white">Manage classes</button>
+        <button id="doctorBtn" class="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-base transition hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700" title="Doctor: check that everything is set up" aria-label="Open Doctor"><span data-icon="doctor"></span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Jump palette (⌘K): screens, classes and notes -->
   <div id="picker" class="fixed inset-0 z-40 hidden items-start justify-center bg-ink-900/50 p-4 pt-[12vh] backdrop-blur-sm">
     <div class="pop w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-pop ring-1 ring-slate-200 dark:bg-ink-800 dark:ring-ink-600">
       <input id="pickerInput" placeholder="Jump to a class…" class="w-full border-b border-slate-100 bg-transparent px-5 py-4 text-sm font-medium focus:outline-none dark:border-ink-700" />
       <div id="pickerList" class="max-h-80 overflow-y-auto p-2"></div>
       <div class="flex items-center justify-between border-t border-slate-100 px-5 py-2.5 text-[11px] text-slate-400 dark:border-ink-700">
         <span>↑↓ move · Enter select · Esc close</span>
-        <label class="flex items-center gap-1.5 md:hidden"><input id="demoMobile" type="checkbox" class="accent-brand-500" /> Demo mode</label>
       </div>
     </div>
   </div>

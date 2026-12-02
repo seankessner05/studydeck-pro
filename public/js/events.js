@@ -1,6 +1,7 @@
 import { $, G, Q, courseName, state } from "./core.js";
 import { suggestions } from "./chat.js";
-import { ask, loadNotes, refreshState, renderNotes, selectCourse, setView } from "./shell.js";
+import { ask, fillIcons, goTo, markReady, loadNotes, refreshState, renderNotes, selectCourse, setView } from "./shell.js";
+import { parseHash, viewFor } from "./nav.js";
 import { closeSource, hidePreview, moveNoteTo, noteCache, openNoteId, openSource, previewFor, showPreview } from "./notes.js";
 import { connectGranola, refreshGranola, renderGranola, runGranolaSync } from "./granola.js";
 import { exitStudySession, loadStudyToday, rateCard, revealCard, startStudySession, submitCard } from "./cards.js";
@@ -14,12 +15,24 @@ import { deleteWithUndo } from "./trash.js";
 /** Event listeners and first-run work for this part of the app. main.js calls these in the original order. */
 export function init() {
   // ---- events ----
-  $("courses").addEventListener("click", (e) => { const b = e.target.closest("[data-course]"); if (b) selectCourse(b.dataset.course); });
-  $("scopeBtn").addEventListener("click", () => { if (innerWidth < 768) openPicker(); });
-  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => setView(t.dataset.view)));
+  // ---- getting around: four tabs, their sub-screens, the class switcher, and links ----
+  fillIcons();
+  const menu = $("classMenu");
+  const closeMenu = () => { menu.classList.add("hidden"); $("scopeBtn").setAttribute("aria-expanded", "false"); };
+  $("scopeBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = menu.classList.toggle("hidden") === false;
+    $("scopeBtn").setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("click", (e) => { if (!menu.classList.contains("hidden") && !e.target.closest("#classMenu, #scopeBtn")) closeMenu(); });
+  $("courses").addEventListener("click", (e) => { const b = e.target.closest("[data-course]"); if (b) { closeMenu(); selectCourse(b.dataset.course); } });
+  $("tabs").addEventListener("click", (e) => { const t = e.target.closest("[data-tab]"); if (t) goTo(t.dataset.tab); });
+  $("subnav").addEventListener("click", (e) => { const b = e.target.closest("[data-sub]"); if (b) goTo(state.place?.tab ?? "today", b.dataset.sub); });
+  $("jumpBtn").addEventListener("click", () => openPicker());
+  addEventListener("hashchange", () => { const p = parseHash(location.hash); if (p.tab !== state.place?.tab || p.sub !== state.place?.sub) goTo(p.tab, p.sub); });
   $("messages").addEventListener("click", (e) => {
     const go = e.target.closest("[data-view-go]");
-    if (go) return setView(go.dataset.viewGo);
+    if (go) return goTo("library", "notes");
     const b = e.target.closest(".cite, .cite-foot");
     if (!b) return;
     hidePreview();
@@ -97,7 +110,7 @@ export function init() {
     await fetch(`/api/chats/${encodeURIComponent(state.course)}`, { method: "DELETE" });
     selectCourse(state.course);
   });
-  for (const id of ["demo", "demoMobile"]) {
+  for (const id of ["demo"]) {
     $(id).addEventListener("change", async (e) => {
       await fetch("/api/settings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ demo: e.target.checked }) });
       noteCache.clear(); closeSource(); closePicker();
@@ -173,9 +186,14 @@ export function init() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && !state.busy) { noteCache.clear(); Promise.all([refreshState(), loadNotes(), refreshGranola(), loadStudyToday(), refreshAi()]); }
   });
-  try { state.view = localStorage.getItem("view") === "notes" ? "notes" : "chat"; } catch {}
+  // open where the address bar says (Today when it says nothing)
+  // Set the starting screen before loading, so a tab clicked while the app is still loading isn't overridden.
+  const start = parseHash(location.hash);
+  const first = viewFor(start.tab, start.sub);
+  state.view = first.view;
+  if (first.studySub) state.study.sub = first.studySub;
   renderGranola();
   refreshGranola();
   refreshAi();
-  selectCourse("all").then(() => { if (state.view === "chat") $("q").focus(); });
+  selectCourse(first.course ?? "all").then(markReady);
 }

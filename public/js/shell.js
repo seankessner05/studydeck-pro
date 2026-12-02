@@ -4,6 +4,7 @@ import { emptyState, messageEl, renderTryRow, scrollDown, updateAssistant } from
 import { loadStudyToday, renderStudy } from "./cards.js";
 import { refreshAi, renderAi } from "./panels.js";
 import { studyMoreBusy } from "./studyhub.js";
+import { TABS, hashFor, placeOf, viewFor } from "./nav.js";
 
 // ---- sidebar ----
 export function courseRow(id, name, sub, count, extra = "") {
@@ -35,31 +36,72 @@ export function renderStreak() {
     : `<span class="text-lg grayscale">${icon("trend")}</span><span class="font-medium opacity-80">Ask a question to start a streak</span>`;
 }
 
-// ---- header ----
+// ---- header: the four tabs, the sub-screens of the open one, and the class switcher ----
+const lastSub = {};
+let ready = false;
+
+/** Fill every [data-icon] placeholder in the static markup with its icon (once). */
+export function fillIcons(root = document) {
+  root.querySelectorAll("[data-icon]:empty").forEach((el) => { el.innerHTML = icon(el.dataset.icon); });
+}
+
 export function renderHeader() {
   const c = courseOf(state.course);
   const count = state.course === "all" ? state.total : c?.count ?? 0;
-  const latest = state.course === "all" ? state.courses.map((x) => x.latest).filter(Boolean).sort().at(-1) : c?.latest;
-  $("scopeTitle").textContent = courseName(state.course);
-  $("scopeSub").textContent = [state.course !== "all" && state.course !== "unsorted" ? state.course : "", plural(count, "note"), latest ? `latest ${fmtDate(latest)}` : ""].filter(Boolean).join(" · ");
-  const hi = $("heroIcon");
-  hi.className = `grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl md:h-14 md:w-14 md:text-3xl ${palette(state.course).tile}`;
-  hi.innerHTML = iconFor(state.course);
+  $("scopeTitle").textContent = state.course === "all" ? "All classes" : courseName(state.course);
+  $("scopeCode").textContent = state.course === "all" ? "ALL" : state.course === "unsorted" ? "INBOX" : state.course;
+  const exam = (state.exams || []).filter((e) => state.course === "all" || e.course === state.course).sort((x, y) => x.daysLeft - y.daysLeft)[0];
+  $("scopeCountdown").textContent = exam ? (exam.daysLeft === 0 ? "TODAY" : `${exam.daysLeft} ${exam.daysLeft === 1 ? "DAY" : "DAYS"}`) : "";
+  $("scopeCountdown").classList.toggle("hidden", !exam);
   $("notesCount").textContent = count;
   $("sourceBadge").classList.toggle("hidden", state.source !== "samples");
-  $("sourceBadge").innerHTML = `<span class="sm:hidden">${state.demo ? "Demo" : "Samples"}</span><span class="hidden sm:inline">${state.demo ? "Demo mode · sample notes" : "Sample notes"}</span>`;
-  document.querySelectorAll(".tab").forEach((t) => {
-    const on = t.dataset.view === state.view;
-    t.className = `tab -mb-px whitespace-nowrap border-b-[3px] px-2.5 py-2.5 text-sm font-bold transition sm:px-4 ${on ? "border-brand-500 text-brand-600 dark:text-brand-300" : "border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"}`;
-    t.setAttribute("aria-selected", on);
+  $("sourceBadge").textContent = state.demo ? "Demo" : "Samples";
+  const place = state.place || placeOf(state.view, state.study.sub);
+  document.querySelectorAll("[data-tab]").forEach((t) => {
+    const on = t.dataset.tab === place.tab;
+    t.setAttribute("aria-selected", String(on));
+    t.classList.toggle("is-on", on);
   });
+  const tab = TABS.find((t) => t.id === place.tab);
+  $("subnav").innerHTML = tab.subs.map((s) => `<button data-sub="${s.id}" aria-current="${s.id === place.sub ? "page" : "false"}">${esc(s.label)}</button>`).join("");
   $("clearBtn").classList.toggle("hidden", state.view !== "chat");
+}
+
+/** From now on, moving around adds to the browser's history (so Back works); before, it only replaces the address. */
+export function markReady() { ready = true; }
+
+/** Work out which tab and sub-screen is showing, put it in the address bar, and redraw the header. */
+export function syncPlace() {
+  const p = placeOf(state.view, state.study.sub);
+  if (p.tab === "library" && state.course === "unsorted") p.sub = "inbox";
+  state.place = p;
+  lastSub[p.tab] = p.sub;
+  const h = hashFor(p);
+  if (location.hash !== h) history[ready ? "pushState" : "replaceState"](null, "", h);
+  renderHeader();
+}
+
+/** Open a tab (its last-used sub-screen unless one is given). */
+export async function goTo(tabId, sub) {
+  const tab = TABS.find((t) => t.id === tabId) ?? TABS[0];
+  const want = tab.subs.some((s) => s.id === sub) ? sub : lastSub[tab.id] ?? tab.subs[0].id;
+  const v = viewFor(tab.id, want);
+  if (v.course && state.course !== v.course) await selectCourse(v.course);
+  else if (tab.id === "library" && want === "notes" && state.course === "unsorted") await selectCourse("all");
+  if (v.view === "study" && state.view === "study") {
+    if (state.study.sub !== v.studySub) { state.study.sub = v.studySub; renderStudy(); loadStudyToday(); }
+    syncPlace();
+  } else {
+    if (v.view === "study") state.study.sub = v.studySub;
+    setView(v.view);
+  }
+  ready = true;
 }
 
 export async function refreshState() {
   const r = await fetch("/api/state").then((r) => r.json());
   Object.assign(state, { courses: r.courses, profiles: r.profiles, editable: r.editable, total: r.total, source: r.source, demo: r.demo, streak: r.streak, aiPaused: r.aiPaused });
-  $("demo").checked = $("demoMobile").checked = state.demo;
+  $("demo").checked = state.demo;
   renderSidebar(); renderHeader(); renderStreak(); renderAi();
 }
 
@@ -79,12 +121,11 @@ export async function loadNotes() {
 // ---- views ----
 export function setView(v) {
   state.view = v;
-  try { localStorage.setItem("view", v); } catch {}
   for (const [name, el] of [["chat", $("chatView")], ["notes", $("notesView")], ["study", $("studyView")]]) {
     el.classList.toggle("hidden", v !== name);
     el.classList.toggle("flex", v === name);
   }
-  renderHeader();
+  syncPlace();
   if (v === "notes") { renderNotes(); $("notesSearch").focus(); }
   else if (v === "study") {
     const st = state.study;

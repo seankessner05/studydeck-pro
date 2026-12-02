@@ -2,6 +2,7 @@ import { icon } from "./icons.js";
 import { $, Q, S, courseName, esc, palette, plural, state } from "./core.js";
 import { refreshState } from "./shell.js";
 import { genPanelHtml, resumeGeneration } from "./generate.js";
+import { loadMistakesHome, renderMistakesHome } from "./mistakes.js";
 import { loadQuizHome, renderQuizDone, renderQuizHome, renderQuizPlay, subSwitch } from "./quiz.js";
 import { loadStudyMore, renderStudyMore } from "./studyhub.js";
 import { MT, renderMatch } from "./match.js";
@@ -32,6 +33,7 @@ export async function loadStudyToday() {
   if (S.sub === "today") await loadToday();
   else if (["problems", "tutor", "exam", "progress"].includes(S.sub)) await loadStudyMore();
   else if (S.sub === "quiz") await loadQuizHome();
+  else if (S.sub === "mistakes") await loadMistakesHome();
   else if (state.view === "study" && S.mode === "home") renderStudyHome();
   resumeGeneration();
 }
@@ -39,6 +41,7 @@ export async function loadStudyToday() {
 export function renderStudy() {
   renderTodayBar();
   if (S.sub === "today") return renderToday();
+  if (S.sub === "mistakes") return renderMistakesHome();
   if (typeof MT !== "undefined" && MT.on && S.sub === "cards") return renderMatch();
   if (["problems", "tutor", "exam", "progress"].includes(S.sub)) return renderStudyMore();
   if (S.sub === "quiz") {
