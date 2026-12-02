@@ -7,7 +7,7 @@ import { connectGranola, refreshGranola, renderGranola, runGranolaSync } from ".
 import { exitStudySession, loadStudyToday, rateCard, revealCard, startStudySession, submitCard } from "./cards.js";
 import { GEN_CFG, cancelGeneration, dismissGeneration, gk, loadGenPlan, startGeneration, updateGenPanel } from "./generate.js";
 import { exitQuiz, explainMiss, nextQuizQuestion, pickOption, renderQuizHome, setSub, startQuiz, submitQuizAnswer } from "./quiz.js";
-import { closeDoctor, closeManage, closePicker, openManage, openPicker, pick, pickerState, refreshAi, renderPicker, runDoctorUi, saveCourse, toggleAi } from "./panels.js";
+import { closeDoctor, closeManage, closePicker, openManage, openPicker, pick, pickerState, refreshAi, renderPicker, searchPickerNotes, runDoctorUi, saveCourse, toggleAi } from "./panels.js";
 import { startPractice } from "./problems.js";
 import { deleteWithUndo } from "./trash.js";
 
@@ -146,7 +146,7 @@ export function init() {
   $("doctorDeep").addEventListener("click", () => runDoctorUi(true));
   $("closeDoctor").addEventListener("click", closeDoctor);
   $("doctor").addEventListener("click", (e) => { if (e.target === $("doctor")) closeDoctor(); });
-  $("pickerInput").addEventListener("input", () => { pickerState.index = 0; renderPicker(); });
+  $("pickerInput").addEventListener("input", () => { pickerState.index = 0; renderPicker(); searchPickerNotes(); });
   $("pickerList").addEventListener("click", (e) => { const b = e.target.closest("[data-pick]"); if (b) pick(b.dataset.pick); });
   $("picker").addEventListener("click", (e) => { if (e.target === $("picker")) closePicker(); });
   document.addEventListener("keydown", (e) => {

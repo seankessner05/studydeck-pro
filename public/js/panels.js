@@ -1,6 +1,8 @@
 import { icon } from "./icons.js";
-import { $, courseName, esc, iconFor, palette, plural, state } from "./core.js";
-import { refreshState, selectCourse } from "./shell.js";
+import { $, api, courseName, esc, fmtDate, iconFor, palette, plural, state } from "./core.js";
+import { goTo, refreshState, selectCourse } from "./shell.js";
+import { openSource } from "./notes.js";
+import { TABS, jumpTargets } from "./nav.js";
 
 // ---- AI usage and Pause AI ----
 export function renderAi() {
@@ -31,30 +33,64 @@ export async function toggleAi() {
   await refreshAi();
 }
 
-// ---- class picker (⌘K) ----
+// ---- jump palette (⌘K): screens, classes and notes ----
 // An object, not a bare variable, so the keyboard handler in another module can change it.
-export const pickerState = { index: 0 };
+export const pickerState = { index: 0, notes: [], noteQuery: "", timer: 0 };
+
+/** What the palette offers for what's typed: screens and classes at once, then matching notes from the search index. */
 export function pickerItems() {
-  const f = $("pickerInput").value.toLowerCase();
-  const all = [{ id: "all", name: "Everything", count: state.total }, ...state.courses.filter((c) => !c.archived)];
-  return all.filter((c) => `${c.id} ${courseName(c.id)}`.toLowerCase().includes(f));
+  const q = $("pickerInput").value;
+  const courses = state.courses.filter((c) => !c.archived && c.id !== "unsorted").map((c) => ({ id: c.id, name: c.name }));
+  const items = jumpTargets(q, courses).map((t) => t.kind === "screen"
+    ? { id: `screen:${t.tab}/${t.sub}`, label: t.label, hint: t.hint, icon: TABS.find((x) => x.id === t.tab).icon }
+    : { id: `class:${t.course}`, label: t.label, hint: t.hint, icon: t.course === "all" ? "sparkles" : "book" });
+  if (q.trim().length >= 2 && pickerState.noteQuery === q.trim()) {
+    for (const n of pickerState.notes.slice(0, 5)) items.push({ id: `note:${n.id}`, label: n.title, hint: `${n.course} · ${fmtDate(n.date)}`, icon: "notes" });
+  }
+  return items;
 }
+
 export function renderPicker() {
   const items = pickerItems();
   pickerState.index = Math.min(pickerState.index, Math.max(0, items.length - 1));
-  $("pickerList").innerHTML = items.map((c, i) => `<button data-pick="${esc(c.id)}" class="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm ${i === pickerState.index ? "bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-200" : "hover:bg-slate-50 dark:hover:bg-ink-700"}">
-      <span class="grid h-8 w-8 place-items-center rounded-xl ${palette(c.id).tile}">${iconFor(c.id)}</span><span class="flex-1 font-bold">${esc(courseName(c.id))}${c.id !== "all" && c.id !== "unsorted" ? ` <span class="font-mono text-[11px] font-semibold text-slate-400">${esc(c.id)}</span>` : ""}</span><span class="text-xs font-bold text-slate-400">${c.count}</span></button>`).join("")
-    || '<div class="px-3 py-6 text-center text-sm text-slate-400">No class matches. Did you mean ECON?</div>';
+  $("pickerList").innerHTML = items.map((c, i) => `<button data-pick="${esc(c.id)}" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm ${i === pickerState.index ? "bg-brand-50 text-brand-800 dark:bg-white/[.07] dark:text-white" : "hover:bg-slate-50 dark:hover:bg-white/[.04]"}">
+      <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500 dark:bg-white/[.06] dark:text-brand-300">${icon(c.icon)}</span>
+      <span class="min-w-0 flex-1 truncate font-semibold">${esc(c.label)}</span><span class="shrink-0 font-mono text-[10.5px] uppercase text-slate-400 dark:text-muted">${esc(c.hint)}</span></button>`).join("")
+    || '<div class="px-3 py-6 text-center text-sm text-slate-400">Nothing matches.</div>';
   return items;
 }
+
+/** Look up notes for what's typed, a moment after typing stops. */
+export function searchPickerNotes() {
+  clearTimeout(pickerState.timer);
+  const q = $("pickerInput").value.trim();
+  if (q.length < 2) return;
+  pickerState.timer = setTimeout(async () => {
+    const r = await api(`/api/notes/search?course=all&q=${encodeURIComponent(q)}`);
+    if (!r.ok || $("pickerInput").value.trim() !== q) return;
+    pickerState.notes = r.data.hits || [];
+    pickerState.noteQuery = q;
+    renderPicker();
+  }, 150);
+}
+
 export function openPicker() {
   $("picker").classList.remove("hidden"); $("picker").classList.add("flex");
   $("pickerInput").value = "";
-  pickerState.index = Math.max(0, pickerItems().findIndex((c) => c.id === state.course));
+  pickerState.index = 0;
   renderPicker(); $("pickerInput").focus();
 }
 export function closePicker() { $("picker").classList.add("hidden"); $("picker").classList.remove("flex"); }
-export function pick(id) { closePicker(); if (id) selectCourse(id); }
+
+/** Go where a palette row points: "screen:tab/sub", "class:ID" or "note:ID". */
+export async function pick(id) {
+  closePicker();
+  if (!id) return;
+  const [kind, rest] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
+  if (kind === "screen") { const [tab, sub] = rest.split("/"); return goTo(tab, sub); }
+  if (kind === "class") return selectCourse(rest);
+  if (kind === "note") { await goTo("library", "notes"); return openSource(rest); }
+}
 
 // ---- manage classes ----
 export function renderManage(error = "") {

@@ -680,3 +680,39 @@ test.describe("getting around", () => {
     }
   });
 });
+
+test.describe("class switcher and jump palette", () => {
+  test("the class switcher shows countdowns and changes what you see", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await page.locator("#scopeBtn").click();
+    const row = page.locator('#classMenu [data-course="ECON301"]');
+    await expect(row).toContainText(/\d+ DAYS?/);
+    await row.click();
+    await expect(page.locator("#classMenu")).toBeHidden();
+    await expect(page.locator("#scopeCode")).toHaveText("ECON301");
+    await goTo(page, "library", "notes");
+    await expect(page.locator("#notesGrid")).toContainText("Theory of costs");
+    await expect(page.locator("#notesGrid")).not.toContainText("Golden rule");
+    expect(problems).toEqual([]);
+  });
+
+  for (const key of ["Meta+k", "Control+k"]) {
+    test(`${key} jumps to a screen and to a note`, async ({ page }) => {
+      const problems = watch(page);
+      await page.goto("/");
+      await expect(page.locator('[data-tab="today"]')).toHaveAttribute("aria-selected", "true");
+      await page.keyboard.press(key);
+      await page.locator("#pickerInput").fill("tests");
+      await page.keyboard.press("Enter");
+      await expect(page.locator('[data-tab="practice"]')).toHaveAttribute("aria-selected", "true");
+      await expect(page.locator('#subnav [data-sub="tests"]')).toHaveAttribute("aria-current", "page");
+      await page.keyboard.press(key);
+      await page.locator("#pickerInput").fill("monopoly pri");
+      await expect(page.locator('#pickerList [data-pick^="note:"]').first()).toBeVisible();
+      await page.locator('#pickerList [data-pick^="note:"]').first().click();
+      await expect(page.locator("#sourceTitle")).toContainText("Monopoly pricing");
+      expect(problems).toEqual([]);
+    });
+  }
+});

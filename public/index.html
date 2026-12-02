@@ -35,7 +35,7 @@
               <span class="h-2 w-2 shrink-0 rounded-full bg-brand-400 shadow-[0_0_8px_var(--color-brand-500)]"></span>
               <span id="scopeTitle" class="hidden max-w-[16rem] truncate lg:inline">All classes</span>
               <span id="scopeCode" class="shrink-0 font-mono text-[11px] font-medium text-slate-500 dark:text-muted"></span>
-              <span id="scopeCountdown" class="hidden shrink-0 border-l border-slate-200 pl-2 font-mono text-[11px] font-medium text-amber-600 dark:border-white/15 dark:text-warn"></span>
+              <span id="scopeCountdown" class="hidden max-sm:!hidden shrink-0 border-l border-slate-200 pl-2 font-mono text-[11px] font-medium text-amber-600 dark:border-white/15 dark:text-warn"></span>
               <span data-icon="chevron" class="shrink-0 text-slate-400"></span>
             </button>
             <button class="theme-toggle grid h-9 w-9 shrink-0 place-items-center rounded-xl max-sm:hidden text-slate-500 transition hover:bg-slate-100 dark:text-muted dark:hover:bg-white/5" title="Light or dark" aria-label="Toggle dark mode"><span data-icon="theme"></span></button>
@@ -140,7 +140,7 @@
   <!-- Jump palette (⌘K): screens, classes and notes -->
   <div id="picker" class="fixed inset-0 z-40 hidden items-start justify-center bg-ink-900/50 p-4 pt-[12vh] backdrop-blur-sm">
     <div class="pop w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-pop ring-1 ring-slate-200 dark:bg-ink-800 dark:ring-ink-600">
-      <input id="pickerInput" placeholder="Jump to a class…" class="w-full border-b border-slate-100 bg-transparent px-5 py-4 text-sm font-medium focus:outline-none dark:border-ink-700" />
+      <input id="pickerInput" placeholder="Jump to a screen, class or note…" aria-label="Jump to a screen, class or note" class="w-full border-b border-slate-100 bg-transparent px-5 py-4 text-sm font-medium focus:outline-none dark:border-ink-700" />
       <div id="pickerList" class="max-h-80 overflow-y-auto p-2"></div>
       <div class="flex items-center justify-between border-t border-slate-100 px-5 py-2.5 text-[11px] text-slate-400 dark:border-ink-700">
         <span>↑↓ move · Enter select · Esc close</span>

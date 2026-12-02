@@ -7,13 +7,20 @@ import { studyMoreBusy } from "./studyhub.js";
 import { TABS, hashFor, placeOf, viewFor } from "./nav.js";
 
 // ---- sidebar ----
+/** "5 DAYS" until a class's next exam (the nearest one for "all"), or "" when none is coming. */
+export function countdown(id) {
+  const e = (state.exams || []).filter((x) => id === "all" || x.course === id).sort((a, b) => a.daysLeft - b.daysLeft)[0];
+  return !e ? "" : e.daysLeft <= 0 ? "TODAY" : `${e.daysLeft} ${e.daysLeft === 1 ? "DAY" : "DAYS"}`;
+}
+
 export function courseRow(id, name, sub, count, extra = "") {
   const active = state.course === id;
+  const cd = countdown(id);
   const p = palette(id);
   return `<button data-course="${esc(id)}" class="group flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition ${active ? "bg-brand-50 ring-1 ring-brand-200 dark:bg-brand-500/15 dark:ring-brand-500/40" : "hover:bg-slate-50 dark:hover:bg-ink-700"}">
     <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-base ${p.tile}">${iconFor(id)}</span>
     <span class="min-w-0 flex-1"><span class="block truncate text-sm font-bold ${active ? "text-brand-700 dark:text-brand-200" : ""}">${esc(name)}</span>
-      <span class="block truncate text-[11px] font-medium text-slate-400">${esc(sub)}</span></span>
+      <span class="block truncate text-[11px] font-medium text-slate-400">${esc(sub)}</span></span>${cd ? `<span class="shrink-0 font-mono text-[10.5px] text-amber-600 dark:text-warn">${cd}</span>` : ""}
     <span class="rounded-full px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${extra || (active ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-500 dark:bg-ink-700 dark:text-slate-300")}">${count}</span></button>`;
 }
 
@@ -23,7 +30,7 @@ export function visibleCourses() {
 
 export function renderSidebar() {
   const inbox = courseOf("unsorted");
-  const rows = [courseRow("all", "Everything", "All your classes", state.total)];
+  const rows = [courseRow("all", "All classes", "Everything", state.total)];
   for (const c of visibleCourses()) rows.push(courseRow(c.id, c.name, `${c.id}${c.latest ? " · last " + fmtDate(c.latest) : ""}`, c.count));
   if (inbox && inbox.count > 0) rows.push(courseRow("unsorted", "Inbox", "Notes that need a class", inbox.count, "bg-sun text-ink-900"));
   $("courses").innerHTML = rows.join("");
@@ -50,9 +57,9 @@ export function renderHeader() {
   const count = state.course === "all" ? state.total : c?.count ?? 0;
   $("scopeTitle").textContent = state.course === "all" ? "All classes" : courseName(state.course);
   $("scopeCode").textContent = state.course === "all" ? "ALL" : state.course === "unsorted" ? "INBOX" : state.course;
-  const exam = (state.exams || []).filter((e) => state.course === "all" || e.course === state.course).sort((x, y) => x.daysLeft - y.daysLeft)[0];
-  $("scopeCountdown").textContent = exam ? (exam.daysLeft === 0 ? "TODAY" : `${exam.daysLeft} ${exam.daysLeft === 1 ? "DAY" : "DAYS"}`) : "";
-  $("scopeCountdown").classList.toggle("hidden", !exam);
+  const cd = countdown(state.course);
+  $("scopeCountdown").textContent = cd;
+  $("scopeCountdown").classList.toggle("hidden", !cd);
   $("notesCount").textContent = count;
   $("sourceBadge").classList.toggle("hidden", state.source !== "samples");
   $("sourceBadge").textContent = state.demo ? "Demo" : "Samples";
@@ -99,7 +106,11 @@ export async function goTo(tabId, sub) {
 }
 
 export async function refreshState() {
-  const r = await fetch("/api/state").then((r) => r.json());
+  const [r, exams] = await Promise.all([
+    fetch("/api/state").then((r) => r.json()),
+    fetch("/api/study/exams?course=all").then((r) => (r.ok ? r.json() : [])).catch(() => []),
+  ]);
+  state.exams = exams;
   Object.assign(state, { courses: r.courses, profiles: r.profiles, editable: r.editable, total: r.total, source: r.source, demo: r.demo, streak: r.streak, aiPaused: r.aiPaused });
   $("demo").checked = state.demo;
   renderSidebar(); renderHeader(); renderStreak(); renderAi();
