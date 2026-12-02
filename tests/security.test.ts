@@ -57,6 +57,30 @@ describe("math typesetting files", () => {
   });
 });
 
+describe("interface libraries and fonts", () => {
+  it("serves every vendor file the page uses", async () => {
+    const files: [string, RegExp][] = [
+      ["/vendor/lucide/lucide.min.js", /javascript/],
+      ["/vendor/auto-animate/index.mjs", /javascript/],
+      ["/vendor/split/split.es.js", /javascript/],
+      ["/vendor/marked/marked.esm.js", /javascript/],
+      ["/vendor/dompurify/purify.es.mjs", /javascript/],
+      ["/vendor/fonts/inter/index.css", /text\/css/],
+      ["/vendor/fonts/jetbrains-mono/500.css", /text\/css/],
+    ];
+    for (const [url, type] of files) {
+      const r = await raw("GET", url);
+      expect(r.status, url).toBe(200);
+      expect(r.headers["content-type"], url).toMatch(type);
+    }
+  });
+
+  it("vendor folders don't list or escape", async () => {
+    expect((await raw("GET", "/vendor/lucide/")).status).toBe(404);
+    expect((await raw("GET", "/vendor/marked/..%2Fpackage.json")).status).not.toBe(200);
+  });
+});
+
 describe("host and origin parsing", () => {
   it("reads host[:port] and rejects anything else", () => {
     expect(parseHost("localhost:3000")).toEqual({ name: "localhost", port: 3000 });

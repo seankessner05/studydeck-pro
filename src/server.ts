@@ -1,4 +1,5 @@
 import express from "express";
+import { mountVendor } from "./vendor.js";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -125,7 +126,7 @@ export function createApp(rawDeps: AppDeps) {
   app.use("/api/sources/pdf", express.json({ limit: "45mb" }));
   app.use(express.json({ limit: "1mb" }));
   // Math typesetting (KaTeX) is served from the app's own installed copy: no CDN, works offline.
-  app.use("/vendor/katex", express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "node_modules", "katex", "dist"), { index: false }));
+  mountVendor(app);
   app.use(express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public")));
 
   /** Demo mode pins the seed courses; otherwise the user's own registry applies. */
