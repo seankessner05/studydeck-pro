@@ -14,7 +14,7 @@ export function cardToolsHtml(card) {
         <label class="block text-xs font-bold text-slate-500">Back<textarea data-ct-field="back" rows="3" class="mt-1 w-full rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-sm dark:border-ink-600">${esc(card.back)}</textarea></label>
         ${card.noteId ? `<label class="block text-xs font-bold text-slate-500">Quote from your notes (must be word for word)<textarea data-ct-field="quote" rows="2" class="mt-1 w-full rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-xs dark:border-ink-600">${esc(card.quote ?? "")}</textarea></label>` : ""}
         ${CT.error ? `<p class="text-xs font-semibold text-red-600 dark:text-red-400" role="alert">${esc(CT.error)}</p>` : ""}
-        <div class="flex gap-2"><button class="min-h-10 rounded-xl bg-brand-500 px-4 text-sm font-extrabold text-white hover:bg-brand-600">Save</button><button type="button" data-ct-cancel class="min-h-10 rounded-xl border border-slate-200 px-4 text-sm font-bold dark:border-ink-600">Cancel</button></div>
+        <div class="flex gap-2"><button class="min-h-10 rounded-xl bg-brand-600 px-4 text-sm font-extrabold text-white hover:bg-brand-700">Save</button><button type="button" data-ct-cancel class="min-h-10 rounded-xl border border-slate-200 px-4 text-sm font-bold dark:border-ink-600">Cancel</button></div>
       </form>`;
   }
   const flagMenu = CT.flagging

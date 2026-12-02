@@ -134,7 +134,7 @@ function partInput(p) {
     return `<textarea data-rx-in="${esc(p.id)}" rows="5" aria-label="Your answer to ${esc(p.label)}" placeholder="Your answer, in your own words" class="mt-2 w-full rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-sm leading-relaxed dark:border-ink-600">${esc(a ?? "")}</textarea>`;
   }
   const g = a || { curves: {}, effects: {} };
-  const group = (kind, name, options, labels, picked) => `<div role="radiogroup" aria-label="${esc(name)}" class="flex flex-wrap gap-1.5">${options.map((o) => `<button type="button" role="radio" aria-checked="${picked === o}" data-rx-graph="${esc(p.id)}|${kind}|${esc(name)}|${o}" class="min-h-10 rounded-xl px-3 text-xs font-extrabold transition ${picked === o ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-200 dark:hover:bg-ink-600"}">${labels[o] || o}</button>`).join("")}</div>`;
+  const group = (kind, name, options, labels, picked) => `<div role="radiogroup" aria-label="${esc(name)}" class="flex flex-wrap gap-1.5">${options.map((o) => `<button type="button" role="radio" aria-checked="${picked === o}" data-rx-graph="${esc(p.id)}|${kind}|${esc(name)}|${o}" class="min-h-10 rounded-xl px-3 text-xs font-extrabold transition ${picked === o ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-200 dark:hover:bg-ink-600"}">${labels[o] || o}</button>`).join("")}</div>`;
   return `<div class="mt-3 space-y-3 rounded-2xl bg-slate-50 p-3 dark:bg-ink-700/50">
       <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">On the ${esc(p.graph)} graph</div>
       ${figureSvg(p.figure, "Where things start. Say what moves.")}
@@ -286,7 +286,7 @@ export function init() {
       t.parentElement.querySelectorAll("[role=radio]").forEach((b) => {
         const on = b.dataset.rxGraph.endsWith(`|${a[kind][name]}`) && a[kind][name] !== undefined;
         b.setAttribute("aria-checked", String(on));
-        b.className = `min-h-10 rounded-xl px-3 text-xs font-extrabold transition ${on ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-200 dark:hover:bg-ink-600"}`;
+        b.className = `min-h-10 rounded-xl px-3 text-xs font-extrabold transition ${on ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-200 dark:hover:bg-ink-600"}`;
       });
       updateProgress();
     }

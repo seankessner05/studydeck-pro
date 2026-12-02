@@ -70,7 +70,7 @@ html { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum"; }
   .dark .sd-hero::before { background: linear-gradient(140deg, rgb(167 139 250 / 0.7), rgb(34 211 238 / 0.25), transparent 70%); }
 
   .sd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0 1.1rem; border-radius: 0.7rem; font-weight: 600; color: #fff; cursor: pointer;
-    background: linear-gradient(135deg, var(--color-brand-500), #6d4aff); box-shadow: 0 6px 24px -8px rgb(139 92 246 / 0.7); transition: transform 0.12s, box-shadow 0.12s; }
+    background: linear-gradient(135deg, var(--color-brand-600), var(--color-brand-700)); box-shadow: 0 6px 24px -8px rgb(139 92 246 / 0.7); transition: transform 0.12s, box-shadow 0.12s; }
   .sd-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 28px -8px rgb(139 92 246 / 0.85); }
   .sd-btn:disabled { opacity: 0.5; transform: none; cursor: not-allowed; }
   .sd-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0 1.1rem; border-radius: 0.7rem; font-weight: 600; cursor: pointer;
@@ -115,6 +115,7 @@ html { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum"; }
   body.is-split #source { position: static; z-index: auto; max-width: none; width: auto; box-shadow: none; }
   .reveal { opacity: 0; transform: translateY(8px); transition: opacity 0.5s ease, transform 0.5s ease; }
   .reveal.in { opacity: 1; transform: none; }
+  .reveal.no-anim { transition: none; }
   #readbar { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: linear-gradient(90deg, var(--color-brand-500), var(--color-cyan)); box-shadow: 0 0 8px rgb(139 92 246 / 0.8); pointer-events: none; }
 }
 @media (prefers-reduced-motion: reduce) {

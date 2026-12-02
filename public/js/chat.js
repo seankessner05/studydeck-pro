@@ -43,7 +43,7 @@ export function renderAnswer(text, msg) {
   const sources = new Map();
   let prev = { end: -1, n: 0 };
 
-  let html = renderMarkdown(text).replace(CITE_RE, (raw, course, date, topic, quote, offset, whole) => {
+  const cite = (raw, course, date, topic, quote, offset, whole) => {
     // The answer was escaped before this ran, so the pieces of a citation are un-escaped again before they are
     // compared with the real note labels and quotes (which contain plain apostrophes, ampersands and quotes).
     topic = unesc(topic).trim();
@@ -62,10 +62,28 @@ export function renderAnswer(text, msg) {
     const why = bad ? (info.status === "unknown_note" ? "This citation doesn't match a note that was sent." : "Quote not found word-for-word in the note.") : "";
     return `<sup class="cite-sup"><button type="button" class="cite ml-0.5 inline-grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-md px-1 font-mono text-[10px] leading-none transition active:scale-90 ${bad ? BAD_CHIP : "bg-brand-500/15 text-brand-700 hover:bg-brand-500/25 dark:text-brand-300"}"
       data-id="${esc(id)}" data-quote="${esc(quote)}" data-label="${esc(label)}" data-why="${esc(why)}" aria-label="Source ${src.n}: ${esc(label)}">${bad ? "!" : src.n}</button></sup>`;
-  });
+  };
+  const labels = (html) => html.replace(/\(General knowledge\)/g, '<span class="rounded-md bg-sun/30 px-1.5 py-px text-[11px] font-extrabold text-amber-800 dark:text-sun">' + icon("globe") + ' General knowledge</span>')
+    .replace(/Not in your notes\.?/g, (m) => `<span class="inline-flex items-center gap-1 rounded-lg bg-ink-900 px-2.5 py-0.5 text-xs font-extrabold text-white dark:bg-white dark:text-ink-900">${icon("search")} ${m}</span>`);
 
-  html = html.replace(/\(General knowledge\)/g, '<span class="rounded-md bg-sun/30 px-1.5 py-px text-[11px] font-extrabold text-amber-800 dark:text-sun">' + icon("globe") + ' General knowledge</span>');
-  html = html.replace(/Not in your notes\.?/g, (m) => `<span class="inline-flex items-center gap-1 rounded-lg bg-ink-900 px-2.5 py-0.5 text-xs font-extrabold text-white dark:bg-white dark:text-ink-900">${icon("search")} ${m}</span>`);
+  // The answer is rendered and cleaned (DOMPurify) first; citations and labels are then added only to visible text,
+  // never inside an attribute such as a link's hover text. Each text node is escaped before markup is added to it.
+  const box = document.createElement("template");
+  box.innerHTML = renderMarkdown(text);
+  const walker = document.createTreeWalker(box.content, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  while (walker.nextNode()) texts.push(walker.currentNode);
+  for (const node of texts) {
+    if (node.parentElement?.closest("code, pre")) continue;
+    const plain = esc(node.nodeValue);
+    prev = { end: -1, n: 0 };
+    const html = labels(plain.replace(CITE_RE, cite));
+    if (html === plain) continue;
+    const t = document.createElement("template");
+    t.innerHTML = html;
+    node.replaceWith(t.content);
+  }
+  const html = box.innerHTML;
 
   let footer = "";
   if (sources.size) {
@@ -90,19 +108,18 @@ export function messageEl(msg) {
   const el = document.createElement("div");
   el.className = "fade-in mx-auto max-w-3xl";
   if (msg.role === "user") {
-    el.innerHTML = `<div class="flex justify-end"><div class="max-w-[85%] rounded-3xl rounded-br-lg bg-brand-500 px-5 py-3 text-[15px] font-medium text-white shadow-card md:max-w-[75%]">${esc(msg.text)}${msg.useGeneral ? '<div class="mt-1 text-[10px] font-bold text-brand-100">' + icon("globe") + ' general knowledge on</div>' : ""}</div></div>`;
+    el.innerHTML = `<div class="question-line mt-6 flex items-baseline gap-2 text-[15px] text-slate-500 dark:text-muted"><span class="sd-kicker shrink-0">You asked</span><span class="min-w-0 italic text-slate-700 dark:text-slate-200">${esc(msg.text)}</span>${msg.useGeneral ? '<span class="sd-badge shrink-0">' + icon("globe") + ' general knowledge on</span>' : ""}</div>`;
   } else {
-    el.innerHTML = `<div class="flex gap-3"><img src="/logo.svg" alt="" class="mt-1 hidden h-8 w-8 shrink-0 sm:block" />
-      <div class="bubble min-w-0 max-w-full rounded-3xl rounded-tl-lg px-5 py-4 text-[15px] shadow-card ring-1"><div class="md body"></div><div class="meta"></div></div></div>`;
+    el.innerHTML = `<div class="answer-doc mt-3 border-l-2 py-1 pl-5 text-[15.5px] leading-relaxed"><div class="md body"></div><div class="meta"></div></div>`;
     updateAssistant(el, msg);
   }
   return el;
 }
 
 export function updateAssistant(el, msg, streaming = false) {
-  const bubble = el.querySelector(".bubble");
-  bubble.className = "bubble min-w-0 max-w-full rounded-3xl rounded-tl-lg px-5 py-4 text-[15px] shadow-card ring-1 " +
-    (msg.error ? "bg-red-50 text-red-900 ring-red-200 dark:bg-red-500/10 dark:text-red-100 dark:ring-red-500/30" : "bg-white ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600");
+  const doc = el.querySelector(".answer-doc");
+  doc.className = "answer-doc mt-3 border-l-2 py-1 pl-5 text-[15.5px] leading-relaxed " +
+    (msg.error ? "border-red-400 text-red-900 dark:border-bad dark:text-red-100" : "border-brand-500/40 dark:border-brand-400/40");
   const body = el.querySelector(".body");
   if (msg.error) body.innerHTML = `<p><b>That didn't work.</b></p><p>${esc(msg.text.replace(/^Error:\s*/, ""))}</p>`;
   const meta = el.querySelector(".meta");

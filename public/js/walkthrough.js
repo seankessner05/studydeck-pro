@@ -32,7 +32,7 @@ function render() {
       <div class="flex items-center gap-2">
         <button type="button" data-wt-prev class="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-bold disabled:opacity-40 dark:border-ink-600" ${WT.i ? "" : "disabled"}>← Back</button>
         <div class="flex flex-1 justify-center gap-1.5" aria-hidden="true">${WT.steps.map((_, k) => `<span class="h-2 w-2 rounded-full ${k === WT.i ? "bg-brand-500" : "bg-slate-300 dark:bg-ink-600"}"></span>`).join("")}</div>
-        <button type="button" data-wt-next class="min-h-11 rounded-xl bg-brand-500 px-5 text-sm font-extrabold text-white hover:bg-brand-600">${last ? "Done" : "Next →"}</button>
+        <button type="button" data-wt-next class="min-h-11 rounded-xl bg-brand-600 px-5 text-sm font-extrabold text-white hover:bg-brand-700">${last ? "Done" : "Next →"}</button>
       </div></div>`;
   clearTimeout(WT.anim);
   // A curve that arrives in this step slides there from where it was; with reduced motion it just appears.

@@ -142,7 +142,7 @@ test.describe("deleting and restoring", () => {
     await openStudy(page);
     await page.locator("[data-del-card]").first().click();
     await expect(page.locator("#toast")).toContainText("moved to trash");
-    const opener = page.locator("[data-trash-open]");
+    const opener = page.locator("#studyBody [data-trash-open]");
     await opener.click();
     const dialog = page.getByRole("dialog", { name: "Trash" });
     await expect(dialog).toBeVisible();
@@ -158,7 +158,7 @@ test.describe("deleting and restoring", () => {
 
   test("a backup can be looked into without changing anything, then restored", async ({ page }) => {
     await openStudy(page, "progress");
-    await page.locator("[data-restore-open]").click();
+    await page.locator("#studyBody [data-restore-open]").click();
     const dialog = page.getByRole("dialog", { name: "Restore a backup" });
     await dialog.locator("[data-restore-look]").last().click();
     await expect(dialog.getByRole("table")).toContainText("Flashcards");
@@ -256,7 +256,7 @@ test.describe("text typed into the app can never run as code", () => {
     await openStudy(page);
     await page.locator("[data-del-card]").first().click();
     await expect(page.locator("#toast")).toContainText("moved to trash");
-    await page.locator("[data-trash-open]").click();
+    await page.locator("#studyBody [data-trash-open]").click();
     await expectNothingRan(page, "trash list");
     await page.getByRole("dialog").locator("[data-trash-restore]").first().click();
     expect(problems).toEqual([]);
@@ -815,6 +815,127 @@ test.describe("learn and library, new look", () => {
     await expect(page.locator("#sourceBody em")).toHaveText("trend");
     await toc.last().click();
     await expect(page.locator("#sourceBody h2", { hasText: "Summary" })).toBeInViewport();
+    expect(problems).toEqual([]);
+  });
+});
+
+test.describe("runs survive getting around", () => {
+  async function quizAtQuestion1(page: Page) {
+    await openStudy(page, "quiz");
+    await page.locator("#startQuiz").click();
+    await expect(page.locator("#studyBody [data-opt], #dragDot").first()).toBeVisible();
+    await expect(page.locator("#exitQuiz")).toBeVisible();
+  }
+
+  test("a quiz survives Learn → Today → Practice, and the Back button", async ({ page }) => {
+    await quizAtQuestion1(page);
+    await goTo(page, "learn", "ask");
+    await goTo(page, "today", "today");
+    await goTo(page, "practice", "quiz");
+    await expect(page.locator("#exitQuiz")).toBeVisible();
+    await goTo(page, "learn", "ask");
+    await page.goBack();
+    await expect(page.locator("#exitQuiz")).toBeVisible();
+  });
+
+  test("a quiz survives a visit to the Inbox, and leaving the Inbox brings back your class", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("#scopeBtn").click();
+    await page.locator('#classMenu [data-course="ECON301"]').click();
+    await expect(page.locator("#scopeCode")).toHaveText("ECON301");
+    await goTo(page, "practice", "quiz");
+    await page.locator("#startQuiz").click();
+    await expect(page.locator("#exitQuiz")).toBeVisible();
+    await goTo(page, "library", "inbox");
+    await expect(page.locator("#scopeCode")).toHaveText("INBOX");
+    await goTo(page, "library", "notes");
+    await expect(page.locator("#scopeCode")).toHaveText("ECON301");
+    await goTo(page, "practice", "quiz");
+    await expect(page.locator("#exitQuiz")).toBeVisible();
+  });
+});
+
+test.describe("answers stay safe after formatting", () => {
+  test("a citation inside a link's hover text stays text; real citations become footnotes", async ({ page }) => {
+    await page.goto("/");
+    const out = await page.evaluate(async () => {
+      const { renderAnswer } = await import("/js/chat.js");
+      const title = '[ECON301 2026-11-03: Hostile] <b id=inj1>INJ</b>';
+      const text = `See [here](http://localhost/ "${title}"). Fixed cost [ECON301 2026-10-08: Theory of costs | "A firm's fixed cost"]. (General knowledge)`;
+      const { html } = renderAnswer(text, { notesUsed: [], citations: [] });
+      const box = document.createElement("div");
+      box.innerHTML = html;
+      const a = box.querySelector("a");
+      return { title: a?.getAttribute("title"), injected: !!box.querySelector("#inj1"), cites: box.querySelectorAll("sup button.cite").length, linkCites: a?.querySelectorAll("button").length ?? -1, general: box.textContent!.includes("General knowledge") };
+    });
+    expect(out.title).toBe('[ECON301 2026-11-03: Hostile] <b id=inj1>INJ</b>');
+    expect(out.injected).toBe(false);
+    expect(out.linkCites).toBe(0);
+    expect(out.cites).toBe(1);
+    expect(out.general).toBe(true);
+  });
+});
+
+test.describe("phone width with a badge", () => {
+  test("no sideways scrolling on a phone when the Samples or Demo badge shows", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await page.evaluate(() => { const b = document.getElementById("sourceBadge")!; b.textContent = "Samples"; b.classList.remove("hidden"); });
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(wide).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe("with motion on", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+  test("Today fades in once; changing the minutes doesn't blank it again", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => localStorage.removeItem("today-run"));
+    await goTo(page, "today", "today");
+    await page.waitForTimeout(900);
+    await page.locator('[data-today-min="30"]').click();
+    await expect(page.locator('[data-today-min="30"]')).toHaveAttribute("aria-pressed", "true");
+    const faded = await page.evaluate(() => Math.min(...[...document.querySelectorAll("#studyBody .reveal")].map((e) => Number(getComputedStyle(e).opacity))));
+    expect(faded).toBe(1);
+  });
+});
+
+test.describe("plan items", () => {
+  test("Today lists the weakest topics the app has measured", async ({ page }) => {
+    await page.goto("/");
+    await goTo(page, "today", "today");
+    const box = page.locator("[data-weakest]");
+    await expect(box).toBeVisible();
+    const prog = await api(page, "/api/study/progress?course=all");
+    if (prog.weakSpots.length) await expect(box).toContainText(prog.weakSpots[0].section);
+    else await expect(box).toContainText("Nothing weak yet");
+  });
+
+  test("Ask shows your question as a line and the answer as a document, not chat bubbles", async ({ page }) => {
+    await page.goto("/");
+    await goTo(page, "learn", "ask");
+    await page.locator("#q").fill("What is fixed cost?");
+    await page.locator("#send").click();
+    await expect(page.locator("#messages .question-line").last()).toContainText("What is fixed cost?");
+    const answer = page.locator("#messages .answer-doc").last();
+    await expect(answer).toContainText("fixed cost");
+    await expect(page.locator("#messages .bubble")).toHaveCount(0);
+  });
+
+  test("Library has class chips, a drop zone, Trash and Backups", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await goTo(page, "library", "notes");
+    await expect(page.locator("#notesView .sd-drop #pdfInput")).toBeAttached();
+    await page.locator('#libChips [data-lib-course="ECON301"]').click();
+    await expect(page.locator("#scopeCode")).toHaveText("ECON301");
+    await expect(page.locator("#notesGrid")).not.toContainText("Golden rule");
+    await page.locator("#notesView [data-trash-open]").click();
+    await expect(page.getByRole("dialog", { name: "Trash" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.locator("#notesView [data-restore-open]").click();
+    await expect(page.getByRole("dialog", { name: "Restore a backup" })).toBeVisible();
     expect(problems).toEqual([]);
   });
 });

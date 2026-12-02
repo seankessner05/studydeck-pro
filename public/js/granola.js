@@ -7,7 +7,7 @@ import { noteCache } from "./notes.js";
 export function renderGranola() {
   const el = $("granolaCard");
   const busy = G.syncing;
-  const btn = (id, label, primary = true) => `<button id="${id}" ${busy ? "disabled" : ""} class="${primary ? "bg-brand-500 text-white hover:bg-brand-600" : "bg-white text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50 dark:bg-ink-700 dark:text-brand-100 dark:ring-ink-600"} mt-2.5 w-full rounded-xl px-3 py-2 text-sm font-extrabold transition active:scale-95 disabled:opacity-60">${label}</button>`;
+  const btn = (id, label, primary = true) => `<button id="${id}" ${busy ? "disabled" : ""} class="${primary ? "bg-brand-600 text-white hover:bg-brand-700" : "bg-white text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50 dark:bg-ink-700 dark:text-brand-100 dark:ring-ink-600"} mt-2.5 w-full rounded-xl px-3 py-2 text-sm font-extrabold transition active:scale-95 disabled:opacity-60">${label}</button>`;
   let body;
   if (!G.connected) {
     body = `<div class="flex items-center gap-2 text-sm font-extrabold"><span class="h-2 w-2 rounded-full bg-slate-300"></span>Granola</div>

@@ -57,11 +57,11 @@ export function genPanelHtml(kind = gk()) {
       <div class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-2xl shadow-card dark:bg-ink-800">${C.icon}</div>
       <div class="min-w-[12rem] flex-1"><div class="font-extrabold">${C.lead}</div>
         <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">${C.pitch}</div></div>
-      <button data-gen-open class="w-full shrink-0 rounded-xl bg-brand-500 px-4 py-2 text-sm font-extrabold text-white hover:bg-brand-600 sm:w-auto">Choose lectures</button></div>`;
+      <button data-gen-open class="w-full shrink-0 rounded-xl bg-brand-600 px-4 py-2 text-sm font-extrabold text-white hover:bg-brand-700 sm:w-auto">Choose lectures</button></div>`;
   }
   const p = G.plan;
   const picked = p.lectures.filter((l) => G.selected.has(l.id));
-  const dens = p.densities.map((d) => `<button data-gen-density="${d.id}" class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${G.density === d.id ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-300"}">${esc(d.label)} <span class="opacity-70">≈${d.target}</span></button>`).join("");
+  const dens = p.densities.map((d) => `<button data-gen-density="${d.id}" class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${G.density === d.id ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-300"}">${esc(d.label)} <span class="opacity-70">≈${d.target}</span></button>`).join("");
   const rows = p.lectures.map((l) => {
     const [label, cls] = GEN_CHIP[l.status];
     return `<label class="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 hover:bg-slate-50 dark:hover:bg-ink-700">
@@ -74,7 +74,7 @@ export function genPanelHtml(kind = gk()) {
   const tooMany = n > p.maxPerJob;
   const blocked = p.paused || p.running || !n || tooMany;
   const calls = n * C.callsPer;
-  const note = p.paused ? `<span class="text-amber-700 dark:text-sun">⏸ AI is paused. Resume it in the sidebar to generate.</span>`
+  const note = p.paused ? `<span class="text-amber-700 dark:text-sun">${icon("pause")} AI is paused. Resume it in the class menu (top right) to generate.</span>`
     : p.running ? `<span class="text-amber-700 dark:text-sun">Another generation job is running. Wait for it to finish.</span>`
     : tooMany ? `<span class="text-red-600 dark:text-red-400">Pick ${p.maxPerJob} lectures or fewer at a time.</span>`
     : n ? `About <b>${plural(calls, "Claude call")}</b>${C.callsPer > 1 ? ": a write and a double-check for each lecture" : ", one per lecture"}. That's like asking ${plural(calls, "question")} in chat.` : "Pick at least one lecture.";
@@ -87,7 +87,7 @@ export function genPanelHtml(kind = gk()) {
       <span class="flex gap-3 font-bold text-brand-600 dark:text-brand-300"><button data-gen-pick="new">New only</button><button data-gen-pick="all">All</button><button data-gen-pick="none">None</button></span></div>
     <div class="mt-1 max-h-72 overflow-y-auto rounded-xl ring-1 ring-slate-100 dark:ring-ink-700">${rows || '<div class="p-4 text-sm text-slate-400">No lectures in this class yet.</div>'}</div>
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3"><div class="text-xs font-semibold text-slate-500 dark:text-slate-400">${note}</div>
-      <button id="genGo" ${blocked ? "disabled" : ""} class="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-extrabold text-white shadow-card transition hover:bg-brand-600 active:scale-95 disabled:opacity-50">${n ? `Generate for ${plural(n, "lecture")} →` : "Generate"}</button></div>
+      <button id="genGo" ${blocked ? "disabled" : ""} class="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-extrabold text-white shadow-card transition hover:bg-brand-700 active:scale-95 disabled:opacity-50">${n ? `Generate for ${plural(n, "lecture")} →` : "Generate"}</button></div>
     ${G.error ? `<div class="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-300">${esc(G.error)}</div>` : ""}
   </div>`;
 }

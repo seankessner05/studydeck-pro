@@ -27,7 +27,7 @@ export function renderProblemsHome() {
   if (!h) { $("studyBody").innerHTML = `<div class="space-y-5">${subSwitch()}${loadingHtml}</div>`; return; }
   const total = h.counts.total;
   const len = Math.min(PRB.length, Math.max(1, total));
-  const lens = [3, 5, 10].map((n) => `<button data-pr-len="${n}" class="min-h-9 rounded-lg px-3 font-mono text-[11px] transition ${PRB.length === n ? "bg-brand-500 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}">${n}</button>`).join("");
+  const lens = [3, 5, 10].map((n) => `<button data-pr-len="${n}" class="min-h-9 rounded-lg px-3 font-mono text-[11px] transition ${PRB.length === n ? "bg-brand-600 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}">${n}</button>`).join("");
   const list = h.problems.slice(0, 60).map((p) => `<div class="flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-slate-50 dark:hover:bg-ink-700">
       <span class="w-20 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-center text-[10px] font-extrabold text-slate-500 dark:bg-ink-700 dark:text-slate-300">${DIFF[p.difficulty]}</span>
       <div class="min-w-0 flex-1"><div class="truncate text-sm font-bold">${esc(p.stem)}</div><div class="truncate text-xs text-slate-400">${esc(p.section || "")}${state.course === "all" ? ` · ${esc(p.course)}` : ""}</div></div>

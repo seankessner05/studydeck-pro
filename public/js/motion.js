@@ -23,9 +23,20 @@ function numberFigures() {
   }
 }
 
+// Screens whose sections have already faded in once: when such a screen redraws (a minute chip, coming back to it, the
+// window regaining focus) its sections simply appear, rather than blanking and fading in again.
+const revealed = new Set();
+
 function scan(io) {
   numberFigures();
-  document.querySelectorAll(".reveal:not(.in)").forEach((el) => (io ? io.observe(el) : el.classList.add("in")));
+  const fresh = document.querySelectorAll(".reveal:not(.in)");
+  const screen = location.hash || "#";
+  const again = revealed.has(screen);
+  fresh.forEach((el) => {
+    if (!io || again) el.classList.add("no-anim", "in");
+    else io.observe(el);
+  });
+  if (fresh.length) revealed.add(screen);
   if (autoAnimate) {
     document.querySelectorAll("[data-animate]").forEach((el) => {
       if (animated.has(el)) return;

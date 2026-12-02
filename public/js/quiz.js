@@ -39,7 +39,7 @@ export function renderQuizHome() {
   const total = h.counts.total;
   const len = Math.min(Q.length, Math.max(1, total));
   const acc = h.accuracy;
-  const lens = [5, 10, 20].map((n) => `<button data-qlen="${n}" class="min-h-9 rounded-lg px-3 font-mono text-[11px] transition ${Q.length === n ? "bg-brand-500 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}">${n}</button>`).join("");
+  const lens = [5, 10, 20].map((n) => `<button data-qlen="${n}" class="min-h-9 rounded-lg px-3 font-mono text-[11px] transition ${Q.length === n ? "bg-brand-600 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}">${n}</button>`).join("");
   const list = h.questions.slice(0, 60).map((q) => `<div class="flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-slate-50 dark:hover:bg-ink-700">
       <span class="w-16 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-center text-[10px] font-extrabold text-slate-500 dark:bg-ink-700 dark:text-slate-300">${KIND_SHORT[q.kind]}</span>
       <div class="min-w-0 flex-1"><div class="truncate text-sm font-bold">${esc(q.stem)}</div><div class="truncate text-xs text-slate-400">${esc(q.section || "")}${state.course === "all" ? ` · ${esc(q.course)}` : ""}</div></div>
@@ -92,7 +92,7 @@ export function renderQuizPlay() {
     let cls = "border-slate-200 bg-white hover:border-brand-400 hover:bg-brand-50 dark:border-white/10 dark:bg-white/[.035] dark:hover:border-white/20 dark:hover:bg-white/[.06]";
     let chip = "bg-slate-100 text-slate-500 dark:bg-white/[.06] dark:text-slate-300";
     let mark = q.kind === "multi" ? (picked ? icon("checked") : icon("square")) : "";
-    if (!r && picked) { cls = "border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-500/15"; chip = "bg-brand-500 text-white"; }
+    if (!r && picked) { cls = "border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-500/15"; chip = "bg-brand-600 text-white"; }
     if (r) {
       const right = r.answer.includes(i);
       if (right) { cls = "border-emerald-500 bg-emerald-50 dark:border-ok/60 dark:bg-ok/[.08]"; chip = "bg-emerald-500 text-white dark:bg-ok dark:text-ink-950"; mark = `<span class="sd-badge sd-badge-ok">${picked || q.kind !== "multi" ? "Correct" : "Missed"}</span>`; }
@@ -249,7 +249,7 @@ export function auditPanelHtml() {
       ? r.count
         ? `<p class="text-sm font-semibold">${plural(r.count, "question")} ${r.count === 1 ? "fails" : "fail"} today's rules, from ${plural(r.lectures.length, "lecture")}:</p>
            <ul class="mt-2 space-y-1.5 text-xs">${r.examples.map((x) => `<li><b>${esc(x.stem)}</b><br><span class="text-slate-500 dark:text-slate-400">${esc(x.why)}</span></li>`).join("")}${r.count > r.examples.length ? `<li class="text-slate-400">…and ${r.count - r.examples.length} more</li>` : ""}</ul>
-           <button data-audit-go class="mt-3 min-h-10 rounded-xl bg-brand-500 px-4 text-sm font-extrabold text-white hover:bg-brand-600" ${AUD.busy ? "disabled" : ""}>Move them to the trash</button>`
+           <button data-audit-go class="mt-3 min-h-10 rounded-xl bg-brand-600 px-4 text-sm font-extrabold text-white hover:bg-brand-700" ${AUD.busy ? "disabled" : ""}>Move them to the trash</button>`
         : `<p class="text-sm font-semibold">Every question passes today's rules.</p>`
       : `<p class="text-xs font-medium text-slate-500 dark:text-slate-400">Older questions could lean on a graph from class (“rectangle D”) or just restate a sentence of your notes. Check them against today's rules: nothing changes until you say so.</p>
          <button data-audit-check class="mt-3 min-h-10 rounded-xl border border-slate-200 px-4 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700" ${AUD.busy ? "disabled" : ""}>Check my questions</button>`;

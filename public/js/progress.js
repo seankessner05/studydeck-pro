@@ -36,7 +36,7 @@ export function renderProgress() {
   const d = PG.data;
   if (!d) { $("studyBody").innerHTML = `<div class="space-y-5">${subSwitch()}${loadingHtml}</div>`; return; }
   const plan = PG.plan;
-  const mins = [30, 45, 60, 90].map((m) => `<button data-pg-min="${m}" class="rounded-lg px-2.5 py-1 text-xs font-extrabold transition ${PG.minutes === m ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-300"}">${m} min</button>`).join("");
+  const mins = [30, 45, 60, 90].map((m) => `<button data-pg-min="${m}" class="rounded-lg px-2.5 py-1 text-xs font-extrabold transition ${PG.minutes === m ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-300"}">${m} min</button>`).join("");
   const planHtml = plan && plan.items.length
     ? plan.items.map((it, i) => `<div class="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-ink-700"><span class="text-xl">${PLAN_ICON[it.kind]}</span><div class="min-w-0 flex-1"><div class="text-sm font-extrabold">${esc(it.title)}${state.course === "all" ? ` <span class="font-mono text-[10px] font-semibold text-slate-400">${esc(it.course)}</span>` : ""}</div><div class="text-xs text-slate-500 dark:text-slate-400">${esc(it.detail)}</div></div><span class="shrink-0 text-xs font-bold text-slate-400">${it.minutes} min</span><button data-plan-go="${i}" class="${btnPrimary} !px-3 !py-1.5 !text-xs">Go</button></div>`).join("")
     : `<div class="px-3 py-4 text-sm font-semibold text-slate-500">${plan && plan.plans.length ? "Nothing left to do today: you're ahead." : "Add an exam on the Exam tab and I'll plan your days around it."}</div>`;

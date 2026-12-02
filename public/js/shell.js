@@ -21,8 +21,8 @@ export function courseRow(id, name, sub, count, extra = "") {
   return `<button data-course="${esc(id)}" class="group flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition ${active ? "bg-brand-50 ring-1 ring-brand-200 dark:bg-brand-500/15 dark:ring-brand-500/40" : "hover:bg-slate-50 dark:hover:bg-ink-700"}">
     <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-base ${p.tile}">${iconFor(id)}</span>
     <span class="min-w-0 flex-1"><span class="block truncate text-sm font-bold ${active ? "text-brand-700 dark:text-brand-200" : ""}">${esc(name)}</span>
-      <span class="block truncate text-[11px] font-medium text-slate-400">${esc(sub)}</span></span>${cd ? `<span class="shrink-0 font-mono text-[10.5px] text-amber-600 dark:text-warn">${cd}</span>` : ""}
-    <span class="rounded-full px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${extra || (active ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-500 dark:bg-ink-700 dark:text-slate-300")}">${count}</span></button>`;
+      <span class="block truncate text-[11px] font-medium text-slate-400">${esc(sub)}</span></span>${cd ? `<span class="shrink-0 font-mono text-[10.5px] text-amber-700 dark:text-warn">${cd}</span>` : ""}
+    <span class="rounded-full px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${extra || (active ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-500 dark:bg-ink-700 dark:text-slate-300")}">${count}</span></button>`;
 }
 
 export function visibleCourses() {
@@ -99,8 +99,13 @@ export async function goTo(tabId, sub) {
   const tab = TABS.find((t) => t.id === tabId) ?? TABS[0];
   const want = tab.subs.some((s) => s.id === sub) ? sub : lastSub[tab.id] ?? tab.subs[0].id;
   const v = viewFor(tab.id, want);
-  if (v.course && state.course !== v.course) await selectCourse(v.course);
-  else if (tab.id === "library" && want === "notes" && state.course === "unsorted") await selectCourse("all");
+  if (v.course && state.course !== v.course) {
+    if (state.course !== "unsorted") state.beforeInbox = state.course;
+    await selectCourse(v.course, { keepRuns: true });
+  } else if (!v.course && state.course === "unsorted") {
+    // leaving the Inbox brings back the class you had before it
+    await selectCourse(state.beforeInbox ?? "all", { keepRuns: true });
+  }
   if (v.view === "study" && state.view === "study") {
     if (state.study.sub !== v.studySub) { state.study.sub = v.studySub; renderStudy(); loadStudyToday(); }
     syncPlace();
@@ -146,11 +151,14 @@ export function setView(v) {
   refreshSourceLayout();
   if (v === "notes") { renderNotes(); $("notesSearch").focus(); }
   else if (v === "study") {
+    // Moving around never ends a run: a card session or quiz in progress waits until you come back (only Exit ends it).
+    // A finished run's summary is put away, so coming back shows the screen's home.
     const st = state.study;
-    const playing = st.mode === "play" || (st.sub === "quiz" && st.quiz.mode === "play") || (typeof studyMoreBusy === "function" && studyMoreBusy());
-    if (!playing) { st.mode = "home"; st.quiz.mode = "home"; }
+    if (st.mode === "done") st.mode = "home";
+    if (st.quiz.mode === "done") st.quiz.mode = "home";
+    const playingHere = (st.sub === "cards" && st.mode === "play") || (st.sub === "quiz" && st.quiz.mode === "play") || (typeof studyMoreBusy === "function" && studyMoreBusy());
     renderStudy();
-    if (!playing) loadStudyToday();
+    if (!playingHere) loadStudyToday();
   }
   else $("q").focus();
 }
@@ -164,7 +172,7 @@ export function noteCard(n) {
     : "";
   const sug = inbox ? INBOX.suggestions.get(n.file) : null;
   const suggestion = sug
-    ? `<div class="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-brand-50 px-2.5 py-2 text-xs dark:bg-brand-500/10"><span class="min-w-0 flex-1 font-semibold text-brand-800 dark:text-brand-200">${sug.confidence === "likely" ? "Looks like" : "Maybe"} <b>${esc(courseName(sug.course))}</b></span><button data-file-to="${esc(n.id)}|${esc(sug.course)}" class="min-h-9 rounded-lg bg-brand-500 px-3 font-extrabold text-white hover:bg-brand-600">File it</button></div>`
+    ? `<div class="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-brand-50 px-2.5 py-2 text-xs dark:bg-brand-500/10"><span class="min-w-0 flex-1 font-semibold text-brand-800 dark:text-brand-200">${sug.confidence === "likely" ? "Looks like" : "Maybe"} <b>${esc(courseName(sug.course))}</b></span><button data-file-to="${esc(n.id)}|${esc(sug.course)}" class="min-h-9 rounded-lg bg-brand-600 px-3 font-extrabold text-white hover:bg-brand-700">File it</button></div>`
     : "";
   return `<div class="sd-row fade-in flex-wrap !items-start">
     <button data-open="${esc(n.id)}" class="flex min-w-0 flex-1 items-start gap-3.5 text-left">
@@ -206,7 +214,15 @@ async function runSearch(q) {
     : `<div class="col-span-full mx-auto mt-10 max-w-sm text-center text-sm text-slate-500" role="status"><div class="grid place-items-center text-slate-400">${icon("search", "h-10 w-10")}</div><p class="mt-3 font-semibold">No notes match that search.</p></div>`;
 }
 
+/** The class chips above the notes list: All, each class, and the Inbox when it has notes. */
+function renderLibChips() {
+  const inbox = courseOf("unsorted");
+  const chips = [["all", "All"], ...visibleCourses().map((c) => [c.id, c.id]), ...(inbox && inbox.count > 0 ? [["unsorted", `Inbox · ${inbox.count}`]] : [])];
+  $("libChips").innerHTML = chips.map(([id, label]) => `<button data-lib-course="${esc(id)}" aria-pressed="${state.course === id}" class="min-h-9 rounded-full px-3 font-mono text-[11px] transition ${state.course === id ? "bg-brand-600 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}">${esc(label)}</button>`).join("");
+}
+
 export function renderNotes() {
+  renderLibChips();
   const raw = $("notesSearch").value.trim();
   clearTimeout(NS.timer);
   if (raw.length >= 2) { NS.timer = setTimeout(() => runSearch(raw), 180); return; }
@@ -215,18 +231,21 @@ export function renderNotes() {
   const list = q ? state.notes.filter((n) => `${n.title} ${n.snippet} ${n.course}`.toLowerCase().includes(q)) : state.notes;
   const likely = state.course === "unsorted" ? list.filter((n) => INBOX.suggestions.get(n.file)?.confidence === "likely") : [];
   const bulk = likely.length > 1
-    ? `<div class="col-span-full flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600"><span class="min-w-0 flex-1 text-sm font-semibold">${likely.length} notes clearly look like one of your classes. Suggestions come from matching words with each class's notes, so check them.</span><button data-file-all class="min-h-10 rounded-xl bg-brand-500 px-4 text-sm font-extrabold text-white hover:bg-brand-600">Review and file ${likely.length}</button></div>`
+    ? `<div class="col-span-full flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600"><span class="min-w-0 flex-1 text-sm font-semibold">${likely.length} notes clearly look like one of your classes. Suggestions come from matching words with each class's notes, so check them.</span><button data-file-all class="min-h-10 rounded-xl bg-brand-600 px-4 text-sm font-extrabold text-white hover:bg-brand-700">Review and file ${likely.length}</button></div>`
     : "";
   $("notesGrid").innerHTML = list.length
     ? bulk + list.map(noteCard).join("")
-    : `<div class="col-span-full mx-auto mt-10 max-w-sm text-center text-sm text-slate-500"><div class="text-4xl">${q ? icon("search", "h-10 w-10") : icon("inbox", "h-10 w-10")}</div><p class="mt-3 font-semibold">${q ? "No notes match that search." : "No notes in here yet."}</p>${q ? "" : '<p class="mt-1">Connect Granola in the sidebar and your classes fill up automatically.</p>'}</div>`;
+    : `<div class="col-span-full mx-auto mt-10 max-w-sm text-center text-sm text-slate-500"><div class="text-4xl">${q ? icon("search", "h-10 w-10") : icon("inbox", "h-10 w-10")}</div><p class="mt-3 font-semibold">${q ? "No notes match that search." : "No notes in here yet."}</p>${q ? "" : '<p class="mt-1">Connect Granola in the class menu (top right) and your classes fill up automatically.</p>'}</div>`;
 }
 
-export async function selectCourse(id, { keepView = true } = {}) {
+export async function selectCourse(id, { keepView = true, keepRuns = false } = {}) {
   state.course = id;
   $("notesSearch").value = "";
-  state.study.mode = "home";
-  state.study.quiz.mode = "home";
+  // Choosing another class ends a run in progress (it belonged to the old class); a visit to the Inbox doesn't.
+  if (!keepRuns) {
+    state.study.mode = "home";
+    state.study.quiz.mode = "home";
+  }
   state.study.quiz.home = null;
   await Promise.all([refreshState(), loadNotes(), loadStudyToday()]);
   const history = await fetch(`/api/chats/${encodeURIComponent(id)}`).then((r) => r.json());

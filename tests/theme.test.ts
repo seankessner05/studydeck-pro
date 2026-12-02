@@ -40,4 +40,20 @@ describe("Night study theme", () => {
     expect(token("font-sans")).toMatch(/^"Inter/);
     expect(token("font-mono")).toMatch(/^"JetBrains Mono"/);
   });
+
+  it("keeps white text readable on violet fills (buttons, chips, your question)", () => {
+    expect(contrast("#ffffff", token("color-brand-600"))).toBeGreaterThanOrEqual(4.5);
+    expect(css).toMatch(/\.sd-btn \{[^}]*linear-gradient\(135deg, var\(--color-brand-600\)/);
+    const dir = path.join(__dirname, "..", "public");
+    const files = ["index.html", ...fs.readdirSync(path.join(dir, "js")).map((f) => `js/${f}`)];
+    const weak = files.flatMap((f) => fs.readFileSync(path.join(dir, f), "utf8").split("\n").map((l, i) => [f, i + 1, l] as const))
+      .filter(([, , l]) => /\bbg-brand-500\b[^"`]*\btext-white\b|\btext-white\b[^"`]*\bbg-brand-500\b/.test(l)).map(([f, n]) => `${f}:${n}`);
+    expect(weak).toEqual([]);
+  });
+
+  it("keeps the exam countdown readable in light mode", () => {
+    expect(contrast("#b45309", "#ffffff")).toBeGreaterThanOrEqual(4.5); // amber-700
+    const html = fs.readFileSync(path.join(__dirname, "..", "public", "index.html"), "utf8");
+    expect(html).toMatch(/id="scopeCountdown"[^>]*text-amber-700/);
+  });
 });

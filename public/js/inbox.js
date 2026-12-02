@@ -13,7 +13,7 @@ function reviewAll(opener) {
       ${likely.map((n) => `<label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 hover:bg-slate-50 dark:hover:bg-ink-700">
         <input type="checkbox" checked value="${esc(n.id)}|${esc(INBOX.suggestions.get(n.file).course)}" class="h-5 w-5 shrink-0 accent-brand-500" />
         <span class="min-w-0 flex-1"><span class="block truncate text-sm font-bold">${esc(n.title)}</span><span class="block text-xs text-slate-500 dark:text-slate-400">→ ${esc(courseName(INBOX.suggestions.get(n.file).course))}</span></span></label>`).join("")}
-      <div class="flex gap-2 px-3 pt-3"><button class="min-h-10 rounded-xl bg-brand-500 px-5 text-sm font-extrabold text-white hover:bg-brand-600">File</button><button type="button" data-dialog-close class="min-h-10 rounded-xl border border-slate-200 px-4 text-sm font-bold dark:border-ink-600">Cancel</button></div>
+      <div class="flex gap-2 px-3 pt-3"><button class="min-h-10 rounded-xl bg-brand-600 px-5 text-sm font-extrabold text-white hover:bg-brand-700">File</button><button type="button" data-dialog-close class="min-h-10 rounded-xl border border-slate-200 px-4 text-sm font-bold dark:border-ink-600">Cancel</button></div>
     </form>`;
 }
 

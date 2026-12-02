@@ -30,7 +30,7 @@ export const PALETTE_CLASSES = {
   violet: { dot: "bg-violet-500", tile: "bg-violet-100 dark:bg-violet-500/25", chip: "bg-violet-500 text-white hover:bg-violet-600", text: "text-violet-700 dark:text-violet-300", bar: "border-violet-500" },
   lime: { dot: "bg-lime-500", tile: "bg-lime-100 dark:bg-lime-500/25", chip: "bg-lime-500 text-white hover:bg-lime-600", text: "text-lime-700 dark:text-lime-300", bar: "border-lime-500" },
   slate: { dot: "bg-slate-400", tile: "bg-slate-100 dark:bg-slate-500/25", chip: "bg-slate-500 text-white hover:bg-slate-600", text: "text-slate-600 dark:text-slate-300", bar: "border-slate-400" },
-  all: { dot: "bg-gradient-to-br from-brand-500 to-fuchsia-500", tile: "bg-gradient-to-br from-brand-100 to-fuchsia-100 dark:from-brand-500/30 dark:to-fuchsia-500/30", chip: "bg-brand-500 text-white hover:bg-brand-600", text: "text-brand-700 dark:text-brand-300", bar: "border-brand-500" },
+  all: { dot: "bg-gradient-to-br from-brand-500 to-fuchsia-500", tile: "bg-gradient-to-br from-brand-100 to-fuchsia-100 dark:from-brand-500/30 dark:to-fuchsia-500/30", chip: "bg-brand-600 text-white hover:bg-brand-700", text: "text-brand-700 dark:text-brand-300", bar: "border-brand-500" },
 };
 
 export const BAD_CHIP = "bg-red-500 text-white";

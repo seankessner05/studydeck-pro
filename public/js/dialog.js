@@ -17,7 +17,9 @@ export function closeDialog() {
   const panel = document.getElementById("dialogPanel");
   if (!panel) return;
   panel.remove();
-  const back = DLG.returnFocus && document.contains(DLG.returnFocus) ? DLG.returnFocus : DLG.returnSelector ? document.querySelector(DLG.returnSelector) : null;
+  // the button that opened the dialog, or (if the screen was redrawn) a visible button like it
+  const visible = (sel) => [...document.querySelectorAll(sel)].find((el) => el.offsetParent !== null) ?? null;
+  const back = DLG.returnFocus && document.contains(DLG.returnFocus) ? DLG.returnFocus : DLG.returnSelector ? visible(DLG.returnSelector) : null;
   const onClose = DLG.onClose;
   DLG.returnFocus = DLG.returnSelector = DLG.onClose = null;
   if (back) back.focus();

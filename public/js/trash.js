@@ -66,7 +66,7 @@ export function trashRowsHtml() {
         <div class="truncate text-sm font-bold">${esc(t.label)}</div>
         <div class="text-[11px] font-semibold text-slate-400">${TRASH_WORD[t.kind]} · ${esc(courseName(t.course))} · deleted ${esc(ago(new Date(t.deletedAt).toISOString()))}${t.history ? ` · comes back with ${plural(t.history, TRASH_HISTORY_WORD[t.kind])}` : ""}</div>
       </div>
-      <button type="button" data-trash-restore="${esc(t.id)}" class="min-h-10 shrink-0 rounded-xl bg-brand-500 px-4 text-xs font-extrabold text-white hover:bg-brand-600">Put back</button>
+      <button type="button" data-trash-restore="${esc(t.id)}" class="min-h-10 shrink-0 rounded-xl bg-brand-600 px-4 text-xs font-extrabold text-white hover:bg-brand-700">Put back</button>
       <button type="button" data-trash-purge="${esc(t.id)}" class="min-h-10 shrink-0 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-500 hover:bg-red-50 hover:text-red-600 dark:border-ink-600 dark:hover:bg-red-500/10" aria-label="Delete for good: ${esc(t.label)}">Delete for good</button>
     </div>`).join("");
 }

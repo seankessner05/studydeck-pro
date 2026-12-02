@@ -121,7 +121,7 @@ export function renderStudyHome() {
         <input id="cardFront" required maxlength="600" placeholder="Front: a question or term" class="w-full rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-sm dark:border-ink-600" />
         <textarea id="cardBack" required maxlength="2000" rows="2" placeholder="Back: the answer" class="w-full rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-sm dark:border-ink-600"></textarea>
         <input id="cardQuote" maxlength="400" placeholder="Optional: a line from your notes as the receipt" class="w-full rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-sm dark:border-ink-600" />
-        <div class="flex items-center justify-between"><span id="cardError" class="text-xs text-red-600 dark:text-red-400"></span><button class="rounded-xl bg-brand-500 px-5 py-2 text-sm font-extrabold text-white hover:bg-brand-600">Add card</button></div>
+        <div class="flex items-center justify-between"><span id="cardError" class="text-xs text-red-600 dark:text-red-400"></span><button class="rounded-xl bg-brand-600 px-5 py-2 text-sm font-extrabold text-white hover:bg-brand-700">Add card</button></div>
       </form>
     </div>
 

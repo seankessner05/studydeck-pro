@@ -13,9 +13,9 @@ export function renderAi() {
   el.className = `flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold ${paused ? "bg-sun/30 text-amber-900 dark:text-sun" : "bg-slate-50 text-slate-600 dark:bg-ink-700 dark:text-slate-300"}`;
   const calls = u ? u.today.calls : 0;
   el.innerHTML = paused
-    ? `<span>⏸ AI paused</span><button id="aiToggle" class="rounded-lg bg-white/70 px-2 py-0.5 font-extrabold dark:bg-ink-900/40">Resume</button>`
+    ? `<span>${icon("pause")} AI paused</span><button id="aiToggle" class="rounded-lg bg-white/70 px-2 py-0.5 font-extrabold dark:bg-ink-900/40">Resume</button>`
     : `<span title="Questions and, soon, card and exam generation. Reviewing cards uses no AI.">${icon("doctor")} AI on · ${calls} ${calls === 1 ? "call" : "calls"} today</span><button id="aiToggle" class="rounded-lg px-2 py-0.5 font-extrabold text-slate-400 hover:bg-white dark:hover:bg-ink-900/40">Pause</button>`;
-  $("q").placeholder = paused ? "AI is paused. Resume it in the sidebar to ask questions." : "Ask anything about your notes…";
+  $("q").placeholder = paused ? "AI is paused. Resume it in the class menu (top right) to ask questions." : "Ask anything about your notes…";
 }
 
 export async function refreshAi() {

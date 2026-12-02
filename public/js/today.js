@@ -28,6 +28,8 @@ loadRun();
 export async function loadToday() {
   TD.loading = true;
   const [p, t, m] = await Promise.all([api(`/api/study/plan?course=all&minutes=${TD.minutes}`), api("/api/study/today?course=all"), api("/api/study/mistakes?course=all")]);
+  const g = await api("/api/study/progress?course=all");
+  TD.weak = g.ok ? g.data.weakSpots.slice(0, 3) : [];
   TD.loading = false;
   TD.mistakes = m.ok ? m.data : null;
   TD.plan = p.ok ? p.data : null;
@@ -92,7 +94,7 @@ export function renderToday() {
   const next = p.plans[0];
   const lede = [next ? `${next.exam.name} (${next.exam.course}) ${next.daysLeft === 0 ? "is today" : next.daysLeft === 1 ? "is tomorrow" : `in ${next.daysLeft} days`}` : "", items.length ? `today's plan takes about ${p.totalMinutes} minutes` : ""].filter(Boolean).join(". ");
   const current = items.length ? items[run ? Math.min(run.idx, items.length - 1) : 0] : null;
-  const mins = [20, 30, 45, 60, 90].map((m) => `<button data-today-min="${m}" class="min-h-9 rounded-lg px-2.5 font-mono text-[11px] ${TD.minutes === m ? "bg-brand-500 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}" aria-pressed="${TD.minutes === m}">${m} MIN</button>`).join("");
+  const mins = [20, 30, 45, 60, 90].map((m) => `<button data-today-min="${m}" class="min-h-9 rounded-lg px-2.5 font-mono text-[11px] ${TD.minutes === m ? "bg-brand-600 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}" aria-pressed="${TD.minutes === m}">${m} MIN</button>`).join("");
   const m = TD.mistakes;
   const due = m ? (m.dueQuestions || 0) + (m.dueProblems || 0) : 0;
   $("studyBody").innerHTML = `${head}
@@ -122,6 +124,11 @@ export function renderToday() {
         <svg width="0" height="0" class="absolute" aria-hidden="true"><defs><linearGradient id="sdRing"><stop stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
         <div class="sd-kicker">Exam readiness</div>
         ${p.plans.length ? `<div class="divide-y divide-slate-200/70 dark:divide-white/10">${p.plans.slice(0, 4).map(examCardHtml).join("")}</div>` : `<p class="py-3 text-sm text-slate-500 dark:text-muted">No exams on your list. Add one under Practice tests and today's plan will aim at it.</p>`}
+        <div data-weakest class="mt-7">
+          <div class="sd-kicker">Weakest topics</div>
+          ${(TD.weak || []).length ? TD.weak.map((w) => `<div class="flex items-center gap-3 py-2 text-sm"><span class="shrink-0 text-amber-700 dark:text-warn">${icon("warn", "h-4 w-4")}</span><span class="min-w-0 flex-1"><span class="block truncate font-medium">${esc(w.section)}</span><span class="block truncate font-mono text-[10.5px] text-slate-400 dark:text-muted">${esc(w.course)} · ${esc(w.title)}</span></span><span class="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><span class="block h-full rounded-full bg-gradient-to-r from-rose-400 to-amber-400" style="width:${Math.round((w.mastery.score || 0) * 100)}%"></span></span></div>`).join("")
+            : `<p class="py-2 text-sm text-slate-500 dark:text-muted">Nothing weak yet: as you practise, the app spots the topics you miss most.</p>`}
+        </div>
         <div class="sd-kicker mt-7">Mistakes due</div>
         <div class="flex items-center gap-3 py-3 text-sm">${due
           ? `<span class="font-semibold">${plural(due, "mistake")} to review</span><button data-mistakes="any" class="sd-btn-ghost ml-auto !min-h-9 text-xs">Review</button>`
@@ -145,7 +152,7 @@ function renderBar() {
   bar.innerHTML = `<div class="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 px-4 py-2 md:px-8" role="region" aria-label="Today's plan">
       <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-ink-700"><div class="h-full rounded-full bg-brand-500 transition-all" style="width:${Math.round((100 * run.done.length) / run.steps.length)}%"></div></div>
       <div class="min-w-0 flex-1 text-xs"><span class="font-extrabold text-brand-600 dark:text-brand-300">Today · step ${run.idx + 1} of ${run.steps.length}</span> <span class="font-semibold text-slate-600 dark:text-slate-300">${esc(step.title)}</span></div>
-      <button data-today-next class="min-h-10 rounded-xl bg-brand-500 px-4 text-xs font-extrabold text-white hover:bg-brand-600">${last ? "Finish for today" : "Done, next step →"}</button>
+      <button data-today-next class="min-h-10 rounded-xl bg-brand-600 px-4 text-xs font-extrabold text-white hover:bg-brand-700">${last ? "Finish for today" : "Done, next step →"}</button>
       <button data-today-pause class="min-h-10 rounded-xl px-3 text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-ink-700">Pause</button>
     </div>`;
 }

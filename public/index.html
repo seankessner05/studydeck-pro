@@ -30,12 +30,12 @@
           </nav>
           <div class="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
             <button id="jumpBtn" class="hidden min-h-9 items-center gap-2 rounded-xl px-3 text-[13px] text-slate-500 ring-1 ring-slate-200 transition hover:text-slate-800 lg:flex dark:bg-white/[.035] dark:text-muted dark:ring-white/10 dark:hover:text-slate-200" aria-label="Search or jump to (Command K)"><span data-icon="search"></span><span>Search or jump to…</span><kbd class="ml-6 rounded border border-slate-300 px-1 font-mono text-[10px] dark:border-white/20">⌘K</kbd></button>
-            <span id="sourceBadge" class="hidden shrink-0 rounded-md bg-sun/30 px-2 py-0.5 font-mono text-[10.5px] uppercase text-amber-800 dark:bg-sun/15 dark:text-sun"></span>
+            <span id="sourceBadge" class="hidden max-sm:!hidden shrink-0 rounded-md bg-sun/30 px-2 py-0.5 font-mono text-[10.5px] uppercase text-amber-800 dark:bg-sun/15 dark:text-sun"></span>
             <button id="scopeBtn" aria-haspopup="true" aria-expanded="false" aria-controls="classMenu" title="Switch class" class="flex min-h-9 min-w-0 items-center gap-2 rounded-xl px-2.5 text-[13px] font-semibold ring-1 ring-slate-200 transition hover:ring-slate-300 dark:bg-white/[.06] dark:ring-white/15 dark:hover:ring-white/25">
               <span class="h-2 w-2 shrink-0 rounded-full bg-brand-400 shadow-[0_0_8px_var(--color-brand-500)]"></span>
               <span id="scopeTitle" class="hidden max-w-[16rem] truncate lg:inline">All classes</span>
               <span id="scopeCode" class="shrink-0 font-mono text-[11px] font-medium text-slate-500 dark:text-muted"></span>
-              <span id="scopeCountdown" class="hidden max-sm:!hidden shrink-0 border-l border-slate-200 pl-2 font-mono text-[11px] font-medium text-amber-600 dark:border-white/15 dark:text-warn"></span>
+              <span id="scopeCountdown" class="hidden max-sm:!hidden shrink-0 border-l border-slate-200 pl-2 font-mono text-[11px] font-medium text-amber-700 dark:border-white/15 dark:text-warn"></span>
               <span data-icon="chevron" class="shrink-0 text-slate-400"></span>
             </button>
             <button class="theme-toggle grid h-9 w-9 shrink-0 place-items-center rounded-xl max-sm:hidden text-slate-500 transition hover:bg-slate-100 dark:text-muted dark:hover:bg-white/5" title="Light or dark" aria-label="Toggle dark mode"><span data-icon="theme"></span></button>
@@ -57,7 +57,7 @@
             <div class="flex items-center gap-2 rounded-2xl bg-white p-2 pl-5 shadow-card ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-brand-500 dark:bg-ink-800 dark:ring-ink-600">
               <input id="q" autocomplete="off" placeholder="Ask anything about your notes…" enterkeyhint="send"
                 class="min-w-0 flex-1 bg-transparent py-2 text-[15px] placeholder:text-slate-400 focus:outline-none" />
-              <button id="send" class="flex h-11 min-w-[5.5rem] items-center justify-center rounded-xl bg-brand-500 px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-brand-600 active:scale-95 disabled:opacity-60">
+              <button id="send" class="flex h-11 min-w-[5.5rem] items-center justify-center rounded-xl bg-brand-600 px-5 text-sm font-extrabold text-white shadow-sm transition hover:bg-brand-700 active:scale-95 disabled:opacity-60">
                 <span id="sendLabel">Ask</span>
               </button>
             </div>
@@ -66,7 +66,7 @@
                 <input id="general" type="checkbox" class="h-4 w-4 rounded accent-amber-500" />
                 <span>Use general knowledge <span class="text-slate-400 dark:text-slate-500">(outside info is labeled)</span></span>
               </label>
-              <span class="hidden text-[11px] text-slate-400 sm:inline"><kbd class="font-sans font-bold">Enter</kbd> send · <kbd class="font-sans font-bold">⌘K</kbd> switch class · <kbd class="font-sans font-bold">/</kbd> focus</span>
+              <span class="hidden text-[11px] text-slate-400 sm:inline"><kbd class="font-sans font-bold">Enter</kbd> send · <kbd class="font-sans font-bold">⌘K</kbd> jump to anything · <kbd class="font-sans font-bold">/</kbd> focus</span>
             </div>
           </div>
         </form>
@@ -74,14 +74,23 @@
 
       <!-- Notes -->
       <section id="notesView" class="hidden min-h-0 flex-1 flex-col">
-        <div class="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-5 md:px-8">
+        <div class="mx-auto w-full max-w-5xl shrink-0 space-y-3 px-4 pt-4 md:px-8">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div class="relative w-full max-w-md">
             <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400"><svg class="inline-block shrink-0 align-[-0.15em] h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/></svg></span>
             <input id="notesSearch" placeholder="Search these notes…" autocomplete="off"
               class="w-full rounded-2xl bg-white py-2.5 pr-4 pl-11 text-sm shadow-card ring-1 ring-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-brand-500 focus:outline-none dark:bg-ink-800 dark:ring-ink-600" />
           </div>
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-            <label class="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-brand-500 px-4 text-sm font-extrabold text-white shadow-card hover:bg-brand-600 focus-within:ring-2 focus-within:ring-brand-300">
+            <div id="libChips" class="flex flex-wrap gap-1.5" aria-label="Show notes from"></div>
+            <div class="ml-auto flex gap-1.5">
+              <button data-trash-open class="sd-btn-ghost !min-h-9 text-xs"><span data-icon="trash"></span> Trash</button>
+              <button data-restore-open class="sd-btn-ghost !min-h-9 text-xs"><span data-icon="save"></span> Backups</button>
+            </div>
+          </div>
+          <div class="sd-drop flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-dashed border-slate-300 px-4 py-3 text-xs text-slate-500 dark:border-white/15 dark:text-muted">
+            <span data-icon="upload" class="text-brand-500 dark:text-brand-300"></span>
+            <span>Drop a PDF or photo here, or</span>
+            <label class="sd-btn !min-h-9 cursor-pointer text-xs focus-within:ring-2 focus-within:ring-brand-300">
               <input id="pdfInput" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,.png,.jpg,.jpeg" multiple class="sr-only" />Add PDF or photo</label>
             <span id="pdfFolderHint"></span>
             <span id="pdfStatus" role="status" aria-live="polite" class="font-semibold text-brand-600 dark:text-brand-300"></span>
@@ -168,7 +177,7 @@
         </div>
         <div class="flex items-center justify-between">
           <span id="manageError" class="text-xs text-red-600 dark:text-red-400"></span>
-          <button class="rounded-xl bg-brand-500 px-5 py-2 text-sm font-extrabold text-white hover:bg-brand-600">Add class</button>
+          <button class="rounded-xl bg-brand-600 px-5 py-2 text-sm font-extrabold text-white hover:bg-brand-700">Add class</button>
         </div>
       </form>
     </div>
