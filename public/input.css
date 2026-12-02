@@ -104,6 +104,15 @@ html { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum"; }
     background: linear-gradient(90deg, var(--color-brand-500), var(--color-cyan)); box-shadow: 0 0 10px rgb(139 92 246 / 0.8); }
   .sd-figure svg text[font-size="11"] { font-family: var(--font-mono); font-size: 10px; }
   .dark .sd-figure svg path[stroke-linecap="round"] { filter: drop-shadow(0 0 3px currentColor); }
+  #sourceToc a { color: var(--color-slate-500); padding: 2px 0; border-bottom: 2px solid transparent; }
+  .dark #sourceToc a { color: var(--color-muted); }
+  #sourceToc a.on { color: var(--color-brand-700); border-color: var(--color-brand-500); }
+  .dark #sourceToc a.on { color: #e6e9f2; }
+  /* Learn on a wide screen: the source note sits beside the answer, and the split can be dragged */
+  .gutter { cursor: col-resize; position: relative; flex: none; }
+  .gutter::after { content: ""; position: absolute; inset: 0 auto 0 50%; width: 2px; transform: translateX(-50%); background: rgb(148 163 184 / 0.25); border-radius: 2px; }
+  .gutter:hover::after { background: var(--color-brand-500); }
+  body.is-split #source { position: static; z-index: auto; max-width: none; width: auto; box-shadow: none; }
   .reveal { opacity: 0; transform: translateY(8px); transition: opacity 0.5s ease, transform 0.5s ease; }
   .reveal.in { opacity: 1; transform: none; }
   #readbar { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: linear-gradient(90deg, var(--color-brand-500), var(--color-cyan)); box-shadow: 0 0 8px rgb(139 92 246 / 0.8); pointer-events: none; }
@@ -126,6 +135,10 @@ html { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum"; }
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }
 .md ul { list-style: none; padding-left: 0; margin: 0.5rem 0; }
+.md ol { list-style: decimal; padding-left: 1.4rem; margin: 0.5rem 0; }
+.md ol > li { padding-left: 0.2rem; }
+.md ol > li::before { content: none; }
+.md em { font-style: italic; }
 .md li { position: relative; margin: 0.35rem 0; padding-left: 1.15rem; }
 .md li::before { content: ""; position: absolute; left: 0.15rem; top: 0.62em; width: 0.4rem; height: 0.4rem; border-radius: 9999px; background: var(--color-brand-400); }
 .md h1 { font-size: 1.25rem; font-weight: 800; margin: 0.75rem 0 0.5rem; letter-spacing: -0.02em; }

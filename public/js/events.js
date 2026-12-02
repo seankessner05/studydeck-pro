@@ -2,7 +2,7 @@ import { $, G, Q, courseName, state } from "./core.js";
 import { suggestions } from "./chat.js";
 import { ask, fillIcons, goTo, markReady, loadNotes, refreshState, renderNotes, selectCourse, setView } from "./shell.js";
 import { parseHash, viewFor } from "./nav.js";
-import { closeSource, hidePreview, moveNoteTo, noteCache, openNoteId, openSource, previewFor, showPreview } from "./notes.js";
+import { closeSource, hidePreview, initSourcePanel, moveNoteTo, noteCache, openNoteId, openSource, previewFor, showPreview } from "./notes.js";
 import { connectGranola, refreshGranola, renderGranola, runGranolaSync } from "./granola.js";
 import { exitStudySession, loadStudyToday, rateCard, revealCard, startStudySession, submitCard } from "./cards.js";
 import { GEN_CFG, cancelGeneration, dismissGeneration, gk, loadGenPlan, startGeneration, updateGenPanel } from "./generate.js";
@@ -15,6 +15,7 @@ import { deleteWithUndo } from "./trash.js";
 /** Event listeners and first-run work for this part of the app. main.js calls these in the original order. */
 export function init() {
   // ---- events ----
+  initSourcePanel();
   // ---- getting around: four tabs, their sub-screens, the class switcher, and links ----
   fillIcons();
   const menu = $("classMenu");

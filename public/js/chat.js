@@ -1,33 +1,39 @@
 import { icon } from "./icons.js";
+import { Marked } from "/vendor/marked/marked.esm.js";
+import DOMPurify from "/vendor/dompurify/purify.es.mjs";
 import { $, BAD_CHIP, EMPTY_LINES, SAMPLE_QUESTIONS, courseName, courseOf, esc, fmtDate, iconFor, inline, palette, plural, state, unesc } from "./core.js";
 
 // Must match src/citations.ts (runs on escaped HTML, so quotes may appear as &quot;)
 export const CITE_RE = /\[([A-Za-z0-9]+) (\d{4}-\d{2}-\d{2}): ([^\]|]+?)(?:\s*\|\s*(?:&quot;|["“])([^\]]*?)(?:&quot;|["”]))?\s*\]/g;
 
-/** Minimal markdown: headings, bullets, tables, blockquotes, bold, code. Input is escaped first. */
-export function renderMarkdown(src) {
-  let html = "", list = false, table = null;
-  const flushList = () => { if (list) { html += "</ul>"; list = false; } };
-  const flushTable = () => {
-    if (!table) return;
-    const [head, ...rows] = table.filter((r) => !/^\s*\|?\s*:?-{2,}/.test(r));
-    const cells = (r) => r.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => inline(c.trim()));
-    html += "<table><thead><tr>" + cells(head).map((c) => `<th>${c}</th>`).join("") + "</tr></thead><tbody>" +
-      rows.map((r) => "<tr>" + cells(r).map((c) => `<td>${c}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
-    table = null;
-  };
-  for (const line of esc(src).split("\n")) {
-    if (/^\s*\|/.test(line)) { flushList(); (table ??= []).push(line); continue; }
-    flushTable();
-    let m;
-    if ((m = line.match(/^(#{1,3})\s+(.*)/))) { flushList(); html += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; }
-    else if ((m = line.match(/^\s*[-*]\s+(.*)/))) { if (!list) { html += "<ul>"; list = true; } html += `<li>${inline(m[1])}</li>`; }
-    else if ((m = line.match(/^&gt;\s?(.*)/))) { flushList(); html += `<blockquote>${inline(m[1])}</blockquote>`; }
-    else if (line.trim()) { flushList(); html += `<p>${inline(line)}</p>`; }
-    else flushList();
+// Markdown is rendered by Marked; any HTML written in a note or an answer is shown as text, never run, and the result is
+// sanitized by DOMPurify as well. Formulas (\( … \) and \[ … \]) are set aside first so Markdown can't eat their
+// backslashes; math.js typesets them afterwards.
+const MD = new Marked({ gfm: true, breaks: true, renderer: { html: ({ text }) => esc(text) } });
+
+/**
+ * In a Markdown table every "|" starts a new cell, and Marked drops cells past the header's count, which would silently
+ * lose words like "a || b" from a note. Rows with too many cells get their extra pipes kept as text in the last cell.
+ */
+export function fitTableRows(src) {
+  const lines = String(src).split("\n");
+  const cellsOf = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/);
+  for (let i = 0; i + 1 < lines.length; i++) {
+    if (!/^\s*\|/.test(lines[i]) || !/^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) continue;
+    const n = cellsOf(lines[i]).length;
+    for (let j = i + 2; j < lines.length && /^\s*\|/.test(lines[j]); j++) {
+      const cells = cellsOf(lines[j]);
+      if (cells.length > n) lines[j] = `| ${[...cells.slice(0, n - 1), cells.slice(n - 1).join("\\|")].join(" | ")} |`;
+    }
   }
-  flushList(); flushTable();
-  return html;
+  return lines.join("\n");
+}
+
+export function renderMarkdown(src) {
+  const math = [];
+  const keep = fitTableRows(src).replace(/\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g, (m) => `\u2063M${math.push(m) - 1}\u2063`);
+  const html = MD.parse(keep).replace(/\u2063M(\d+)\u2063/g, (_, i) => esc(math[Number(i)]));
+  return DOMPurify.sanitize(html, { FORBID_TAGS: ["style", "form", "input", "img", "svg", "math", "iframe"], FORBID_ATTR: ["style"] });
 }
 
 /** Render an assistant answer: { html } is the text with numbered citation chips (one number per source note); { footer } lists the sources. */
@@ -54,8 +60,8 @@ export function renderAnswer(text, msg) {
     prev = { end: offset + raw.length, n: src.n };
     if (dupe) return gap;
     const why = bad ? (info.status === "unknown_note" ? "This citation doesn't match a note that was sent." : "Quote not found word-for-word in the note.") : "";
-    return `<button type="button" class="cite mx-0.5 inline-grid h-[1.35rem] min-w-[1.35rem] place-items-center rounded-full px-1.5 align-[1px] text-[11px] font-extrabold leading-none transition active:scale-90 ${bad ? BAD_CHIP : palette(course).chip}"
-      data-id="${esc(id)}" data-quote="${esc(quote)}" data-label="${esc(label)}" data-why="${esc(why)}" aria-label="Source ${src.n}: ${esc(label)}">${bad ? "!" : src.n}</button>`;
+    return `<sup class="cite-sup"><button type="button" class="cite ml-0.5 inline-grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-md px-1 font-mono text-[10px] leading-none transition active:scale-90 ${bad ? BAD_CHIP : "bg-brand-500/15 text-brand-700 hover:bg-brand-500/25 dark:text-brand-300"}"
+      data-id="${esc(id)}" data-quote="${esc(quote)}" data-label="${esc(label)}" data-why="${esc(why)}" aria-label="Source ${src.n}: ${esc(label)}">${bad ? "!" : src.n}</button></sup>`;
   });
 
   html = html.replace(/\(General knowledge\)/g, '<span class="rounded-md bg-sun/30 px-1.5 py-px text-[11px] font-extrabold text-amber-800 dark:text-sun">' + icon("globe") + ' General knowledge</span>');
@@ -63,10 +69,10 @@ export function renderAnswer(text, msg) {
 
   let footer = "";
   if (sources.size) {
-    footer = `<div class="mt-3.5 flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-ink-700">` +
-      [...sources.values()].map((s) => `<button type="button" class="cite-foot flex max-w-full items-center gap-2 rounded-xl bg-slate-50 py-1 pr-3 pl-1 text-left text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:bg-ink-700 dark:text-slate-200 dark:hover:bg-ink-600" data-id="${esc(s.id)}" data-quote="${esc(s.quote)}">
-        <span class="grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-extrabold text-white ${s.bad ? BAD_CHIP : palette(s.course).dot}">${s.bad ? "!" : s.n}</span>
-        <span class="truncate">${esc(s.course)} · ${esc(s.topic)} · ${esc(fmtDate(s.date))}</span></button>`).join("") + `</div>`;
+    footer = `<ol class="sd-sources mt-4 space-y-1 border-t border-slate-200/70 pt-3 text-xs dark:border-white/10" aria-label="Sources">` +
+      [...sources.values()].map((s) => `<li><button type="button" class="cite-foot flex max-w-full items-baseline gap-2 rounded-md px-1 py-0.5 text-left text-slate-600 transition hover:text-brand-700 dark:text-slate-300 dark:hover:text-white" data-id="${esc(s.id)}" data-quote="${esc(s.quote)}">
+        <span class="shrink-0 font-mono text-[10.5px] ${s.bad ? "text-red-600 dark:text-bad" : "text-brand-600 dark:text-brand-300"}">${s.bad ? "!" : s.n}</span>
+        <span class="truncate">${esc(s.topic)} <span class="font-mono text-[10.5px] text-slate-400 dark:text-muted">${esc(s.course)} · ${esc(fmtDate(s.date))}</span></span></button></li>`).join("") + `</ol>`;
   }
   return { html, footer };
 }

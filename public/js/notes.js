@@ -40,6 +40,8 @@ export async function openSource(id, quote) {
   $("sourceTitle").textContent = note.label + (note.sample ? "  · sample" : "");
   $("sourceBody").innerHTML = renderMarkdown(note.body);
   $("sourceBody").scrollTop = 0;
+  renderToc();
+  splitForSource(true);
   const movable = state.source === "notes";
   $("moveWrap").classList.toggle("hidden", !movable);
   $("moveWrap").classList.toggle("flex", movable);
@@ -52,6 +54,57 @@ export function closeSource() {
   $("source").classList.add("hidden");
   $("source").classList.remove("flex");
   openNoteId = "";
+  splitForSource(false);
+}
+
+// ---- a long note gets a contents list that follows the reading position ----
+function renderToc() {
+  const heads = [...$("sourceBody").querySelectorAll("h2")];
+  const toc = $("sourceToc");
+  toc.classList.toggle("hidden", heads.length < 3);
+  toc.classList.toggle("flex", heads.length >= 3);
+  if (heads.length < 3) { toc.innerHTML = ""; return; }
+  heads.forEach((h, i) => { h.id = `src-h-${i}`; });
+  toc.innerHTML = heads.map((h, i) => `<a href="#" data-toc="${i}" class="${i === 0 ? "on" : ""}">${esc(h.textContent)}</a>`).join("");
+}
+function tocFollow() {
+  const body = $("sourceBody");
+  const heads = [...body.querySelectorAll("h2[id^=src-h-]")];
+  if (!heads.length) return;
+  const top = body.getBoundingClientRect().top + 24;
+  let cur = 0;
+  heads.forEach((h, i) => { if (h.getBoundingClientRect().top <= top) cur = i; });
+  $("sourceToc").querySelectorAll("[data-toc]").forEach((a) => a.classList.toggle("on", Number(a.dataset.toc) === cur));
+}
+
+// ---- on a wide screen in Learn, the source opens beside the answer in a pane you can resize (Split.js) ----
+let split = null;
+async function splitForSource(open) {
+  const want = open && innerWidth >= 1024 && state.view === "chat";
+  if (!want) { split?.destroy(); split = null; document.body.classList.remove("is-split"); $("mainCol").style.flexBasis = ""; $("source").style.flexBasis = ""; return; }
+  if (split) return;
+  const { default: Split } = await import("/vendor/split/split.es.js");
+  if (split || $("source").classList.contains("hidden")) return;
+  document.body.classList.add("is-split");
+  split = Split(["#mainCol", "#source"], {
+    sizes: [60, 40], minSize: [420, 320], gutterSize: 14,
+    elementStyle: (_d, size, gutter) => ({ "flex-basis": `calc(${size}% - ${gutter}px)` }),
+    gutterStyle: (_d, gutter) => ({ "flex-basis": `${gutter}px` }),
+  });
+}
+
+/** Re-check the side-by-side layout after moving to another screen or resizing. */
+export function refreshSourceLayout() { splitForSource(!$("source").classList.contains("hidden")); }
+
+export function initSourcePanel() {
+  addEventListener("resize", refreshSourceLayout);
+  $("sourceToc").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-toc]");
+    if (!a) return;
+    e.preventDefault();
+    document.getElementById(`src-h-${a.dataset.toc}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  });
+  $("sourceBody").addEventListener("scroll", tocFollow, { passive: true });
 }
 
 export async function moveNoteTo(id, target) {

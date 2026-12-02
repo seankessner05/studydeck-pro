@@ -34,6 +34,8 @@ note("ECON301", "2026-11-03_hostile.md", `Hostile ${HOSTILE}`, "2026-11-03", `##
 fs.mkdirSync(path.join(notesDir, "unsorted"), { recursive: true });
 note("unsorted", "2026-11-04_pricing-review.md", "Pricing review", "2026-11-04", "## Monopoly\n\n- A monopolist sets MR = MC, then reads the price off the demand curve\n- Marginal cost (MC) is the derivative of the cost function; fixed cost does not change with output\n- Deadweight loss shrinks consumer surplus");
 note("unsorted", "2026-11-05_visa.md", "Visa appointment", "2026-11-05", "Bring the passport, two photos and the acceptance letter to the consulate on Tuesday.");
+// A longer note with several headings (for the contents list) and Markdown the old renderer didn't know (numbered list, italics).
+note("ECON300", "2026-10-20_business-cycles.md", "Business cycles", "2026-10-20", "## Expansion\n\n- Output grows above trend\n\n## Recession\n\nSteps a central bank takes:\n\n1. Cut the policy rate\n2. Buy bonds\n\n## Recovery\n\n- Output returns to *trend*\n\n## Summary\n\n- Cycles repeat");
 const golden = note("ECON300", "2026-10-13_golden-rule.md", "Golden rule", "2026-10-13", "## Golden rule\n\n- The golden rule level of capital maximizes consumption per worker\n- At the golden rule, MPK = depreciation plus population growth");
 
 const db = studyDb(dataDir);

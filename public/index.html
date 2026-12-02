@@ -18,7 +18,7 @@
   <div class="flex h-full">
 
     <!-- Main -->
-    <main class="flex min-w-0 flex-1 flex-col">
+    <main id="mainCol" class="flex min-w-0 flex-1 flex-col">
       <header id="topbar" class="relative z-20 shrink-0 border-b border-slate-200/70 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-ink-900/70">
         <div class="flex h-14 items-stretch gap-1 px-2 sm:gap-3 md:px-6">
           <a href="#/today/today" class="flex shrink-0 items-center gap-2.5 font-bold tracking-tight" aria-label="StudyDeck, Today"><img src="/logo.svg" alt="" class="h-7 w-7" /><span class="hidden xl:inline">StudyDeck</span></a>
@@ -87,7 +87,7 @@
             <span id="pdfStatus" role="status" aria-live="polite" class="font-semibold text-brand-600 dark:text-brand-300"></span>
           </div>
         </div>
-        <div id="notesGrid" data-animate class="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-4 py-5 sm:grid-cols-2 md:px-8 xl:grid-cols-3"></div>
+        <div id="notesGrid" data-animate class="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-y-auto px-4 py-4 md:px-8"></div>
       </section>
 
       <!-- Study -->
@@ -102,7 +102,7 @@
     <aside id="source" class="fixed inset-y-0 right-0 z-30 hidden w-full max-w-[30rem] flex-col bg-white shadow-pop min-[1440px]:static min-[1440px]:z-auto min-[1440px]:w-[30rem] min-[1440px]:shrink-0 min-[1440px]:border-l min-[1440px]:border-slate-200/70 min-[1440px]:shadow-none dark:bg-ink-800 dark:min-[1440px]:border-ink-700">
       <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-ink-700">
         <div class="min-w-0">
-          <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Source note</div>
+          <div class="sd-kicker">Source note</div>
           <div id="sourceTitle" class="mt-0.5 text-sm font-bold leading-snug"></div>
           <label id="moveWrap" class="mt-2 hidden items-center gap-2 text-xs text-slate-500">
             <span>Class:</span>
@@ -111,7 +111,8 @@
         </div>
         <button id="closeSource" class="rounded-lg px-2 text-2xl leading-none text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-ink-700" aria-label="Close source">×</button>
       </div>
-      <div id="sourceBody" class="no-math md min-h-0 flex-1 overflow-y-auto px-5 py-4 text-sm"></div>
+      <nav id="sourceToc" class="hidden shrink-0 flex-wrap gap-x-3 gap-y-1 border-b border-slate-100 px-5 py-2.5 text-xs dark:border-white/10" aria-label="Contents of this note"></nav>
+      <div id="sourceBody" class="no-math md min-h-0 flex-1 overflow-y-auto scroll-smooth px-5 py-4 text-sm"></div>
     </aside>
   </div>
 

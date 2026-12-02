@@ -778,3 +778,43 @@ test.describe("practice, new look", () => {
     expect(problems).toEqual([]);
   });
 });
+
+test.describe("learn and library, new look", () => {
+  test("answers cite sources as footnotes with a numbered list underneath", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await goTo(page, "learn", "ask");
+    await page.locator("#q").fill("What is fixed cost?");
+    await page.locator("#send").click();
+    await expect(page.locator("#messages sup button.cite").first()).toHaveText("1");
+    const sources = page.locator("#messages ol.sd-sources li");
+    await expect(sources.first()).toContainText("Theory of costs");
+    await sources.first().locator("button").click();
+    await expect(page.locator("#sourceTitle")).toContainText("Theory of costs");
+    expect(problems).toEqual([]);
+  });
+
+  test("Library lists notes as rows and filters them", async ({ page }) => {
+    await page.goto("/");
+    await goTo(page, "library", "notes");
+    await expect(page.locator("#notesGrid > .sd-row").first()).toBeVisible();
+    await page.locator("#notesSearch").fill("theory of costs");
+    await expect(page.locator("#notesGrid")).toContainText("Theory of costs");
+    await expect(page.locator("#notesGrid")).not.toContainText("Golden rule");
+  });
+
+  test("a long note gets a contents list, and Markdown lists and italics render", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await goTo(page, "library", "notes");
+    await page.locator("#notesSearch").fill("business cycles");
+    await page.locator("#notesGrid [data-open]", { hasText: "Business cycles" }).first().click();
+    const toc = page.locator("#sourceToc a");
+    await expect(toc).toHaveText(["Expansion", "Recession", "Recovery", "Summary"]);
+    await expect(page.locator("#sourceBody ol li")).toHaveText(["Cut the policy rate", "Buy bonds"]);
+    await expect(page.locator("#sourceBody em")).toHaveText("trend");
+    await toc.last().click();
+    await expect(page.locator("#sourceBody h2", { hasText: "Summary" })).toBeInViewport();
+    expect(problems).toEqual([]);
+  });
+});
