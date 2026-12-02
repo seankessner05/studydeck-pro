@@ -27,21 +27,21 @@ export function renderProblemsHome() {
   if (!h) { $("studyBody").innerHTML = `<div class="space-y-5">${subSwitch()}${loadingHtml}</div>`; return; }
   const total = h.counts.total;
   const len = Math.min(PRB.length, Math.max(1, total));
-  const lens = [3, 5, 10].map((n) => `<button data-pr-len="${n}" class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${PRB.length === n ? "bg-white text-orange-700 shadow-card" : "bg-white/20 text-white hover:bg-white/30"}">${n}</button>`).join("");
+  const lens = [3, 5, 10].map((n) => `<button data-pr-len="${n}" class="min-h-9 rounded-lg px-3 font-mono text-[11px] transition ${PRB.length === n ? "bg-brand-500 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}">${n}</button>`).join("");
   const list = h.problems.slice(0, 60).map((p) => `<div class="flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-slate-50 dark:hover:bg-ink-700">
       <span class="w-20 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-center text-[10px] font-extrabold text-slate-500 dark:bg-ink-700 dark:text-slate-300">${DIFF[p.difficulty]}</span>
       <div class="min-w-0 flex-1"><div class="truncate text-sm font-bold">${esc(p.stem)}</div><div class="truncate text-xs text-slate-400">${esc(p.section || "")}${state.course === "all" ? ` · ${esc(p.course)}` : ""}</div></div>
       ${p.asked ? `<span class="shrink-0 text-xs font-extrabold ${p.right === p.asked ? "text-emerald-600 dark:text-emerald-300" : p.right === 0 ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-sun"}">${p.right}/${p.asked}</span>` : ""}
       <button data-del-p="${esc(p.id)}" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-lg leading-none text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10" title="Move to trash (you can undo)" aria-label="Move to trash: problem">×</button></div>`).join("");
   $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}${mistakesBannerHtml(h.mistakes, "problems")}
-    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 p-6 text-white shadow-pop md:p-8">
-      <div class="flex items-start justify-between gap-3"><div class="text-sm font-extrabold opacity-80">Practice problems · ${esc(courseName(state.course))}</div><div class="rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold">${icon("trend")} ${h.streak}-day streak</div></div>
-      <div class="mt-2 flex items-baseline gap-2"><span class="text-6xl font-extrabold tabular-nums">${total}</span><span class="text-lg font-bold opacity-80">${total === 1 ? "problem" : "problems"} ready</span></div>
-      <div class="mt-1 text-sm font-semibold opacity-80">${total ? "Numbers you work out yourself. The app checks them: every answer is computed, not guessed." : "Make some from your lectures below."}</div>
+    <div class="sd-hero">
+      <div class="flex items-start justify-between gap-3"><div class="sd-kicker">Practice problems · ${esc(courseName(state.course))}</div><div class="sd-badge">${icon("trend")} ${h.streak}-day streak</div></div>
+      <div class="mt-2 flex items-baseline gap-2"><span class="text-5xl font-bold tabular-nums">${total}</span><span class="text-lg font-semibold text-slate-600 dark:text-slate-300">${total === 1 ? "problem" : "problems"} ready</span></div>
+      <div class="mt-1 text-sm font-medium text-slate-600 dark:text-slate-300">${total ? "Numbers you work out yourself. The app checks them: every answer is computed, not guessed." : "Make some from your lectures below."}</div>
       <div class="mt-5 flex flex-wrap items-center gap-3">
-        <button id="startPractice" ${total ? "" : "disabled"} class="rounded-2xl bg-white px-6 py-3 text-sm font-extrabold text-orange-700 shadow-card transition hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:hover:translate-y-0">${total ? `Start ${len} ${len === 1 ? "problem" : "problems"} →` : "No problems yet"}</button>
-        <div class="flex items-center gap-1.5"><span class="text-xs font-extrabold opacity-80">Length</span>${lens}</div></div>
-      ${PRB.error ? `<div class="mt-3 rounded-xl bg-white/20 px-3 py-2 text-xs font-bold">${esc(PRB.error)}</div>` : ""}
+        <button id="startPractice" ${total ? "" : "disabled"} class="sd-btn">${total ? `Start ${len} ${len === 1 ? "problem" : "problems"} →` : "No problems yet"}</button>
+        <div class="flex items-center gap-1.5"><span class="text-xs font-semibold text-slate-500 dark:text-muted">Length</span>${lens}</div></div>
+      ${PRB.error ? `<div class="mt-3 rounded-xl bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-200">${esc(PRB.error)}</div>` : ""}
     </div>
     <div class="grid grid-cols-3 gap-3">${statTile("In your bank", total, "text-slate-700 dark:text-slate-200")}${statTile("Tried", h.counts.seen, "text-emerald-600 dark:text-emerald-300")}${statTile("Right first try, 7 days", h.accuracy.answers ? h.accuracy.pct + "%" : "–", "text-brand-600 dark:text-brand-300")}</div>
     <div id="genPanel">${genPanelHtml("problems")}</div>
@@ -84,7 +84,7 @@ export function renderProblemPlay() {
       ${steps}
       ${r.quote ? `<div class="rounded-2xl bg-sun/20 px-4 py-3 text-left text-xs leading-relaxed text-amber-900 dark:text-sun"><div class="mb-1 text-[10px] font-extrabold uppercase tracking-wider opacity-70">The formula, from your notes</div>“${esc(r.quote)}”
         ${r.noteId ? `<button data-open-note="${esc(r.noteId)}" data-quote="${esc(r.quote)}" class="mt-1.5 block font-extrabold underline">Open the note →</button>` : ""}</div>` : ""}
-      <button id="nextP" class="w-full rounded-2xl bg-brand-500 py-4 text-base font-extrabold text-white shadow-card transition hover:bg-brand-600 active:scale-[0.99]">${PRB.idx + 1 >= PRB.queue.length ? "Finish" : "Next problem"} <span class="ml-1 text-xs font-bold opacity-70">(Enter)</span></button></div>` : "";
+      <button id="nextP" class="sd-btn w-full !min-h-14 text-base">${PRB.idx + 1 >= PRB.queue.length ? "Finish" : "Next problem"} <span class="ml-1 text-xs font-bold opacity-70">(Enter)</span></button></div>` : "";
   $("studyBody").innerHTML = `<div class="mx-auto max-w-2xl space-y-4">
     <div class="flex items-center gap-3"><button id="exitPractice" class="rounded-xl px-3 py-1.5 text-sm font-bold text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-ink-700">← Back</button>
       <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-ink-700"><div class="h-full rounded-full bg-orange-500 transition-all" style="width:${pct}%"></div></div>

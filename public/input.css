@@ -54,6 +54,8 @@ html { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum"; }
   .dark .sd-badge-ok { background: rgb(52 211 153 / 0.12); color: var(--color-ok); }
   .sd-badge-warn { background: #fffbeb; color: #b45309; }
   .dark .sd-badge-warn { background: rgb(251 191 36 / 0.12); color: var(--color-warn); }
+  .sd-badge-bad { background: #fff1f2; color: #be123c; }
+  .dark .sd-badge-bad { background: rgb(251 113 133 / 0.12); color: var(--color-bad); }
   .sd-badge-acc { background: var(--color-brand-50); color: var(--color-brand-700); }
   .dark .sd-badge-acc { background: rgb(139 92 246 / 0.16); color: var(--color-brand-300); }
 
@@ -100,6 +102,8 @@ html { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum"; }
   .dark .tab.is-on { color: #e6e9f2; }
   .tab.is-on::after { content: ""; position: absolute; left: 0.6rem; right: 0.6rem; bottom: -1px; height: 2px; border-radius: 2px;
     background: linear-gradient(90deg, var(--color-brand-500), var(--color-cyan)); box-shadow: 0 0 10px rgb(139 92 246 / 0.8); }
+  .sd-figure svg text[font-size="11"] { font-family: var(--font-mono); font-size: 10px; }
+  .dark .sd-figure svg path[stroke-linecap="round"] { filter: drop-shadow(0 0 3px currentColor); }
   .reveal { opacity: 0; transform: translateY(8px); transition: opacity 0.5s ease, transform 0.5s ease; }
   .reveal.in { opacity: 1; transform: none; }
   #readbar { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: linear-gradient(90deg, var(--color-brand-500), var(--color-cyan)); box-shadow: 0 0 8px rgb(139 92 246 / 0.8); pointer-events: none; }

@@ -39,22 +39,22 @@ export function renderQuizHome() {
   const total = h.counts.total;
   const len = Math.min(Q.length, Math.max(1, total));
   const acc = h.accuracy;
-  const lens = [5, 10, 20].map((n) => `<button data-qlen="${n}" class="rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${Q.length === n ? "bg-white text-emerald-700 shadow-card" : "bg-white/20 text-white hover:bg-white/30"}">${n}</button>`).join("");
+  const lens = [5, 10, 20].map((n) => `<button data-qlen="${n}" class="min-h-9 rounded-lg px-3 font-mono text-[11px] transition ${Q.length === n ? "bg-brand-500 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}">${n}</button>`).join("");
   const list = h.questions.slice(0, 60).map((q) => `<div class="flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-slate-50 dark:hover:bg-ink-700">
       <span class="w-16 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-center text-[10px] font-extrabold text-slate-500 dark:bg-ink-700 dark:text-slate-300">${KIND_SHORT[q.kind]}</span>
       <div class="min-w-0 flex-1"><div class="truncate text-sm font-bold">${esc(q.stem)}</div><div class="truncate text-xs text-slate-400">${esc(q.section || "")}${state.course === "all" ? ` · ${esc(q.course)}` : ""}</div></div>
       ${q.asked ? `<span class="shrink-0 text-xs font-extrabold ${q.right === q.asked ? "text-emerald-600 dark:text-emerald-300" : q.right === 0 ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-sun"}">${q.right}/${q.asked}</span>` : ""}
       <button data-del-q="${esc(q.id)}" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-lg leading-none text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10" title="Move to trash (you can undo)" aria-label="Move to trash: question">×</button></div>`).join("");
   $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}${mistakesBannerHtml(h.mistakes, "quiz")}
-    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-500 via-teal-600 to-brand-600 p-6 text-white shadow-pop md:p-8">
-      <div class="flex items-start justify-between gap-3"><div class="text-sm font-extrabold opacity-80">Quiz yourself · ${esc(courseName(state.course))}</div>
-        <div class="rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold">${icon("trend")} ${h.streak}-day streak</div></div>
-      <div class="mt-2 flex items-baseline gap-2"><span class="text-6xl font-extrabold tabular-nums">${total}</span><span class="text-lg font-bold opacity-80">${total === 1 ? "question" : "questions"} ready</span></div>
-      <div class="mt-1 text-sm font-semibold opacity-80">${total ? `${h.counts.seen} seen · new and missed questions come first` : "Make some from your lectures below."}</div>
+    <div class="sd-hero">
+      <div class="flex items-start justify-between gap-3"><div class="sd-kicker">Quiz yourself · ${esc(courseName(state.course))}</div>
+        <div class="sd-badge">${icon("trend")} ${h.streak}-day streak</div></div>
+      <div class="mt-2 flex items-baseline gap-2"><span class="text-5xl font-bold tabular-nums">${total}</span><span class="text-lg font-semibold text-slate-600 dark:text-slate-300">${total === 1 ? "question" : "questions"} ready</span></div>
+      <div class="mt-1 text-sm font-medium text-slate-600 dark:text-slate-300">${total ? `${h.counts.seen} seen · new and missed questions come first` : "Make some from your lectures below."}</div>
       <div class="mt-5 flex flex-wrap items-center gap-3">
-        <button id="startQuiz" ${total ? "" : "disabled"} class="rounded-2xl bg-white px-6 py-3 text-sm font-extrabold text-emerald-700 shadow-card transition hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:hover:translate-y-0">${total ? `Start a ${len}-question quiz →` : "No questions yet"}</button>
-        <div class="flex items-center gap-1.5"><span class="text-xs font-extrabold opacity-80">Length</span>${lens}</div></div>
-      ${Q.error ? `<div class="mt-3 rounded-xl bg-white/20 px-3 py-2 text-xs font-bold">${esc(Q.error)}</div>` : ""}
+        <button id="startQuiz" ${total ? "" : "disabled"} class="sd-btn">${total ? `Start a ${len}-question quiz →` : "No questions yet"}</button>
+        <div class="flex items-center gap-1.5"><span class="text-xs font-semibold text-slate-500 dark:text-muted">Length</span>${lens}</div></div>
+      ${Q.error ? `<div class="mt-3 rounded-xl bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-200">${esc(Q.error)}</div>` : ""}
     </div>
     <div class="grid grid-cols-3 gap-3">${statTile("In your bank", total, "text-slate-700 dark:text-slate-200")}${statTile("Seen", h.counts.seen, "text-emerald-600 dark:text-emerald-300")}${statTile("Right first try, 7 days", acc.answers ? acc.pct + "%" : "–", "text-brand-600 dark:text-brand-300")}</div>
     <div id="genPanel">${genPanelHtml("quiz")}</div>
@@ -89,18 +89,18 @@ export function renderQuizPlay() {
   const isTf = q.kind === "tf";
   const optHtml = q.options.map((o, i) => {
     const picked = Q.picked.includes(i);
-    let cls = "border-slate-200 bg-white hover:border-brand-400 hover:bg-brand-50 dark:border-ink-600 dark:bg-ink-800 dark:hover:bg-ink-700";
-    let chip = "bg-slate-100 text-slate-500 dark:bg-ink-700 dark:text-slate-300";
+    let cls = "border-slate-200 bg-white hover:border-brand-400 hover:bg-brand-50 dark:border-white/10 dark:bg-white/[.035] dark:hover:border-white/20 dark:hover:bg-white/[.06]";
+    let chip = "bg-slate-100 text-slate-500 dark:bg-white/[.06] dark:text-slate-300";
     let mark = q.kind === "multi" ? (picked ? icon("checked") : icon("square")) : "";
     if (!r && picked) { cls = "border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-500/15"; chip = "bg-brand-500 text-white"; }
     if (r) {
       const right = r.answer.includes(i);
-      if (right) { cls = "border-emerald-500 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-500/15"; chip = "bg-emerald-500 text-white"; mark = picked || q.kind !== "multi" ? icon("check") : icon("check") + " missed"; }
-      else if (picked) { cls = "border-red-400 bg-red-50 dark:border-red-400 dark:bg-red-500/10"; chip = "bg-red-500 text-white"; mark = icon("x"); }
-      else { cls = "border-slate-100 bg-white opacity-60 dark:border-ink-700 dark:bg-ink-800"; mark = ""; }
+      if (right) { cls = "border-emerald-500 bg-emerald-50 dark:border-ok/60 dark:bg-ok/[.08]"; chip = "bg-emerald-500 text-white dark:bg-ok dark:text-ink-950"; mark = `<span class="sd-badge sd-badge-ok">${picked || q.kind !== "multi" ? "Correct" : "Missed"}</span>`; }
+      else if (picked) { cls = "border-red-400 bg-red-50 dark:border-bad/50 dark:bg-bad/[.07]"; chip = "bg-red-500 text-white"; mark = `<span class="sd-badge sd-badge-bad">Your pick</span>`; }
+      else { cls = "border-slate-100 bg-white opacity-60 dark:border-white/5 dark:bg-white/[.02]"; mark = ""; }
     }
-    return `<button data-opt="${i}" ${r ? "disabled" : ""} class="${isTf ? "justify-center py-6 text-xl" : "py-3.5 text-left text-[15px]"} flex w-full items-center gap-3 rounded-2xl border-2 px-4 font-bold transition active:scale-[0.99] ${cls}">
-      ${isTf ? "" : `<span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-xs font-extrabold ${chip}">${LETTER[i]}</span>`}
+    return `<button data-opt="${i}" ${r ? "disabled" : ""} class="${isTf ? "justify-center py-6 text-xl" : "py-3.5 text-left text-[15px]"} flex w-full items-center gap-3 rounded-xl border px-4 font-medium transition active:scale-[0.99] ${cls}">
+      ${isTf ? "" : `<span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg font-mono text-xs ${chip}">${LETTER[i]}</span>`}
       <span class="${isTf ? "" : "flex-1"}">${esc(o)}</span>${mark ? `<span class="shrink-0 text-sm font-extrabold">${mark}</span>` : ""}</button>`;
   }).join("");
 
@@ -125,11 +125,11 @@ export function renderQuizPlay() {
         : ex && ex.loading ? `<div class="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-500 dark:bg-ink-700"><span class="dots"><span></span><span></span><span></span></span>Asking Claude…</div>`
         : `<button id="explainBtn" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700">${icon("idea")} Explain it another way</button>${ex && ex.error ? `<div class="mt-2 text-xs font-semibold text-red-600 dark:text-red-400">${esc(ex.error)}</div>` : ""}`) : ""}
       ${walkButtonHtml(q)}
-      <button id="nextQ" class="w-full rounded-2xl bg-brand-500 py-4 text-base font-extrabold text-white shadow-card transition hover:bg-brand-600 active:scale-[0.99]">${Q.idx + 1 >= Q.queue.length ? "Finish quiz" : "Next question"} <span class="ml-1 text-xs font-bold opacity-70">(Enter)</span></button></div>`;
+      <button id="nextQ" class="sd-btn w-full !min-h-14 text-base">${Q.idx + 1 >= Q.queue.length ? "Finish quiz" : "Next question"} <span class="ml-1 text-xs font-bold opacity-70">(Enter)</span></button></div>`;
   } else if (isDrag) {
-    feedback = `<button id="checkAnswer" class="w-full rounded-2xl bg-brand-500 py-4 text-base font-extrabold text-white shadow-card transition hover:bg-brand-600 active:scale-[0.99]">Check where I put it <span class="ml-1 text-xs font-bold opacity-70">(Enter)</span></button>`;
+    feedback = `<button id="checkAnswer" class="sd-btn w-full !min-h-14 text-base">Check where I put it <span class="ml-1 text-xs font-bold opacity-70">(Enter)</span></button>`;
   } else if (q.kind === "multi") {
-    feedback = `<button id="checkAnswer" ${Q.picked.length ? "" : "disabled"} class="w-full rounded-2xl bg-brand-500 py-4 text-base font-extrabold text-white shadow-card transition hover:bg-brand-600 active:scale-[0.99] disabled:opacity-40">Check answer <span class="ml-1 text-xs font-bold opacity-70">(Enter)</span></button>`;
+    feedback = `<button id="checkAnswer" ${Q.picked.length ? "" : "disabled"} class="sd-btn w-full !min-h-14 text-base disabled:opacity-40">Check answer <span class="ml-1 text-xs font-bold opacity-70">(Enter)</span></button>`;
   }
 
   $("studyBody").innerHTML = `<div class="mx-auto max-w-2xl space-y-4">
@@ -233,7 +233,7 @@ export function renderQuizDone() {
     ${s.missed.length ? `<details class="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-left text-xs dark:bg-ink-700"><summary class="cursor-pointer font-extrabold">What you missed</summary><ul class="mt-2 list-disc space-y-1 pl-4 font-medium text-slate-600 dark:text-slate-300">${s.missed.map((m) => `<li>${esc(m.stem)}</li>`).join("")}</ul></details>` : ""}
     <div class="mt-4 inline-block rounded-full bg-sun/30 px-4 py-1.5 text-sm font-extrabold text-amber-800 dark:text-sun">${icon("trend")} ${state.streak}-day streak</div>
     <div class="mt-6 flex justify-center gap-3"><button id="exitQuiz" class="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700">Back to Study</button>
-      <button id="startQuiz" class="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-600">Another quiz →</button></div>
+      <button id="startQuiz" class="sd-btn text-sm">Another quiz →</button></div>
     ${s.missed.length ? '<p class="mt-3 text-[11px] font-semibold text-slate-400">Questions you missed come first next time.</p>' : ""}</div>`;
 }
 // ---- checking saved questions against today's rules ----

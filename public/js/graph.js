@@ -6,7 +6,7 @@ import { esc } from "./core.js";
 const W = 420, H = 300;
 const M = { left: 56, right: 64, top: 30, bottom: 44 };
 // Literal class names so Tailwind keeps them. A moved curve (AD′) uses its original's colour, dashed.
-const COLOURS = ["text-brand-500", "text-rose-500", "text-emerald-600 dark:text-emerald-400", "text-amber-500", "text-sky-500", "text-fuchsia-500"];
+const COLOURS = ["text-brand-500 dark:text-brand-400", "text-rose-500 dark:text-bad", "text-emerald-600 dark:text-ok", "text-amber-500 dark:text-warn", "text-sky-500 dark:text-cyan", "text-fuchsia-500 dark:text-fuchsia-400"];
 
 const fmt = (v) => String(Number(Number(v).toPrecision(4)));
 
@@ -112,8 +112,10 @@ export function figureSvg(fig, caption = "", opts = {}) {
       <circle r="22" fill="transparent"/><circle r="9" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="3"/><circle r="3" fill="currentColor"/></g>`);
   }
   const dataAttrs = `data-xmin="${fig.x.min}" data-xmax="${fig.x.max}" data-ymin="${fig.y.min}" data-ymax="${fig.y.max}"`;
-  return `<figure class="no-math mx-auto my-3 w-full max-w-md text-slate-800 dark:text-slate-100">
+  // Every graph is a numbered figure; the number is set by its place on the screen (see motion.js).
+  const said = caption || `${fig.y.label} against ${fig.x.label}, drawn from the curves' equations.`;
+  return `<figure class="sd-figure no-math mx-auto my-3 w-full max-w-md text-slate-800 dark:text-slate-100">
       <svg viewBox="0 0 ${W} ${H}" class="h-auto w-full${opts.drag ? " touch-none select-none" : ""}" ${opts.drag ? 'data-drag-graph="1" ' : ""}${dataAttrs} role="${opts.drag ? "group" : "img"}" aria-label="${esc(fig.description || "Graph")}" font-family="inherit">${parts.join("")}</svg>
-      ${caption ? `<figcaption class="mt-1 text-center text-xs text-slate-500 dark:text-slate-400">${esc(caption)}</figcaption>` : ""}
+      <figcaption><b>Figure <span data-fig-n>1</span>.</b> ${esc(said)}</figcaption>
     </figure>`;
 }

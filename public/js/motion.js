@@ -1,6 +1,6 @@
 // ---- Scrolling and motion ----
 // The reading bar under the header follows whichever screen is scrolling; sections marked .reveal fade in the first
-// time they come into view; lists marked data-animate slide their rows when items come and go (AutoAnimate).
+// time they come into view; graphs are numbered as figures; lists marked data-animate slide their rows when items come and go (AutoAnimate).
 // With "reduce motion" on, everything simply shows: no fades, no sliding.
 import { $ } from "./core.js";
 
@@ -16,7 +16,15 @@ function updateBar() {
 let autoAnimate = null;
 const animated = new WeakSet();
 
+/** Number the figures on each screen 1, 2, 3… in the order they appear. */
+function numberFigures() {
+  for (const id of ["studyBody", "messages", "sourceBody"]) {
+    $(id)?.querySelectorAll("[data-fig-n]").forEach((el, i) => { if (el.textContent !== String(i + 1)) el.textContent = String(i + 1); });
+  }
+}
+
 function scan(io) {
+  numberFigures();
   document.querySelectorAll(".reveal:not(.in)").forEach((el) => (io ? io.observe(el) : el.classList.add("in")));
   if (autoAnimate) {
     document.querySelectorAll("[data-animate]").forEach((el) => {

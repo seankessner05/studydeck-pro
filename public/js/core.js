@@ -59,7 +59,7 @@ export const unesc = (s) => String(s).replace(/&(amp|lt|gt|quot|#39);/g, (_, e) 
 export const inline = (s) => s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
 export const courseOf = (id) => state.courses.find((c) => c.id === id);
 export const palette = (id) => PALETTE_CLASSES[id === "all" ? "all" : courseOf(id)?.color ?? "slate"] ?? PALETTE_CLASSES.slate;
-export const courseName = (id) => (id === "all" ? "Everything" : id === "unsorted" ? "Inbox" : courseOf(id)?.name ?? id);
+export const courseName = (id) => (id === "all" ? "All classes" : id === "unsorted" ? "Inbox" : courseOf(id)?.name ?? id);
 /** A class's tile icon, as HTML. */
 export const iconFor = (id, cls = "h-[1.15em] w-[1.15em]") => icon(id === "all" ? "sparkles" : id === "unsorted" ? "inbox" : PROFILE_ICON[courseOf(id)?.profile] ?? "book", cls);
 export const fmtDate = (iso) => (iso ? new Date(iso + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "");
@@ -82,9 +82,9 @@ export async function api(url, method = "GET", body) {
 export const toneOf = (pct) => (pct >= 75 ? "text-emerald-600 dark:text-emerald-300" : pct >= 55 ? "text-amber-600 dark:text-sun" : "text-red-600 dark:text-red-400");
 export const barOf = (pct) => (pct >= 75 ? "bg-emerald-500" : pct >= 55 ? "bg-amber-500" : "bg-red-500");
 export const loadingHtml = `<div class="py-20 text-center text-slate-400"><span class="dots"><span></span><span></span><span></span></span></div>`;
-export const panelCls = "rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600";
-export const btnPrimary = "rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-extrabold text-white shadow-card transition hover:bg-brand-600 active:scale-95 disabled:opacity-50";
-export const btnGhost = "rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700";
+export const panelCls = "sd-card p-5";
+export const btnPrimary = "sd-btn text-sm";
+export const btnGhost = "sd-btn-ghost text-sm";
 export const fmtNum = (v) => (Number.isFinite(v) ? Number(Number(v).toPrecision(8)).toLocaleString(undefined, { maximumFractionDigits: 6 }) : "–");
 export const fmtUnit = (v, unit) => (unit === "$" ? `${v < 0 ? "−" : ""}$${fmtNum(Math.abs(v))}` : unit === "%" ? `${fmtNum(v)}%` : unit ? `${fmtNum(v)} ${unit}` : fmtNum(v));
 export const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };

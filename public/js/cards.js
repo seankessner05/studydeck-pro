@@ -60,8 +60,8 @@ export function renderStudy() {
 }
 
 export function statTile(label, value, tone) {
-  return `<div class="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600">
-    <div class="text-3xl font-extrabold tabular-nums ${tone}">${value}</div><div class="mt-0.5 text-xs font-bold text-slate-400">${label}</div></div>`;
+  return `<div class="sd-card p-4">
+    <div class="text-3xl font-bold tabular-nums ${tone}">${value}</div><div class="sd-kicker mt-1">${label}</div></div>`;
 }
 
 export function renderStudyHome() {
@@ -89,13 +89,13 @@ export function renderStudyHome() {
     : "";
 
   $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}
-    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-fuchsia-500 p-6 text-white shadow-pop md:p-8">
-      <div class="flex items-start justify-between gap-3"><div class="text-sm font-extrabold opacity-80">Study today · ${esc(name)}</div>
-        <div class="rounded-full bg-white/20 px-3 py-1 text-xs font-extrabold">${icon("trend")} ${t.streak}-day streak</div></div>
-      <div class="mt-2 flex items-baseline gap-2"><span class="text-6xl font-extrabold tabular-nums">${todo}</span><span class="text-lg font-bold opacity-80">${todo === 1 ? "card" : "cards"} to study</span></div>
-      <div class="mt-1 text-sm font-semibold opacity-80">${k.due} due · ${k.learning} relearning · ${k.newAvailable} new</div>
+    <div class="sd-hero">
+      <div class="flex items-start justify-between gap-3"><div class="sd-kicker">Study today · ${esc(name)}</div>
+        <div class="sd-badge">${icon("trend")} ${t.streak}-day streak</div></div>
+      <div class="mt-2 flex items-baseline gap-2"><span class="text-5xl font-bold tabular-nums">${todo}</span><span class="text-lg font-semibold text-slate-600 dark:text-slate-300">${todo === 1 ? "card" : "cards"} to study</span></div>
+      <div class="mt-1 text-sm font-medium text-slate-600 dark:text-slate-300">${k.due} due · ${k.learning} relearning · ${k.newAvailable} new</div>
       <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-bold"><span class="opacity-80" title="How many brand-new cards you are shown each day. Raise it when an exam is close.">New cards a day</span>${[10, 20, 30, 50, 100].map((n) => `<button data-newlimit="${n}" class="rounded-lg px-2.5 py-1 font-extrabold transition ${t.newPerDay === n ? "bg-white text-brand-700" : "bg-white/20 text-white hover:bg-white/30"}">${n}</button>`).join("")}</div>
-      <button id="startStudy" ${todo ? "" : "disabled"} class="mt-5 rounded-2xl bg-white px-6 py-3 text-sm font-extrabold text-brand-700 shadow-card transition hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:hover:translate-y-0">${todo ? "Start session →" : k.total ? "All caught up" : "No cards yet"}</button>
+      <button id="startStudy" ${todo ? "" : "disabled"} class="mt-5 sd-btn">${todo ? "Start session →" : k.total ? "All caught up" : "No cards yet"}</button>
     </div>
 
     <div class="grid grid-cols-3 gap-3">${statTile("Due now", k.due + k.learning, "text-brand-600 dark:text-brand-300")}${statTile("New today", k.newAvailable, "text-emerald-600 dark:text-emerald-300")}${statTile("All cards", k.total, "text-slate-700 dark:text-slate-200")}</div>
@@ -155,8 +155,8 @@ export function renderPlayer() {
     : "";
   const buttons = S.revealed
     ? `<div class="grid grid-cols-4 gap-2 md:gap-3">${card.previews.map((p) => `<button data-grade="${p.grade}" class="rounded-2xl ${GRADE_STYLE[p.grade]} px-2 py-3 text-white shadow-card transition active:scale-95">
-        <span class="block text-sm font-extrabold">${GRADE_LABEL[p.grade]}</span><span class="block text-[11px] font-semibold opacity-80">${esc(p.label)}</span><span class="mt-0.5 hidden text-[10px] font-bold opacity-60 sm:block">press ${p.grade}</span></button>`).join("")}</div>`
-    : `<button id="revealBtn" class="w-full rounded-2xl bg-brand-500 py-4 text-base font-extrabold text-white shadow-card transition hover:bg-brand-600 active:scale-[0.99]">Show answer <span class="ml-1 text-xs font-bold opacity-70">(Space)</span></button>`;
+        <span class="block text-sm font-extrabold">${GRADE_LABEL[p.grade]}</span><span class="block text-[11px] font-medium text-slate-600 dark:text-slate-300">${esc(p.label)}</span><span class="mt-0.5 hidden text-[10px] font-bold opacity-60 sm:block">press ${p.grade}</span></button>`).join("")}</div>`
+    : `<button id="revealBtn" class="sd-btn w-full !min-h-14 text-base">Show answer <span class="ml-1 text-xs font-bold opacity-70">(Space)</span></button>`;
 
   $("studyBody").innerHTML = `<div class="mx-auto max-w-2xl space-y-4">
     <div class="flex items-center gap-3"><button id="exitStudy" class="rounded-xl px-3 py-1.5 text-sm font-bold text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-ink-700">← Back</button>
@@ -225,7 +225,7 @@ export function renderDone() {
     <div class="mt-6 grid grid-cols-3 gap-3">${statTile("Reviewed", S.reviewed, "text-brand-600 dark:text-brand-300")}${statTile("Remembered", S.reviewed ? pct + "%" : "–", "text-emerald-600 dark:text-emerald-300")}${statTile("Time", Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0"), "text-slate-700 dark:text-slate-200")}</div>
     <div class="mt-4 inline-block rounded-full bg-sun/30 px-4 py-1.5 text-sm font-extrabold text-amber-800 dark:text-sun">${icon("trend")} ${state.streak}-day streak</div>
     <div class="mt-6 flex justify-center gap-3"><button id="exitStudy" class="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700">Back to Study</button>
-      ${more ? `<button id="startStudy" class="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-600">Study ${plural(more, "more card")} →</button>` : ""}</div></div>`;
+      ${more ? `<button id="startStudy" class="sd-btn text-sm">Study ${plural(more, "more card")} →</button>` : ""}</div></div>`;
 }
 
 export async function submitCard(e) {

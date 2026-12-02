@@ -119,7 +119,7 @@ export function genJobHtml(job, kind = gk()) {
     <div class="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-ink-700"><div class="h-full rounded-full bg-brand-500 transition-all" style="width:${done ? 100 : pct}%"></div></div>
     ${job.stoppedBecause ? `<div class="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:bg-amber-500/10 dark:text-amber-100" role="status"><div class="font-extrabold">Stopped early: the lectures marked skipped were not tried.</div><div class="mt-1 text-xs font-medium">${esc(job.stoppedBecause)} Run it again later and only the lectures that are still missing will be done.</div></div>` : ""}
     <div class="mt-3 max-h-64 overflow-y-auto">${rows}</div>${droppedHtml}
-    ${done ? `<div class="mt-4 flex gap-3">${t.created ? `<button id="genStudy" class="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-600">${C.doneBtn}</button>` : ""}
+    ${done ? `<div class="mt-4 flex gap-3">${t.created ? `<button id="genStudy" class="sd-btn text-sm">${C.doneBtn}</button>` : ""}
       <button id="genDismiss" class="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700">Done</button></div>` : ""}
   </div>`;
 }

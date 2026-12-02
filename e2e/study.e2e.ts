@@ -763,3 +763,18 @@ test.describe("today, new look", () => {
     expect(problems).toEqual([]);
   });
 });
+
+test.describe("practice, new look", () => {
+  test("graphs are numbered, captioned figures", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await page.locator('[data-course="ECON300"]').dispatchEvent("click");
+    await goTo(page, "practice", "quiz");
+    await page.locator("#startQuiz").click();
+    const caption = page.locator("#studyBody figure.sd-figure figcaption").first();
+    await expect(caption).toBeVisible();
+    await expect(caption).toHaveText(/^Figure 1\. /);
+    await expect(caption).toContainText("Capital per worker (k)");
+    expect(problems).toEqual([]);
+  });
+});
