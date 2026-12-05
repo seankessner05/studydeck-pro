@@ -64,7 +64,6 @@
                 <input id="general" type="checkbox" class="h-4 w-4 rounded accent-amber-500" />
                 <span>Use general knowledge <span class="text-slate-400 dark:text-slate-500">(outside info is labeled)</span></span>
               </label>
-              <span class="hidden text-[11px] text-slate-400 sm:inline"><kbd class="font-sans font-bold">Enter</kbd> send · <kbd class="font-sans font-bold">⌘K</kbd> jump to anything · <kbd class="font-sans font-bold">/</kbd> focus</span>
             </div>
           </div>
         </form>
@@ -72,27 +71,18 @@
 
       <!-- Notes -->
       <section id="notesView" class="hidden min-h-0 flex-1 flex-col">
-        <div class="mx-auto w-full max-w-5xl shrink-0 space-y-3 px-4 pt-4 md:px-8">
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div class="relative w-full max-w-md">
+        <div class="mx-auto w-full max-w-5xl shrink-0 px-4 pt-4 md:px-8">
+          <div class="flex flex-wrap items-center gap-3">
+          <div class="relative min-w-0 flex-1">
             <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400"><svg class="inline-block shrink-0 align-[-0.15em] h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/></svg></span>
-            <input id="notesSearch" placeholder="Search these notes…" autocomplete="off"
+            <input id="notesSearch" placeholder="Search notes…" autocomplete="off"
               class="w-full rounded-2xl bg-white py-2.5 pr-4 pl-11 text-sm shadow-card ring-1 ring-slate-200 placeholder:text-slate-400 focus:ring-2 focus:ring-brand-500 focus:outline-none dark:bg-ink-800 dark:ring-ink-600" />
           </div>
-            <div id="libChips" class="flex flex-wrap gap-1.5" aria-label="Show notes from"></div>
-            <div class="ml-auto flex gap-1.5">
-              <button data-trash-open class="sd-btn-ghost !min-h-9 text-xs"><span data-icon="trash"></span> Trash</button>
-              <button data-restore-open class="sd-btn-ghost !min-h-9 text-xs"><span data-icon="save"></span> Backups</button>
-            </div>
+            <label class="sd-btn shrink-0 cursor-pointer text-sm focus-within:ring-2 focus-within:ring-brand-300" title="Or drop files anywhere on this screen">
+              <input id="pdfInput" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,.png,.jpg,.jpeg" multiple class="sr-only" /><span data-icon="upload"></span> Add PDF or photo</label>
           </div>
-          <div class="sd-drop flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-dashed border-slate-300 px-4 py-3 text-xs text-slate-500 dark:border-white/15 dark:text-muted">
-            <span data-icon="upload" class="text-brand-500 dark:text-brand-300"></span>
-            <span>Drop a PDF or photo here, or</span>
-            <label class="sd-btn !min-h-9 cursor-pointer text-xs focus-within:ring-2 focus-within:ring-brand-300">
-              <input id="pdfInput" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,.png,.jpg,.jpeg" multiple class="sr-only" />Add PDF or photo</label>
-            <span id="pdfFolderHint"></span>
-            <span id="pdfStatus" role="status" aria-live="polite" class="font-semibold text-brand-600 dark:text-brand-300"></span>
-          </div>
+          <p class="mt-2 flex flex-wrap gap-x-2 text-xs text-slate-500 dark:text-muted"><span>Drop PDFs and photos anywhere here</span><span id="pdfFolderHint"></span><span id="pdfStatus" role="status" aria-live="polite" class="font-semibold text-brand-600 dark:text-brand-300"></span></p>
+          <div id="inboxNotice"></div>
         </div>
         <div id="notesGrid" data-animate class="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-y-auto px-4 py-4 md:px-8"></div>
       </section>
@@ -125,7 +115,7 @@
 
 
   <!-- Class switcher menu: classes with their exam countdowns, then app settings (from the old sidebar) -->
-  <div id="classMenu" role="dialog" aria-label="Classes and settings" class="pop fixed top-14 right-2 z-40 hidden w-[min(22rem,calc(100vw-1rem))] overflow-hidden rounded-2xl bg-white shadow-pop ring-1 ring-slate-200 md:right-6 dark:bg-ink-800 dark:ring-white/10">
+  <div id="classMenu" role="dialog" aria-label="Classes and settings" class="pop fixed top-14 right-2 z-40 hidden max-h-[calc(100dvh-4.5rem)] w-[min(22rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-pop ring-1 ring-slate-200 md:right-6 dark:bg-ink-800 dark:ring-white/10">
     <div class="sd-kicker px-4 pt-3">Classes</div>
     <nav id="courses" class="max-h-[45vh] space-y-0.5 overflow-y-auto p-1.5"></nav>
     <div class="space-y-2.5 border-t border-slate-100 p-3 dark:border-white/10">
@@ -141,6 +131,8 @@
           </label>
         <div class="flex flex-wrap items-center gap-2">
         <button class="theme-toggle grid h-9 w-9 shrink-0 place-items-center rounded-xl text-slate-500 ring-1 ring-slate-200 dark:text-muted dark:ring-white/15" title="Light or dark" aria-label="Toggle dark mode"><span data-icon="theme"></span></button>
+        <button data-trash-open class="sd-btn-ghost !min-h-9 text-xs"><span data-icon="trash"></span> Trash</button>
+        <button data-restore-open class="sd-btn-ghost !min-h-9 text-xs"><span data-icon="save"></span> Backups</button>
         <button id="manageBtn" class="min-h-9 rounded-xl px-3 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 transition hover:text-brand-700 dark:text-slate-300 dark:ring-white/15 dark:hover:text-white">Manage classes</button>
         <button id="doctorBtn" class="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 text-base transition hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700" title="Doctor: check that everything is set up" aria-label="Open Doctor"><span data-icon="doctor"></span></button>
         </div>

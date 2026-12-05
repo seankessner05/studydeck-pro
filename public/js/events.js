@@ -26,18 +26,14 @@ export function init() {
     $("scopeBtn").setAttribute("aria-expanded", String(open));
     if (open) (menu.querySelector('[data-course][aria-current="true"]') ?? menu.querySelector("[data-course]"))?.focus();
   });
+  menu.addEventListener("click", (e) => { if (e.target.closest("[data-trash-open], [data-restore-open]")) closeMenu(); });
   menu.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeMenu(); $("scopeBtn").focus(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.classList.contains("hidden")) closeMenu(); }); // even when focus left the menu
   document.addEventListener("click", (e) => { if (!menu.classList.contains("hidden") && !e.target.closest("#classMenu, #scopeBtn")) closeMenu(); });
   $("courses").addEventListener("click", (e) => { const b = e.target.closest("[data-course]"); if (b) { closeMenu(); selectCourse(b.dataset.course); } });
   $("tabs").addEventListener("click", (e) => { const t = e.target.closest("[data-tab]"); if (t) goTo(t.dataset.tab); });
   $("subnav").addEventListener("click", (e) => { const b = e.target.closest("[data-sub]"); if (b) goTo(state.place?.tab ?? "today", b.dataset.sub); });
   $("jumpBtn").addEventListener("click", () => openPicker());
-  $("libChips").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-lib-course]");
-    if (!b) return;
-    if (b.dataset.libCourse === "unsorted") return goTo("library", "inbox");
-    selectCourse(b.dataset.libCourse);
-  });
   addEventListener("hashchange", () => { const p = parseHash(location.hash); if (p.tab !== state.place?.tab || p.sub !== state.place?.sub) goTo(p.tab, p.sub); });
   $("messages").addEventListener("click", (e) => {
     const go = e.target.closest("[data-view-go]");

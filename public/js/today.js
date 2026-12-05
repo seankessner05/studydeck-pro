@@ -11,7 +11,7 @@ const MIN_KEY = "today-minutes";
 const KIND_ICON = { generate: "sparkles", cards: "cards", quiz: "quiz", problems: "problems", tutor: "tutor", exam: "exam", mistakes: "redo" };
 const todayKey = () => new Date().toLocaleDateString("en-CA");
 
-export const TD = { minutes: 45, plan: null, today: null, mistakes: null, loading: false, run: null, summary: null };
+export const TD = { minutes: 45, plan: null, today: null, loading: false, run: null, summary: null };
 try { TD.minutes = Number(localStorage.getItem(MIN_KEY)) || 45; } catch {}
 
 function saveRun() {
@@ -27,17 +27,15 @@ loadRun();
 
 export async function loadToday() {
   TD.loading = true;
-  const [p, t, m] = await Promise.all([api(`/api/study/plan?course=all&minutes=${TD.minutes}`), api("/api/study/today?course=all"), api("/api/study/mistakes?course=all")]);
-  const [g, qh, ph, chats] = await Promise.all([api("/api/study/progress?course=all"), api("/api/study/quiz/home?course=all"), api("/api/study/problems/home?course=all"), api("/api/chats/all")]);
+  // everything Today shows, fetched together (Getting started needs the counts of what has been made and asked)
+  const [p, t, qh, ph, chats] = await Promise.all([api(`/api/study/plan?course=all&minutes=${TD.minutes}`), api("/api/study/today?course=all"), api("/api/study/quiz/home?course=all"), api("/api/study/problems/home?course=all"), api("/api/chats/all")]);
   TD.start = {
     notes: state.total || 0,
     asked: chats.ok && Array.isArray(chats.data) && chats.data.some((m) => m.role === "user"),
     made: (t.ok ? t.data.counts.total : 0) + (qh.ok ? qh.data.counts.total : 0) + (ph.ok ? ph.data.counts.total : 0),
     exam: p.ok && p.data.plans.length > 0,
   };
-  TD.weak = g.ok ? g.data.weakSpots.slice(0, 3) : [];
   TD.loading = false;
-  TD.mistakes = m.ok ? m.data : null;
   TD.plan = p.ok ? p.data : null;
   TD.today = t.ok ? t.data : null;
   if (state.view === "study" && S.sub === "today") renderToday();
@@ -118,7 +116,7 @@ const longDate = () => {
 
 export function renderToday() {
   const p = TD.plan;
-  const head = `<div class="fade-in"><div class="sd-kicker">${longDate()}</div><h1 class="mt-1 text-3xl font-extrabold tracking-tight">Today</h1>`;
+  const head = `<div class="fade-in"><div class="sd-kicker">${longDate()}${state.streak ? ` · streak ${plural(state.streak, "day")}` : ""}</div><h1 class="mt-1 text-3xl font-extrabold tracking-tight">Today</h1>`;
   if (!p) { $("studyBody").innerHTML = `${head}<div class="py-20 text-center text-slate-400"><span class="dots"><span></span><span></span><span></span></span></div></div>`; return; }
   if (TD.summary) return renderSummary();
   const run = TD.run;
@@ -130,12 +128,9 @@ export function renderToday() {
   const lede = [next ? `${next.exam.name} (${next.exam.course}) ${next.daysLeft === 0 ? "is today" : next.daysLeft === 1 ? "is tomorrow" : `in ${next.daysLeft} days`}` : "", items.length ? `today's plan takes about ${p.totalMinutes} minutes` : ""].filter(Boolean).join(". ");
   const current = items.length ? items[run ? Math.min(run.idx, items.length - 1) : 0] : null;
   const mins = [20, 30, 45, 60, 90].map((m) => `<button data-today-min="${m}" class="min-h-9 rounded-lg px-2.5 font-mono text-[11px] ${TD.minutes === m ? "bg-brand-600 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}" aria-pressed="${TD.minutes === m}">${m} MIN</button>`).join("");
-  const m = TD.mistakes;
-  const due = m ? (m.dueQuestions || 0) + (m.dueProblems || 0) : 0;
   $("studyBody").innerHTML = `${head}
     ${lede ? `<p class="mt-1 max-w-[64ch] text-slate-600 dark:text-slate-300">${esc(lede.charAt(0).toUpperCase() + lede.slice(1))}.</p>` : ""}
-    <div class="mt-7 grid gap-9 lg:grid-cols-[1.6fr_1fr]">
-      <div class="min-w-0 space-y-7">
+    <div class="mt-7 space-y-8">
         ${gettingStartedHtml()}
         ${cram ? `<div class="reveal rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 p-4 text-white shadow-card" role="status"><div class="text-sm font-bold">Cram mode: ${esc(cram.name)} (${esc(cram.course)}) ${cram.daysLeft === 0 ? "is today" : cram.daysLeft === 1 ? "is tomorrow" : `is in ${cram.daysLeft} days`}</div>
           <div class="mt-1 text-xs opacity-90">Today's plan leads with that exam's weakest topics, keeps card rounds short${cramNew ? `, allows up to ${cramNew} new ${esc(cram.course)} cards` : ""}, and skips anything that spends Claude usage on making new material. A mock exam in the professor's format is under Practice tests.</div></div>` : ""}
@@ -155,22 +150,11 @@ export function renderToday() {
           <div class="mt-3">${items.length ? stepsHtml(items, run) : `<p class="py-4 text-sm text-slate-500 dark:text-muted">${TD.start && TD.start.made === 0 ? "Nothing to study yet. Make questions, flashcards or problems from a lecture and they'll appear here, planned around your exams." : "Nothing due right now. Come back tomorrow, or practise anything under Practice."}</p>`}</div>
           ${!run && p.optional?.length ? `<div class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">${p.optional.map((o, i) => `<div class="flex flex-wrap items-center gap-2"><span class="min-w-0 flex-1">${esc(o.title)} (${esc(o.course)}): ${esc(o.detail)}</span><button data-today-optional="${i}" class="min-h-10 rounded-lg bg-amber-200/70 px-3 font-bold text-amber-950 hover:bg-amber-200 dark:bg-amber-400/20 dark:text-amber-100">Make it</button></div>`).join("")}</div>` : ""}
         </section>
-      </div>
-      <aside class="reveal min-w-0">
-        <svg width="0" height="0" class="absolute" aria-hidden="true"><defs><linearGradient id="sdRing"><stop stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
-        <div class="sd-kicker">Exam readiness</div>
-        ${p.plans.length ? `<div class="divide-y divide-slate-200/70 dark:divide-white/10">${p.plans.slice(0, 4).map(examCardHtml).join("")}</div>` : `<p class="py-3 text-sm text-slate-500 dark:text-muted">No exams on your list. Add one under Practice tests and today's plan will aim at it.</p>`}
-        <div data-weakest class="mt-7">
-          <div class="sd-kicker">Weakest topics</div>
-          ${(TD.weak || []).length ? TD.weak.map((w) => `<div class="flex items-center gap-3 py-2 text-sm"><span class="shrink-0 text-amber-700 dark:text-warn">${icon("warn", "h-4 w-4")}</span><span class="min-w-0 flex-1"><span class="block truncate font-medium">${esc(w.section)}</span><span class="block truncate font-mono text-[10.5px] text-slate-400 dark:text-muted">${esc(w.course)} · ${esc(w.title)}</span></span><span class="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><span class="block h-full rounded-full bg-gradient-to-r from-rose-400 to-amber-400" style="width:${Math.round((w.mastery.score || 0) * 100)}%"></span></span></div>`).join("")
-            : `<p class="py-2 text-sm text-slate-500 dark:text-muted">Nothing weak yet: as you practise, the app spots the topics you miss most.</p>`}
-        </div>
-        <div class="sd-kicker mt-7">Mistakes due</div>
-        <div class="flex items-center gap-3 py-3 text-sm">${due
-          ? `<span class="font-semibold">${plural(due, "mistake")} to review</span><button data-mistakes="any" class="sd-btn-ghost ml-auto !min-h-9 text-xs">Review</button>`
-          : `<span class="text-slate-500 dark:text-muted">None due today</span>`}</div>
-        ${state.streak ? `<div class="sd-kicker mt-4 flex items-center gap-2">${icon("trend")} STREAK ${state.streak} ${state.streak === 1 ? "DAY" : "DAYS"}</div>` : ""}
-      </aside>
+        <section class="reveal">
+          <svg width="0" height="0" class="absolute" aria-hidden="true"><defs><linearGradient id="sdRing"><stop stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
+          <div class="flex flex-wrap items-end justify-between gap-3"><h2 class="text-lg font-bold">Your exams</h2><a href="#/today/progress" class="text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">Progress, weak spots and every lecture ${icon("chevron", "-rotate-90 h-4 w-4")}</a></div>
+          ${p.plans.length ? `<div class="mt-1 divide-y divide-slate-200/70 dark:divide-white/10">${p.plans.slice(0, 4).map(examCardHtml).join("")}</div>` : `<p class="py-3 text-sm text-slate-500 dark:text-muted">No exams on your list. Add one under Practice tests and today's plan will aim at it.</p>`}
+        </section>
     </div>
   </div>`;
 }

@@ -70,6 +70,8 @@ export function renderHeader() {
     t.classList.toggle("is-on", on);
   });
   const tab = TABS.find((t) => t.id === place.tab);
+  // only Practice and Learn show a second row; Learn's also holds Clear chat
+  $("subnavRow").style.display = tab.row ? "" : "none";
   $("subnav").innerHTML = tab.subs.map((s) => `<button data-sub="${s.id}" aria-current="${s.id === place.sub ? "page" : "false"}">${esc(s.label)}</button>`).join("");
   $("clearBtn").classList.toggle("hidden", state.view !== "chat");
   // the sub-screen row lines up with the width of the screen below it
@@ -96,7 +98,8 @@ export function syncPlace() {
 /** Open a tab (its last-used sub-screen unless one is given). */
 export async function goTo(tabId, sub) {
   const tab = TABS.find((t) => t.id === tabId) ?? TABS[0];
-  const want = tab.subs.some((s) => s.id === sub) ? sub : lastSub[tab.id] ?? tab.subs[0].id;
+  // a tab without a row of sub-screens always opens on its main screen
+  const want = tab.subs.some((s) => s.id === sub) ? sub : (tab.row ? lastSub[tab.id] : undefined) ?? tab.subs[0].id;
   const v = viewFor(tab.id, want);
   if (v.course && state.course !== v.course) {
     if (state.course !== "unsorted") state.beforeInbox = state.course;
@@ -215,15 +218,17 @@ async function runSearch(q) {
     : `<div class="col-span-full mx-auto mt-10 max-w-sm text-center text-sm text-slate-500" role="status"><div class="grid place-items-center text-slate-400">${icon("search", "h-10 w-10")}</div><p class="mt-3 font-semibold">No notes match that search.</p></div>`;
 }
 
-/** The class chips above the notes list: All, each class, and the Inbox when it has notes. */
-function renderLibChips() {
+/** Above the notes: a notice when the Inbox has notes waiting for a class (or, in the Inbox, the way back). */
+function renderInboxNotice() {
   const inbox = courseOf("unsorted");
-  const chips = [["all", "All"], ...visibleCourses().map((c) => [c.id, c.id]), ...(inbox && inbox.count > 0 ? [["unsorted", `Inbox · ${inbox.count}`]] : [])];
-  $("libChips").innerHTML = chips.map(([id, label]) => `<button data-lib-course="${esc(id)}" aria-pressed="${state.course === id}" class="min-h-9 rounded-full px-3 font-mono text-[11px] transition ${state.course === id ? "bg-brand-600 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}">${esc(label)}</button>`).join("");
+  const n = inbox?.count ?? 0;
+  $("inboxNotice").innerHTML = state.course === "unsorted"
+    ? `<div data-inbox-notice class="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-sun/15 px-4 py-2.5 text-sm"><span class="flex-1">Inbox: notes that still need a class. Pick one for each below.</span><a href="#/library/notes" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">All notes</a></div>`
+    : n > 0 ? `<div data-inbox-notice class="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-sun/15 px-4 py-2.5 text-sm"><span class="flex-1">${plural(n, "note")} in your Inbox ${n === 1 ? "needs" : "need"} a class.</span><a href="#/library/inbox" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">Open the Inbox</a></div>` : "";
 }
 
 export function renderNotes() {
-  renderLibChips();
+  renderInboxNotice();
   const raw = $("notesSearch").value.trim();
   clearTimeout(NS.timer);
   if (raw.length >= 2) { NS.timer = setTimeout(() => runSearch(raw), 180); return; }

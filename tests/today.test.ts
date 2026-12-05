@@ -59,7 +59,7 @@ describe("cram mode", () => {
     expect(next).toMatch(/haven't practiced/);
     expect(readinessNext(lectureProgress(db, [notes[1]], day(14)))).toMatch(/no cards or questions yet/);
     // an exam whose date range holds no lectures says so, rather than calling everything solid
-    expect(readinessNext([])).toMatch(/No lectures fall in this exam's dates/);
+    expect(readinessNext([])).toMatch(/No lectures fall in this exam's dates yet\. Under Practice tests, set the exam's dates/);
   });
 
   it("includes new cards in the plan, not only due ones", async () => {

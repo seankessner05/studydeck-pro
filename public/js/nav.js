@@ -1,15 +1,16 @@
 // ---- Navigation model ----
 // The four tabs on top and their sub-screens, and how each maps onto the app's three existing views
 // (chat, notes, study + study sub-screen). Pure: no imports and no DOM, so it can be tested on its own.
+// `row`: whether the tab shows its sub-screens as a second row (Today and Library reach theirs by links instead).
 
 export const TABS = [
-  { id: "today", label: "Today", icon: "today", subs: [{ id: "today", label: "Today" }, { id: "progress", label: "Progress" }] },
+  { id: "today", label: "Today", icon: "today", row: false, subs: [{ id: "today", label: "Today" }, { id: "progress", label: "Progress" }] },
   {
-    id: "practice", label: "Practice", icon: "practice",
+    id: "practice", label: "Practice", icon: "practice", row: true,
     subs: [{ id: "quiz", label: "Quiz" }, { id: "problems", label: "Problems" }, { id: "flashcards", label: "Flashcards" }, { id: "tests", label: "Practice tests" }, { id: "mistakes", label: "Mistakes" }],
   },
-  { id: "learn", label: "Learn", icon: "learn", subs: [{ id: "ask", label: "Ask" }, { id: "tutor", label: "Tutor" }] },
-  { id: "library", label: "Library", icon: "library", subs: [{ id: "notes", label: "Notes" }, { id: "inbox", label: "Inbox" }] },
+  { id: "learn", label: "Learn", icon: "learn", row: true, subs: [{ id: "ask", label: "Ask" }, { id: "tutor", label: "Tutor" }] },
+  { id: "library", label: "Library", icon: "library", row: false, subs: [{ id: "notes", label: "Notes" }, { id: "inbox", label: "Inbox" }] },
 ];
 
 const HOME = { tab: "today", sub: "today" };

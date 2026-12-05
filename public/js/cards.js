@@ -41,7 +41,7 @@ export async function loadStudyToday() {
 export function renderStudy() {
   renderTodayBar();
   // Today has two columns; the other study screens keep a reading width
-  const wide = S.sub === "today";
+  const wide = false; // every study screen keeps a reading width (Today is one column)
   $("studyBody").classList.toggle("max-w-6xl", wide);
   $("studyBody").classList.toggle("max-w-3xl", !wide);
   if (S.sub === "today") return renderToday();

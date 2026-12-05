@@ -34,7 +34,7 @@ export function masteryBar(m) {
 
 export function renderProgress() {
   const d = PG.data;
-  if (!d) { $("studyBody").innerHTML = `<div class="space-y-5">${subSwitch()}${loadingHtml}</div>`; return; }
+  if (!d) { $("studyBody").innerHTML = `<div class="space-y-5"><a href="#/today/today" class="sd-btn-ghost !min-h-9 text-xs">${icon("chevron", "rotate-90 h-4 w-4")} Today</a>${loadingHtml}</div>`; return; }
   const plan = PG.plan;
   const mins = [30, 45, 60, 90].map((m) => `<button data-pg-min="${m}" class="rounded-lg px-2.5 py-1 text-xs font-extrabold transition ${PG.minutes === m ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-300"}">${m} min</button>`).join("");
   const planHtml = plan && plan.items.length
@@ -54,7 +54,7 @@ export function renderProgress() {
       ${PG.openLecture === l.id && l.sections.length ? `<div class="mb-1 ml-16 space-y-1 border-l-2 border-slate-100 pl-3 dark:border-ink-700">${l.sections.map((s) => `<div class="flex items-center gap-3 py-0.5"><span class="min-w-0 flex-1 truncate text-xs font-semibold text-slate-500">${esc(s.name)} <span class="text-slate-300">(${plural(s.mastery.answers, "answer")})</span></span>${masteryBar(s.mastery)}</div>`).join("")}</div>` : ""}</div>`).join("");
   const ins = d.insights.map((i) => `<li class="flex gap-2 text-sm font-medium"><span>${{ idle: icon("hourglass"), missed: icon("redo"), untried: icon("plus"), nomaterial: icon("inbox"), streak: icon("trend"), tip: icon("idea") }[i.kind]}</span><span>${esc(i.text)}</span></li>`).join("");
   const last = (PG.backups || [])[0];
-  $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}
+  $("studyBody").innerHTML = `<div class="space-y-5 fade-in"><a href="#/today/today" class="sd-btn-ghost !min-h-9 text-xs">${icon("chevron", "rotate-90 h-4 w-4")} Today</a>
     <div class="${panelCls}"><div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-extrabold">Today's plan</div><div class="text-xs font-semibold text-slate-500 dark:text-slate-400">${plan ? `${plan.totalMinutes} of your ${plan.budget} minutes, soonest exam first` : ""}</div></div><div class="flex gap-1.5">${mins}</div></div><div class="mt-2">${planHtml}</div></div>
     ${exams ? `<div class="grid gap-3 sm:grid-cols-2">${exams}</div>` : ""}
     <div class="${panelCls} !p-3"><div class="px-3 pt-2 pb-1 sd-kicker">Weak spots</div>${weak}</div>
