@@ -545,7 +545,7 @@ test.describe("today", () => {
     await expect(page.locator("#studyBody")).not.toContainText("Cram mode");
     await page.locator('[data-today-min="90"]').click();
     await expect(page.locator('[data-today-min="90"]')).toHaveAttribute("aria-pressed", "true");
-    const steps = await page.locator("#studyBody ol > li").count();
+    const steps = await page.locator("#studyBody [data-plan-steps] > li").count();
     expect(steps).toBeGreaterThan(0);
 
     await page.locator("[data-today-start]").click();
@@ -1001,5 +1001,16 @@ test.describe("polish", () => {
     await page.goto("/");
     await page.locator("#jumpBtn").click();
     await expect(page.locator("#pickerInput")).toBeFocused();
+  });
+});
+
+test.describe("adding an exam", () => {
+  test("the start date defaults to the class's first lecture, and follows the class you pick", async ({ page }) => {
+    await openStudy(page, "exam");
+    await page.locator("[data-ex-open]").first().click();
+    const course = page.locator('[data-ex-form="course"]');
+    await expect(course).toBeVisible();
+    await course.selectOption("ECON300");
+    await expect(page.locator('[data-ex-form="from"]')).toHaveValue("2026-10-13");
   });
 });

@@ -68,7 +68,7 @@ function examCardHtml(p) {
 }
 
 function stepsHtml(items, run) {
-  return `<ol>${items.map((it, i) => {
+  return `<ol data-plan-steps>${items.map((it, i) => {
     const done = run && run.done.includes(i);
     const current = run ? !done && run.idx === i : i === 0;
     return `<li class="sd-row ${current ? "bg-brand-500/[.06] dark:bg-white/[.03]" : ""}">

@@ -48,7 +48,7 @@ export function renderExamHome() {
   const cards = EXM.exams.map((e) => `<div class="${panelCls} space-y-3">
       <div class="flex flex-wrap items-center gap-2"><span class="text-lg font-extrabold">${esc(e.name)}</span><span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold ${palette(e.course).tile} ${palette(e.course).text}">${esc(e.course)}</span>${dayChip(e.daysLeft)}
         <button data-ex-del="${esc(e.id)}" class="ml-auto rounded-lg px-2 text-lg leading-none text-slate-300 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10" aria-label="Remove exam">×</button></div>
-      <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">${new Date(e.dateMs).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · covers ${plural(e.lectures, "lecture")} from ${esc(e.from)}${e.to ? ` through ${esc(e.to)}` : ""}</div>
+      <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">${new Date(e.dateMs).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · ${e.lectures ? `covers ${plural(e.lectures, "lecture")}` : `<span class="text-amber-700 dark:text-warn">covers no lectures yet: delete it and add it again with an earlier start date</span>`} from ${esc(e.from)}${e.to ? ` through ${esc(e.to)}` : ""}</div>
       ${realExamCardHtml(e)}
       <div class="flex flex-wrap gap-2"><button data-ex-start="${esc(e.id)}" class="${btnPrimary}">${icon("exam")} Mock exam</button><button data-sheet-make="onepage" data-exam="${esc(e.id)}" class="${btnGhost}">${icon("notes")} One-page cheat sheet</button><button data-sheet-make="guide" data-exam="${esc(e.id)}" class="${btnGhost}">${icon("book")} Study guide</button></div>
       ${sheetsFor(e.id).length ? `<div class="flex flex-wrap gap-2 text-xs">${sheetsFor(e.id).map((s) => `<button data-sheet-open="${esc(s.id)}" class="rounded-full bg-slate-100 px-3 py-1 font-bold text-slate-600 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-300">${s.kind === "onepage" ? "Cheat sheet" : "Study guide"} v${s.version} · ${s.cards} cards</button>`).join("")}</div>` : ""}
@@ -69,6 +69,25 @@ export function renderExamHome() {
     ${hist ? `<div class="${panelCls} !p-3"><div class="px-3 pt-2 pb-1 sd-kicker">Past mock exams</div>${hist}</div>` : ""}
   </div>`;
 }
+
+/**
+ * Where a new exam's lectures most likely start: the day after that class's last exam, or else its first lecture.
+ * (A fixed "five weeks ago" left out the start of a course and made an exam cover no lectures.)
+ */
+export async function defaultFrom(course) {
+  if (!course) return dateInput(-35);
+  const [ex, notes] = await Promise.all([api(`/api/study/exams?course=${encodeURIComponent(course)}&past=1`), api(`/api/notes?course=${encodeURIComponent(course)}`)]);
+  const last = (ex.ok ? ex.data : []).filter((e) => e.dateMs < Date.now()).sort((a, b) => b.dateMs - a.dateMs)[0];
+  if (last) {
+    const d = new Date(last.dateMs + 86400000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  const first = (notes.ok ? notes.data : []).map((n) => n.date).filter(Boolean).sort()[0];
+  return first || dateInput(-35);
+}
+
+/** The class a new exam is for: the open class, or the one picked in the form. */
+export const formCourse = () => (state.course === "all" ? EXM.form.course || (state.courses.find((c) => !c.archived && c.id !== "unsorted") || {}).id : state.course);
 
 export function dateInput(offsetDays) {
   const d = new Date(Date.now() + offsetDays * 86400000);
