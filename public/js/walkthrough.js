@@ -2,6 +2,7 @@
 // The server sends every step already drawn (and the in-between pictures when a curve slides into place); this only
 // plays them. Claude chose what each step shows and says, and every step carries a quote from your notes.
 import { Q, api, esc } from "./core.js";
+import { icon } from "./icons.js";
 import { closeDialog, dialogOf, openDialog } from "./dialog.js";
 import { figureSvg } from "./graph.js";
 
@@ -65,7 +66,7 @@ async function open(opener) {
 }
 
 /** The button under an answered question that has a graph. */
-export const walkButtonHtml = (q) => (q?.figure ? `<button id="walkBtn" data-walk class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700">▶ Walk me through it on the graph</button>` : "");
+export const walkButtonHtml = (q) => (q?.figure ? `<button id="walkBtn" data-walk class="sd-btn-ghost !min-h-10 text-sm">${icon("play")} Walk me through it on the graph</button>` : "");
 
 export function init() {
   document.addEventListener("click", (e) => {

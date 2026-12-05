@@ -9,6 +9,10 @@ export const CITE_RE = /\[([A-Za-z0-9]+) (\d{4}-\d{2}-\d{2}): ([^\]|]+?)(?:\s*\|
 // Markdown is rendered by Marked; any HTML written in a note or an answer is shown as text, never run, and the result is
 // sanitized by DOMPurify as well. Formulas (\( … \) and \[ … \]) are set aside first so Markdown can't eat their
 // backslashes; math.js typesets them afterwards.
+// Links in notes open in a new tab, so following one never leaves a study session.
+DOMPurify.addHook("afterSanitizeAttributes", (node) => {
+  if (node.tagName === "A" && node.getAttribute("href")) { node.setAttribute("target", "_blank"); node.setAttribute("rel", "noopener noreferrer"); }
+});
 const MD = new Marked({ gfm: true, breaks: true, renderer: { html: ({ text }) => esc(text) } });
 
 /**
@@ -18,7 +22,10 @@ const MD = new Marked({ gfm: true, breaks: true, renderer: { html: ({ text }) =>
 export function fitTableRows(src) {
   const lines = String(src).split("\n");
   const cellsOf = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/);
+  let fence = false;
   for (let i = 0; i + 1 < lines.length; i++) {
+    if (/^\s*(```|~~~)/.test(lines[i])) { fence = !fence; continue; }
+    if (fence) continue;
     if (!/^\s*\|/.test(lines[i]) || !/^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) continue;
     const n = cellsOf(lines[i]).length;
     for (let j = i + 2; j < lines.length && /^\s*\|/.test(lines[j]); j++) {
@@ -151,7 +158,7 @@ export function renderTryRow(show) {
   $("tryRow").classList.toggle("hidden", !show);
   $("tryRow").classList.toggle("flex", show);
   $("tryRow").innerHTML = show
-    ? `<span class="shrink-0 self-center text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Try asking</span>` +
+    ? `<span class="shrink-0 self-center sd-kicker">Try asking</span>` +
       suggestions().map((t, i) => `<button type="button" data-try="${i}" class="shrink-0 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 shadow-card ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:text-brand-600 hover:ring-brand-300 dark:bg-ink-800 dark:text-slate-200 dark:ring-ink-600 dark:hover:ring-brand-400">${esc(t.q)}</button>`).join("")
     : "";
 }

@@ -28,7 +28,13 @@ loadRun();
 export async function loadToday() {
   TD.loading = true;
   const [p, t, m] = await Promise.all([api(`/api/study/plan?course=all&minutes=${TD.minutes}`), api("/api/study/today?course=all"), api("/api/study/mistakes?course=all")]);
-  const g = await api("/api/study/progress?course=all");
+  const [g, qh, ph, chats] = await Promise.all([api("/api/study/progress?course=all"), api("/api/study/quiz/home?course=all"), api("/api/study/problems/home?course=all"), api("/api/chats/all")]);
+  TD.start = {
+    notes: state.total || 0,
+    asked: chats.ok && Array.isArray(chats.data) && chats.data.some((m) => m.role === "user"),
+    made: (t.ok ? t.data.counts.total : 0) + (qh.ok ? qh.data.counts.total : 0) + (ph.ok ? ph.data.counts.total : 0),
+    exam: p.ok && p.data.plans.length > 0,
+  };
   TD.weak = g.ok ? g.data.weakSpots.slice(0, 3) : [];
   TD.loading = false;
   TD.mistakes = m.ok ? m.data : null;
@@ -76,6 +82,35 @@ function stepsHtml(items, run) {
   }).join("")}</ol>`;
 }
 
+// ---- Getting started: what a new user should do first, ticked off from their own data ----
+const START_KEY = "getting-started-hidden";
+function gettingStartedHtml() {
+  const g = TD.start;
+  if (!g) return "";
+  let hidden = false;
+  try { hidden = localStorage.getItem(START_KEY) === "1"; } catch {}
+  const steps = [
+    { done: g.notes > 0, title: "Bring in your notes", text: g.notes ? `${plural(g.notes, "note")} ${state.source === "samples" ? "(samples, so you can try everything)" : ""} are ready. Add your own by connecting Granola or dropping PDFs and photos into Library.` : "Connect Granola or drop PDFs and photos into Library.", go: "library/notes", label: "Open Library" },
+    { done: g.asked, title: "Ask your notes a question", text: "Answers come only from your notes, with every source footnoted.", go: "learn/ask", label: "Ask" },
+    { done: g.made > 0, title: "Make practice from a lecture", text: "Pick a lecture and StudyDeck writes quiz questions, flashcards or problems, each checked against the note.", go: "practice/quiz", label: "Make questions" },
+    { done: g.exam, title: "Add your next exam", text: "Give its date and which lectures it covers; Today then plans your study around it.", go: "practice/tests", label: "Add an exam" },
+  ];
+  const done = steps.filter((x) => x.done).length;
+  if (hidden || done === steps.length) return "";
+  return `<section class="sd-card reveal p-5" data-getting-started aria-label="Getting started">
+      <div class="flex items-start justify-between gap-3">
+        <div><div class="sd-kicker">Getting started · ${done} of ${steps.length} done</div><h2 class="mt-1 text-lg font-bold">Four steps to your first study session</h2></div>
+        <button data-start-hide class="sd-btn-ghost !min-h-9 shrink-0 text-xs">Hide</button>
+      </div>
+      <div class="mt-3 h-1 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><span class="block h-full rounded-full bg-gradient-to-r from-brand-500 to-cyan" style="width:${Math.round((100 * done) / steps.length)}%"></span></div>
+      <ol class="mt-2">${steps.map((x, i) => `<li class="sd-row !items-start">
+        <span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${x.done ? "bg-emerald-500 text-white dark:bg-ok dark:text-ink-950" : "ring-[1.6px] ring-slate-300 font-mono text-[11px] text-slate-500 dark:ring-white/20 dark:text-muted"}">${x.done ? icon("check", "h-3.5 w-3.5") : i + 1}</span>
+        <span class="min-w-0 flex-1"><span class="block font-semibold ${x.done ? "text-slate-400 line-through dark:text-muted" : ""}">${x.title}</span><span class="block text-sm text-slate-500 dark:text-muted">${esc(x.text)}</span></span>
+        ${x.done ? `<span class="sd-badge sd-badge-ok shrink-0">Done</span>` : `<a href="#/${x.go}" class="sd-btn shrink-0 !min-h-9 text-xs">${x.label}</a>`}
+      </li>`).join("")}</ol>
+    </section>`;
+}
+
 const longDate = () => {
   const d = new Date();
   return `${d.toLocaleDateString("en-GB", { weekday: "long" })}, ${d.getDate()} ${d.toLocaleDateString("en-GB", { month: "long" })}`;
@@ -101,6 +136,7 @@ export function renderToday() {
     ${lede ? `<p class="mt-1 max-w-[64ch] text-slate-600 dark:text-slate-300">${esc(lede.charAt(0).toUpperCase() + lede.slice(1))}.</p>` : ""}
     <div class="mt-7 grid gap-9 lg:grid-cols-[1.6fr_1fr]">
       <div class="min-w-0 space-y-7">
+        ${gettingStartedHtml()}
         ${cram ? `<div class="reveal rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 p-4 text-white shadow-card" role="status"><div class="text-sm font-bold">Cram mode: ${esc(cram.name)} (${esc(cram.course)}) ${cram.daysLeft === 0 ? "is today" : cram.daysLeft === 1 ? "is tomorrow" : `is in ${cram.daysLeft} days`}</div>
           <div class="mt-1 text-xs opacity-90">Today's plan leads with that exam's weakest topics, keeps card rounds short${cramNew ? `, allows up to ${cramNew} new ${esc(cram.course)} cards` : ""}, and skips anything that spends Claude usage on making new material. A mock exam in the professor's format is under Practice tests.</div></div>` : ""}
         ${current ? `<div class="sd-hero reveal">
@@ -116,7 +152,7 @@ export function renderToday() {
             <div><h2 class="text-lg font-bold">Today's plan</h2><p class="sd-kicker mt-0.5">${run ? `${doneCount} of ${plural(items.length, "step")} done` : `${p.totalMinutes} of your ${p.budget} minutes · every class · soonest exam first`}</p></div>
             ${run ? "" : `<div class="flex flex-wrap gap-1.5" role="group" aria-label="How much time do you have">${mins}</div>`}
           </div>
-          <div class="mt-3">${items.length ? stepsHtml(items, run) : `<p class="py-4 text-sm text-slate-500 dark:text-muted">Nothing to do right now.</p>`}</div>
+          <div class="mt-3">${items.length ? stepsHtml(items, run) : `<p class="py-4 text-sm text-slate-500 dark:text-muted">${TD.start && TD.start.made === 0 ? "Nothing to study yet. Make questions, flashcards or problems from a lecture and they'll appear here, planned around your exams." : "Nothing due right now. Come back tomorrow, or practise anything under Practice."}</p>`}</div>
           ${!run && p.optional?.length ? `<div class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">${p.optional.map((o, i) => `<div class="flex flex-wrap items-center gap-2"><span class="min-w-0 flex-1">${esc(o.title)} (${esc(o.course)}): ${esc(o.detail)}</span><button data-today-optional="${i}" class="min-h-10 rounded-lg bg-amber-200/70 px-3 font-bold text-amber-950 hover:bg-amber-200 dark:bg-amber-400/20 dark:text-amber-100">Make it</button></div>`).join("")}</div>` : ""}
         </section>
       </div>
@@ -226,6 +262,7 @@ function renderSummary() {
 
 export function init() {
   document.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-start-hide]")) { try { localStorage.setItem(START_KEY, "1"); } catch {} return renderToday(); }
     const t = e.target.closest("[data-today-start],[data-today-resume],[data-today-stop],[data-today-next],[data-today-pause],[data-today-min],[data-today-again],[data-today-optional]");
     if (!t) return;
     if (t.hasAttribute("data-today-start")) return startRun();

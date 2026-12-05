@@ -939,3 +939,67 @@ test.describe("plan items", () => {
     expect(problems).toEqual([]);
   });
 });
+
+test.describe("new users", () => {
+  test("Today shows Getting started until it's done or hidden, and each step goes somewhere", async ({ page }) => {
+    const problems = watch(page);
+    await page.route("**/api/chats/all", (r) => r.fulfill({ json: [] }));
+    await page.goto("/");
+    await page.evaluate(() => localStorage.removeItem("getting-started-hidden"));
+    await page.reload();
+    await goTo(page, "today", "today");
+    const card = page.locator("[data-getting-started]");
+    await expect(card).toBeVisible();
+    await expect(card).toContainText("Ask your notes a question");
+    await card.getByRole("link", { name: "Ask" }).click();
+    await expect(page.locator('[data-tab="learn"]')).toHaveAttribute("aria-selected", "true");
+    await goTo(page, "today", "today");
+    await page.locator("[data-start-hide]").click();
+    await expect(card).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator("#studyBody .sd-kicker").first()).toBeVisible();
+    await expect(page.locator("[data-getting-started]")).toHaveCount(0);
+    expect(problems).toEqual([]);
+  });
+});
+
+test.describe("polish", () => {
+  test("links in notes open in a new tab, and table fixes leave code blocks alone", async ({ page }) => {
+    await page.goto("/");
+    const out = await page.evaluate(async () => {
+      const { renderMarkdown, fitTableRows } = await import("/js/chat.js");
+      const box = document.createElement("div");
+      box.innerHTML = renderMarkdown("See [the syllabus](https://example.com/s).");
+      const a = box.querySelector("a")!;
+      const code = "| A | B |\n|---|---|\n| 1 | 2 |\n```\n| x | y | z |\n```";
+      return { target: a.getAttribute("target"), rel: a.getAttribute("rel"), code: fitTableRows("```\n| H |\n|---|\n| a | b |\n```") };
+    });
+    expect(out.target).toBe("_blank");
+    expect(out.rel).toContain("noopener");
+    expect(out.code).toBe("```\n| H |\n|---|\n| a | b |\n```");
+  });
+
+  test("a broken link typed while the app is open is corrected in the address bar", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator('[data-tab="today"]')).toHaveAttribute("aria-selected", "true");
+    await page.evaluate(() => { location.hash = "#/nope/x"; });
+    await expect(page).toHaveURL(/#\/today\/today$/);
+  });
+
+  test("the class menu takes focus, and Escape closes it", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("#scopeBtn").click();
+    await expect(page.locator("#classMenu")).toBeVisible();
+    expect(await page.evaluate(() => !!document.activeElement?.closest("#classMenu"))).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#classMenu")).toBeHidden();
+    await expect(page.locator("#scopeBtn")).toBeFocused();
+  });
+
+  test("the jump palette has a button on tablet-size screens", async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1000 });
+    await page.goto("/");
+    await page.locator("#jumpBtn").click();
+    await expect(page.locator("#pickerInput")).toBeFocused();
+  });
+});

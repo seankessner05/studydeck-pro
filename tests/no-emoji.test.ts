@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 /** The interface uses drawn icons and plain words, never emoji: they look different on every device and read as gimmicky. */
-const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2705}\u{274C}]/u;
+const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2705}\u{274C}\u{2300}-\u{2317}\u{2319}-\u{23FF}\u{25B6}\u{25C0}]/u;
 
 describe("no emoji in the interface", () => {
   it("index.html and every front-end module are emoji-free", () => {

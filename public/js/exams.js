@@ -58,15 +58,15 @@ export function renderExamHome() {
       ${h.finishedAt ? `<span class="text-sm font-extrabold ${toneOf(h.pct ?? 0)}">${h.pct}%</span>${h.writtenPending ? '<span class="text-xs font-semibold text-amber-600 dark:text-sun">grading pending</span>' : ""}<button data-ex-review="${esc(h.id)}" class="text-xs font-extrabold text-brand-600 underline dark:text-brand-300">Review</button>` : `<button data-ex-review="${esc(h.id)}" class="text-xs font-extrabold text-brand-600 underline dark:text-brand-300">Resume</button>`}</div>`).join("");
   $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}
     <div class="sd-hero">
-      <div class="sd-kicker">Exam mode · ${esc(courseName(state.course))}</div>
+      <div class="sd-kicker">Practice tests · ${esc(courseName(state.course))}</div>
       <h2 class="mt-2 text-3xl font-extrabold tracking-tight">${EXM.exams.length ? "Your next exams" : "Set up your next exam"}</h2>
       <p class="mt-2 max-w-xl text-sm font-semibold opacity-90">Timed mock exams from your own bank, plus a one-page cheat sheet and a full study guide built from your verified cards. Add the exam's date and which lectures it covers.</p>
-      <button data-ex-open class="mt-4 rounded-2xl bg-white px-5 py-2.5 text-sm font-extrabold text-red-700 shadow-card transition hover:-translate-y-0.5 active:scale-95">+ Add an exam</button></div>
+      <button data-ex-open class="mt-4 sd-btn">${icon("plus")} Add an exam</button></div>
     ${form}
-    ${EXM.exams.length ? `<div class="${panelCls} !p-4"><div class="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">Mock exam length</div><div class="grid gap-2 sm:grid-cols-3">${presets}</div></div>` : ""}
+    ${EXM.exams.length ? `<div class="${panelCls} !p-4"><div class="mb-2 sd-kicker">Mock exam length</div><div class="grid gap-2 sm:grid-cols-3">${presets}</div></div>` : ""}
     ${EXM.error ? `<div class="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-300">${esc(EXM.error)}</div>` : ""}
     ${cards}
-    ${hist ? `<div class="${panelCls} !p-3"><div class="px-3 pt-2 pb-1 text-xs font-extrabold uppercase tracking-wider text-slate-400">Past mock exams</div>${hist}</div>` : ""}
+    ${hist ? `<div class="${panelCls} !p-3"><div class="px-3 pt-2 pb-1 sd-kicker">Past mock exams</div>${hist}</div>` : ""}
   </div>`;
 }
 
@@ -125,7 +125,7 @@ export const examAnswered = (it) => {
 
 export function examItemHtml(it, n) {
   const a = EXM.answers[it.id];
-  const head = `<div class="mb-2 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-400"><span>Question ${n}</span><span>·</span><span>${it.points} ${it.points === 1 ? "point" : "points"}</span>${it.type === "mcq" ? `<span>· ${KIND_LABEL[it.kind]}</span>` : ""}</div>`;
+  const head = `<div class="mb-2 flex items-center gap-2 sd-kicker"><span>Question ${n}</span><span>·</span><span>${it.points} ${it.points === 1 ? "point" : "points"}</span>${it.type === "mcq" ? `<span>· ${KIND_LABEL[it.kind]}</span>` : ""}</div>`;
   if (it.type === "mcq") {
     const picked = Array.isArray(a) ? a : [];
     return `${head}<div class="text-base leading-snug font-extrabold">${esc(it.stem)}</div>${figureSvg(it.figure)}<div class="mt-3 ${it.kind === "tf" ? "grid grid-cols-2" : "flex flex-col"} gap-2">${it.options.map((o, i) => `<button data-ex-opt="${esc(it.id)}:${i}" class="flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left text-sm font-bold transition ${picked.includes(i) ? "border-brand-500 bg-brand-50 dark:bg-brand-500/15" : "border-slate-200 hover:border-brand-300 dark:border-ink-600"}">${it.kind === "tf" ? "" : `<span class="grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[11px] font-extrabold ${picked.includes(i) ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-500 dark:bg-ink-700"}">${LETTER[i]}</span>`}<span class="flex-1">${esc(o)}</span></button>`).join("")}</div>`;
@@ -251,8 +251,8 @@ export function renderExamResults() {
       <div class="text-5xl font-bold tabular-nums ${toneOf(sum.pct ?? 0)}">${sum.pct}%</div><div class="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">${sum.earned} of ${sum.max} points${s.writtenPending ? " so far" : ""}</div>
       ${s.writtenPending ? `<div class="mt-3 text-sm font-semibold text-amber-700 dark:text-sun">${EXM.grading ? '<span class="dots"><span></span><span></span><span></span></span> Grading your written answers, one rubric point at a time…' : "Your written answers aren't graded yet."}</div>${!EXM.grading ? `<button id="gradeWritten" class="${btnPrimary} mt-3">Grade them now</button>` : ""}` : ""}
       ${EXM.error ? `<div class="mt-3 text-xs font-semibold text-red-600 dark:text-red-400">${esc(EXM.error)}</div>` : ""}</div>
-    <div class="${panelCls} space-y-2"><div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Where the points went</div>${typeBars}<div class="pt-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">By lecture, weakest first</div>${lectBars}</div>
-    <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Review every question</div>${review}
+    <div class="${panelCls} space-y-2"><div class="sd-kicker">Where the points went</div>${typeBars}<div class="pt-2 sd-kicker">By lecture, weakest first</div>${lectBars}</div>
+    <div class="sd-kicker">Review every question</div>${review}
     <p class="text-center text-[11px] font-semibold text-slate-400">Written points count only when the grader can quote the words in your own answer that earn them. Your multiple-choice and problem answers now count in your Progress.</p></div>`;
 }
 
@@ -285,7 +285,7 @@ export function renderSheet() {
     <div class="flex flex-wrap items-center gap-3 print:hidden"><button id="sheetBack" class="rounded-xl px-3 py-1.5 text-sm font-bold text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-ink-700">← Back</button>
       <div class="min-w-0 flex-1 text-sm font-extrabold">${g.kind === "onepage" ? "One-page cheat sheet" : "Study guide"} · version ${sh.version}</div>
       <button id="sheetPrint" class="${btnPrimary}">${icon("print")} Print / save as PDF</button><a href="/api/study/sheets/${esc(sh.id)}/export.md" download class="${btnGhost}">${icon("download")} Markdown</a><button data-sheet-del="${esc(sh.id)}" class="${btnGhost} text-red-600">Delete</button></div>
-    <div id="sheetPrintArea" class="print-sheet rounded-2xl bg-white p-6 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600 ${dense ? "print-dense" : ""}">
+    <div id="sheetPrintArea" class="print-sheet sd-card p-6 ${dense ? "print-dense" : ""}">
       <h2 class="text-xl font-extrabold tracking-tight">${esc(g.title)}</h2>
       <div class="mb-3 text-xs font-semibold text-slate-400">${g.cards} cards, each from your own lecture notes${g.left ? ` · ${g.left} more didn't fit on one page (they're in the study guide)` : ""}</div>
       <div class="${dense ? "sheet-cols" : ""}">${g.groups.map((grp) => `<section class="sheet-group mb-3"><h3 class="mb-1 border-b border-slate-200 pb-0.5 text-sm font-extrabold uppercase tracking-wide text-brand-700 dark:border-ink-600 dark:text-brand-300">${esc(grp.heading)}</h3>

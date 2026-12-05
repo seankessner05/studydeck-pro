@@ -24,7 +24,9 @@ export function init() {
     e.stopPropagation();
     const open = menu.classList.toggle("hidden") === false;
     $("scopeBtn").setAttribute("aria-expanded", String(open));
+    if (open) (menu.querySelector('[data-course][aria-current="true"]') ?? menu.querySelector("[data-course]"))?.focus();
   });
+  menu.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeMenu(); $("scopeBtn").focus(); } });
   document.addEventListener("click", (e) => { if (!menu.classList.contains("hidden") && !e.target.closest("#classMenu, #scopeBtn")) closeMenu(); });
   $("courses").addEventListener("click", (e) => { const b = e.target.closest("[data-course]"); if (b) { closeMenu(); selectCourse(b.dataset.course); } });
   $("tabs").addEventListener("click", (e) => { const t = e.target.closest("[data-tab]"); if (t) goTo(t.dataset.tab); });

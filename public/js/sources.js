@@ -49,7 +49,8 @@ async function checkFolder() {
   if (!r.ok) return;
   SRC.folder = r.data.folder;
   const hint = $("pdfFolderHint");
-  if (hint) hint.innerHTML = SRC.folder ? `or save PDFs and photos to <span class="font-mono">${esc(SRC.folder.replace(/^\/Users\/[^/]+/, "~"))}</span>` : "";
+  // the folder's name, with its full path on hover
+  if (hint) hint.innerHTML = SRC.folder ? `or save them in the <span class="font-semibold text-slate-700 dark:text-slate-200" title="${esc(SRC.folder.replace(/^\/Users\/[^/]+/, "~"))}">${esc(SRC.folder.split("/").filter(Boolean).pop())}</span> folder` : "";
   const fresh = r.data.events.filter((e) => e.at > SRC.lastEvent);
   if (SRC.lastEvent && fresh.length) {
     const ok = fresh.filter((e) => e.result);

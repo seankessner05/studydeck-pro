@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Cited chat over my own class notes, powered by the Claude Code CLI",
   "scripts": {
+    "icons": "node scripts/build-icons.mjs",
     "css": "tailwindcss -i public/input.css -o public/app.css --minify",
     "build": "npm run css",
     "dev": "npm run css && tsx watch --disable-warning=ExperimentalWarning src/server.ts",
