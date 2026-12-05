@@ -10,6 +10,7 @@
     "build": "npm run css",
     "dev": "npm run css && tsx watch --disable-warning=ExperimentalWarning src/server.ts",
     "start": "npm run css && tsx --disable-warning=ExperimentalWarning src/server.ts",
+    "present": "mkdir -p presentation/data presentation/notes presentation/inbox && STUDYDECK_DATA_DIR=presentation/data STUDYDECK_NOTES_DIR=presentation/notes STUDYDECK_WATCH_DIR=presentation/inbox PORT=3100 npm start",
     "sync": "tsx --disable-warning=ExperimentalWarning src/sync-cli.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

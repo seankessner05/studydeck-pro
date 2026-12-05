@@ -14,6 +14,12 @@
 
 ---
 
+## Presenting or demoing
+
+`npm run present` starts a separate copy at http://localhost:3100 with its own empty data and only the built-in sample
+notes, so nothing from your real notes or question bank appears on screen. It opens with Getting started, like a new
+user would see it. Its data lives in `presentation/` (kept out of git); delete that folder to start over.
+
 ## Why I built it
 
 I'm a junior at Hobart and William Smith studying Economics with an Entrepreneurship minor. This semester my notes are spread across four classes (Macro, Micro, Accounting, Social Innovation) plus clubs, events and athletics. I take them all in [Granola](https://granola.ai), which is great for capturing a lecture and bad at answering "wait, what did the professor say about the tax-cut multiplier?" three weeks later.
