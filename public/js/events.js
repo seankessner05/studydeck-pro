@@ -138,7 +138,7 @@ export function init() {
       fetch("/api/granola/disconnect", { method: "POST" }).then(() => { G.connected = false; G.msg = ""; G.detail = ""; G.last = null; renderGranola(); });
     }
   });
-  $("manageBtn").addEventListener("click", openManage);
+  $("manageBtn").addEventListener("click", () => { closeMenu(); openManage(); });
   $("closeManage").addEventListener("click", closeManage);
   $("manage").addEventListener("click", (e) => { if (e.target === $("manage")) closeManage(); });
   $("manageList").addEventListener("click", (e) => {
@@ -150,7 +150,7 @@ export function init() {
     await saveCourse("POST", "/api/courses", { id: $("courseId").value, name: $("courseName").value, semester: $("courseSemester").value, profile: $("profile").value });
     if (!$("manageError").textContent) $("manageForm").reset();
   });
-  $("doctorBtn").addEventListener("click", () => runDoctorUi());
+  $("doctorBtn").addEventListener("click", () => { closeMenu(); runDoctorUi(); });
   $("doctorAgain").addEventListener("click", () => runDoctorUi());
   $("doctorDeep").addEventListener("click", () => runDoctorUi(true));
   $("closeDoctor").addEventListener("click", closeDoctor);

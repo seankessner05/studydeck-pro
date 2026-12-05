@@ -254,7 +254,7 @@ export function createApp(rawDeps: AppDeps) {
     if (!validCourse(course) || typeof question !== "string" || !question.trim()) {
       return res.status(400).json({ error: "course and question are required" });
     }
-    if (paused()) return res.status(409).json({ error: "AI is paused, so questions are off. Turn it back on in the sidebar." });
+    if (paused()) return res.status(409).json({ error: "AI is paused, so questions are off. Turn it back on in the class menu (top right)." });
     const q = question.trim();
     const general = !!useGeneral;
     const key = chatKey(course);
@@ -480,7 +480,7 @@ export function createApp(rawDeps: AppDeps) {
     }));
 
     app.post(g.base, studyRoute((req, res) => {
-      if (paused()) return res.status(409).json({ error: `AI is paused, so ${g.what} is off. Resume it in the sidebar.` });
+      if (paused()) return res.status(409).json({ error: `AI is paused, so ${g.what} is off. Resume it in the class menu (top right).` });
       if (anyGenerationRunning()) return res.status(409).json({ error: "Another generation job is already running. Wait for it to finish, or cancel it." });
       const b = req.body ?? {};
       const course = scopeOf(b.course);
@@ -678,7 +678,7 @@ export function createApp(rawDeps: AppDeps) {
   }));
 
   app.post("/api/study/styled/build", studyRoute((req, res) => {
-    if (paused()) return res.status(409).json({ error: "AI is paused, so a new exam can't be written. Resume it in the sidebar." });
+    if (paused()) return res.status(409).json({ error: "AI is paused, so a new exam can't be written. Resume it in the class menu (top right)." });
     if (styledRunning()) return res.status(409).json({ error: "An exam is already being written. It takes a few minutes; this one will be ready soon." });
     const exam = getExam(sdb(), String(req.body?.examId ?? ""));
     if (!exam) return res.status(404).json({ error: "That exam isn't on your list any more." });
@@ -733,7 +733,7 @@ export function createApp(rawDeps: AppDeps) {
     const id = String(req.params.id);
     const pending = pendingStyledWritten(sdb(), id);
     if (!pending.length) return res.json(getStyled(sdb(), id));
-    if (paused()) return res.status(409).json({ error: "AI is paused, so your written answers can't be graded yet. Resume it in the sidebar and try again." });
+    if (paused()) return res.status(409).json({ error: "AI is paused, so your written answers can't be graded yet. Resume it in the class menu (top right) and try again." });
     const r = await gradeWritten({ runner: deps.runner, items: pending.map((p) => p.input) });
     recordUsage(sdb(), "exam", r.calls, r.costUsd);
     res.json(applyStyledWritten(sdb(), id, pending, r.grades));
@@ -760,7 +760,7 @@ export function createApp(rawDeps: AppDeps) {
     const id = String(req.params.id);
     const items = pendingWritten(sdb(), id);
     if (!items.length) return res.json(sittingView(id));
-    if (paused()) return res.status(409).json({ error: "AI is paused, so your written answers can't be graded yet. Resume it in the sidebar and try again." });
+    if (paused()) return res.status(409).json({ error: "AI is paused, so your written answers can't be graded yet. Resume it in the class menu (top right) and try again." });
     const r = await gradeWritten({ runner: deps.runner, items });
     recordUsage(sdb(), "exam", r.calls, r.costUsd);
     applyWrittenGrades(sdb(), id, r.grades);
@@ -772,7 +772,7 @@ export function createApp(rawDeps: AppDeps) {
     const argument = String(req.body?.argument ?? "").trim().slice(0, 1500);
     if (argument.length < 5) return res.status(400).json({ error: "Say why you think a point should count." });
     const input = remarkInput(sdb(), id, String(req.body?.itemId ?? ""));
-    if (paused()) return res.status(409).json({ error: "AI is paused, so this can't be looked at again. Resume it in the sidebar." });
+    if (paused()) return res.status(409).json({ error: "AI is paused, so this can't be looked at again. Resume it in the class menu (top right)." });
     const r = await gradeWritten({ runner: deps.runner, items: [input], contest: { n: input.n, argument } });
     recordUsage(sdb(), "exam", r.calls, r.costUsd);
     const g = r.grades.get(input.n);
@@ -813,7 +813,7 @@ export function createApp(rawDeps: AppDeps) {
     let sheet;
     if (kind === "guide") sheet = buildGuide(cards, `${sc.label} study guide`);
     else {
-      if (paused()) return res.status(409).json({ error: "AI is paused, so the one-page sheet can't pick its cards. The full study guide still works (it uses no AI), or resume AI in the sidebar." });
+      if (paused()) return res.status(409).json({ error: "AI is paused, so the one-page sheet can't pick its cards. The full study guide still works (it uses no AI), or resume AI in the class menu (top right)." });
       const r = await generateOnePage({ runner: deps.runner, cards, limit: Math.max(10, Math.min(60, Number(b.limit) || ONEPAGE_LIMIT)), title: `${sc.label} cheat sheet` });
       recordUsage(db, "cheatsheet", r.calls, r.costUsd);
       sheet = r.sheet;
@@ -914,7 +914,7 @@ export function createApp(rawDeps: AppDeps) {
   }));
 
   app.post("/api/study/tutor/:id/turn", studyRoute(async (req, res) => {
-    if (paused()) return res.status(409).json({ error: "AI is paused, so the tutor can't answer. Resume it in the sidebar." });
+    if (paused()) return res.status(409).json({ error: "AI is paused, so the tutor can't answer. Resume it in the class menu (top right)." });
     const t = getTutorSession(sdb(), String(req.params.id));
     if (!t) return res.status(404).json({ error: "That session isn't there any more." });
     const note = noteById(t.noteId);
@@ -1017,7 +1017,7 @@ export function createApp(rawDeps: AppDeps) {
     if (!q.graph) return res.status(400).json({ error: "This question has no graph to walk through." });
     const saved = db.prepare("SELECT steps FROM walkthroughs WHERE question_id = ?").get(q.id) as { steps: string } | undefined;
     if (saved) return res.json({ steps: walkFrames(q.graph, JSON.parse(saved.steps) as WalkStep[]), noteId: q.noteId, cached: true });
-    if (paused()) return res.status(409).json({ error: "AI is paused. Resume it in the sidebar to make a walkthrough." });
+    if (paused()) return res.status(409).json({ error: "AI is paused. Resume it in the class menu (top right) to make a walkthrough." });
     const cur = current();
     const note = loadNotes(q.course, cur.dir, activeIdsOf(cur.courses)).find((n) => n.id === q.noteId);
     if (!note) return res.status(400).json({ error: "The lecture this question came from isn't available, so the walkthrough can't be checked against it." });
@@ -1039,7 +1039,7 @@ export function createApp(rawDeps: AppDeps) {
   }));
 
   app.post("/api/study/quiz/explain", studyRoute(async (req, res) => {
-    if (paused()) return res.status(409).json({ error: "AI is paused. Resume it in the sidebar to get another explanation." });
+    if (paused()) return res.status(409).json({ error: "AI is paused. Resume it in the class menu (top right) to get another explanation." });
     const q = getQuestion(sdb(), String(req.body?.questionId ?? ""));
     if (!q) return res.status(404).json({ error: "That question was deleted." });
     const picked: number[] = Array.isArray(req.body?.picked) ? (req.body.picked as unknown[]).filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < q.options.length) : [];

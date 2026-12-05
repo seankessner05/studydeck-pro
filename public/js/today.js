@@ -61,7 +61,7 @@ function examCardHtml(p) {
         <div class="sd-kicker">${esc(p.exam.course)} · ${when}</div>
         <div class="mt-1 text-sm text-slate-600 dark:text-slate-300">${measured
           ? `${pct}% ready · ${confidenceWord[r.confidence]} from ${plural(r.answers, "answer")}, ${r.practiced} of ${plural(r.lectures, "lecture")} practiced`
-          : `Not measured yet · none of the ${plural(r.lectures, "lecture")} practiced`}</div>
+          : r.lectures ? `Not measured yet · none of the ${plural(r.lectures, "lecture")} practiced` : "Not measured yet · no lectures in this exam's dates yet"}</div>
         <p class="mt-1 text-sm text-slate-500 dark:text-muted"><b class="font-semibold text-slate-700 dark:text-slate-200">To raise it:</b> ${esc(p.next)}</p>
       </div>
     </div>`;
