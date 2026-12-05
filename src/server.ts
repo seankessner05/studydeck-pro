@@ -53,6 +53,7 @@ import { DEFAULT_WATCH_DIR, watchFolder, type FolderWatcher } from "./sources/wa
 import { TRASH_DAYS, TrashError, emptyOldTrash, listTrash, moveToTrash, purgeTrash, restoreFromTrash, type TrashKind } from "./study/trash.js";
 import { GranolaConnection, GranolaError, NotConnectedError, type GranolaService } from "./granola/api.js";
 import { runDirectSync } from "./granola/sync.js";
+import { exportToVault } from "./obsidian.js";
 
 export interface AppDeps {
   runner: Runner;
@@ -88,6 +89,26 @@ export function createApp(rawDeps: AppDeps) {
   const problemGeneration = new ProblemGenerationJobs(deps.runner);
   const anyGenerationRunning = () => generation.isRunning() || quizGeneration.isRunning() || problemGeneration.isRunning();
   const lastSyncFile = path.join(deps.dataDir, "last-sync.json");
+  // ---- Obsidian: recorded class notes copied into the vault (only once the owner has set a vault and folder) ----
+  const lastVaultFile = path.join(deps.dataDir, "last-obsidian.json");
+  const readLastVault = () => { try { return JSON.parse(fs.readFileSync(lastVaultFile, "utf8")); } catch { return null; } };
+  function copyToVault() {
+    const o = loadSettings(deps.dataDir).obsidian;
+    const c = current();
+    if (!o || c.source !== "notes" || !fs.existsSync(o.vault)) return null;
+    try {
+      const r = exportToVault({ vault: o.vault, folder: o.folder, courses: c.courses, notes: loadNotes("all", c.dir, activeIdsOf(c.courses)) });
+      const prev = readLastVault();
+      const last = { at: new Date().toISOString(), added: r.added.length, skipped: r.skipped.length, total: (prev?.total ?? 0) + r.added.length, recent: [...r.added, ...(prev?.recent ?? [])].slice(0, 20), error: null };
+      fs.writeFileSync(lastVaultFile, JSON.stringify(last));
+      return last;
+    } catch (e) {
+      const last = { ...(readLastVault() ?? {}), at: new Date().toISOString(), error: e instanceof Error ? e.message : String(e) };
+      fs.writeFileSync(lastVaultFile, JSON.stringify(last));
+      return last;
+    }
+  }
+  app.locals.copyToVault = copyToVault;
   const readLastSync = () => {
     try {
       return JSON.parse(fs.readFileSync(lastSyncFile, "utf8"));
@@ -112,6 +133,7 @@ export function createApp(rawDeps: AppDeps) {
           moved: result.moved.length, errors: result.errors.length, titles: [...result.added, ...result.updated].slice(0, 30).map((x) => `${x.course}: ${x.title}`),
         }),
       );
+      copyToVault();
       return result;
     } finally {
       syncing = false;
@@ -233,11 +255,30 @@ export function createApp(rawDeps: AppDeps) {
     if (c.source !== "notes") return res.status(409).json({ error: "Only your synced notes can be moved, not the sample notes." });
     try {
       const note = moveNote(c.dir, idsOf(c.courses), req.params.course, req.params.file, String(req.body?.course ?? ""));
+      copyToVault(); // a note just filed under a class goes to the vault too
       res.json({ ...note, label: citationLabel(note) });
     } catch (e) {
       if (e instanceof MoveError) return res.status(400).json({ error: e.message });
       throw e;
     }
+  });
+
+  app.get("/api/obsidian", (_req, res) => {
+    const o = loadSettings(deps.dataDir).obsidian;
+    res.json({ on: !!o, vaultName: o ? path.basename(o.vault) : null, folder: o?.folder ?? null, found: o ? fs.existsSync(o.vault) : false, last: readLastVault(), suggested: o ? null : process.env.OBSIDIAN_VAULT_PATH ?? null });
+  });
+  app.post("/api/obsidian", (req, res) => {
+    if (req.body?.off === true) { saveSettings(deps.dataDir, { obsidian: null }); return res.json({ on: false }); }
+    const vault = String(req.body?.vault ?? "").trim();
+    const folder = String(req.body?.folder ?? "StudyDeck").trim().replace(/^\/+|\/+$/g, "");
+    if (!vault || !path.isAbsolute(vault) || !fs.existsSync(path.join(vault, ".obsidian"))) return res.status(400).json({ error: "That folder isn't an Obsidian vault (it has no .obsidian folder)." });
+    if (!folder || path.isAbsolute(folder) || folder.split("/").includes("..")) return res.status(400).json({ error: "Pick a folder inside the vault, like StudyDeck." });
+    saveSettings(deps.dataDir, { obsidian: { vault, folder } });
+    res.json({ on: true, last: copyToVault() });
+  });
+  app.post("/api/obsidian/copy", (_req, res) => {
+    if (!loadSettings(deps.dataDir).obsidian) return res.status(409).json({ error: "Obsidian isn't connected yet." });
+    res.json({ last: copyToVault() });
   });
 
   app.get("/api/chats/:course", (req, res) => {
@@ -1137,6 +1178,9 @@ function main() {
     // Keep notes fresh without any clicking: shortly after start, then every 30 minutes. Free (no AI involved).
     setTimeout(() => app.locals.autoSync(redirect), 5_000).unref();
     setInterval(() => app.locals.autoSync(redirect), 30 * 60_000).unref();
+    // Recorded class notes into Obsidian (when connected): shortly after start, then every 30 minutes.
+    setTimeout(() => app.locals.copyToVault(), 15_000).unref();
+    setInterval(() => app.locals.copyToVault(), 30 * 60_000).unref();
     // A daily safety copy of your study data (cards, history, quizzes, exams). Quiet if it can't run.
     try {
       const made = backupIfDue(studyDb(DATA_DIR, false), DATA_DIR);

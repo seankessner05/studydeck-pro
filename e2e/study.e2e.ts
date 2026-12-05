@@ -545,6 +545,8 @@ test.describe("today", () => {
     await expect(page.locator("#studyBody")).not.toContainText("Cram mode");
     await page.locator('[data-today-min="90"]').click();
     await expect(page.locator('[data-today-min="90"]')).toHaveAttribute("aria-pressed", "true");
+    // the 90-minute plan has loaded (not just the button): its budget line says so
+    await expect(page.locator("#studyBody")).toContainText("of your 90 minutes");
     const steps = await page.locator("#studyBody [data-plan-steps] > li").count();
     expect(steps).toBeGreaterThan(0);
 
@@ -1032,5 +1034,15 @@ test.describe("polish, part 2", () => {
     await expect(page.locator("#source")).toBeVisible();
     const h = await page.evaluate(() => Math.max(document.getElementById("jumpBtn")!.getBoundingClientRect().height, document.getElementById("scopeBtn")!.getBoundingClientRect().height));
     expect(h).toBeLessThan(48);
+  });
+});
+
+test.describe("obsidian", () => {
+  test("the class menu offers to connect Obsidian", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await page.locator("#scopeBtn").click();
+    await expect(page.locator("#obsidianCard")).toContainText("Connect Obsidian");
+    expect(problems).toEqual([]);
   });
 });
