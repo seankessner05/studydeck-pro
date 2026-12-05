@@ -9,6 +9,7 @@ import type { Course } from "../src/courses";
 const courses = [
   { id: "ECON301", name: "Microeconomics", profile: "general" },
   { id: "ECON300", name: "Macroeconomics", profile: "general" },
+  { id: "unsorted", name: "Unsorted", profile: "general" }, // the Inbox is in the class list too, but is not a class
 ] as Course[];
 
 const note = (o: Partial<Note> & { course: string; date: string; title: string }): Note => ({

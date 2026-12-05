@@ -105,7 +105,7 @@ export function exportToVault(o: { vault: string; folder: string; courses: Cours
   // recorded class notes only, one per lecture (Granola sometimes saved the same meeting twice: keep the fuller copy)
   const lectures = new Map<string, Note>();
   for (const n of o.notes) {
-    if (n.sample || !n.granolaId || !byId.has(n.course)) continue;
+    if (n.sample || !n.granolaId || n.course === "unsorted" || !byId.has(n.course)) continue; // the Inbox is not a class
     const key = `${n.course}|${n.date}|${n.title.trim().toLowerCase()}`;
     const had = lectures.get(key);
     if (!had || n.body.length > had.body.length) lectures.set(key, n);
