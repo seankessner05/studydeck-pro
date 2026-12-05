@@ -1014,3 +1014,23 @@ test.describe("adding an exam", () => {
     await expect(page.locator('[data-ex-form="from"]')).toHaveValue("2026-10-13");
   });
 });
+
+test.describe("polish, part 2", () => {
+  test("search snippets read as plain text, without Markdown marks", async ({ page }) => {
+    await page.goto("/");
+    await goTo(page, "library", "notes");
+    await page.locator("#notesSearch").fill("bullet bold");
+    await expect(page.locator("#notesGrid mark").first()).toBeVisible();
+    await expect(page.locator("#notesGrid")).not.toContainText("**");
+  });
+
+  test("with a source note open on a wide screen, the top bar stays on one line", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await goTo(page, "library", "notes");
+    await page.locator("#notesGrid [data-open]").first().click();
+    await expect(page.locator("#source")).toBeVisible();
+    const h = await page.evaluate(() => Math.max(document.getElementById("jumpBtn")!.getBoundingClientRect().height, document.getElementById("scopeBtn")!.getBoundingClientRect().height));
+    expect(h).toBeLessThan(48);
+  });
+});

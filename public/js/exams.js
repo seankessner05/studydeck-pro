@@ -1,5 +1,5 @@
 import { icon } from "./icons.js";
-import { $, S, api, barOf, btnGhost, btnPrimary, courseName, esc, fmtNum, fmtUnit, mmss, palette, panelCls, plural, state, toneOf } from "./core.js";
+import { $, S, api, barOf, btnGhost, btnPrimary, courseName, esc, fmtDate, fmtNum, fmtUnit, mmss, palette, panelCls, plural, state, toneOf } from "./core.js";
 import { loadStudyToday } from "./cards.js";
 import { KIND_LABEL, LETTER, subSwitch } from "./quiz.js";
 import { refreshAi } from "./panels.js";
@@ -48,7 +48,7 @@ export function renderExamHome() {
   const cards = EXM.exams.map((e) => `<div class="${panelCls} space-y-3">
       <div class="flex flex-wrap items-center gap-2"><span class="text-lg font-extrabold">${esc(e.name)}</span><span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold ${palette(e.course).tile} ${palette(e.course).text}">${esc(e.course)}</span>${dayChip(e.daysLeft)}
         <button data-ex-del="${esc(e.id)}" class="ml-auto rounded-lg px-2 text-lg leading-none text-slate-300 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10" aria-label="Remove exam">×</button></div>
-      <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">${new Date(e.dateMs).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · ${e.lectures ? `covers ${plural(e.lectures, "lecture")}` : `<span class="text-amber-700 dark:text-warn">covers no lectures yet: delete it and add it again with an earlier start date</span>`} from ${esc(e.from)}${e.to ? ` through ${esc(e.to)}` : ""}</div>
+      <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">${new Date(e.dateMs).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · ${e.lectures ? `covers ${plural(e.lectures, "lecture")}` : `<span class="text-amber-700 dark:text-warn">covers no lectures yet: delete it and add it again with an earlier start date</span>`} from ${esc(fmtDate(e.from))}${e.to ? ` through ${esc(fmtDate(e.to))}` : ""}</div>
       ${realExamCardHtml(e)}
       <div class="flex flex-wrap gap-2"><button data-ex-start="${esc(e.id)}" class="${btnPrimary}">${icon("exam")} Mock exam</button><button data-sheet-make="onepage" data-exam="${esc(e.id)}" class="${btnGhost}">${icon("notes")} One-page cheat sheet</button><button data-sheet-make="guide" data-exam="${esc(e.id)}" class="${btnGhost}">${icon("book")} Study guide</button></div>
       ${sheetsFor(e.id).length ? `<div class="flex flex-wrap gap-2 text-xs">${sheetsFor(e.id).map((s) => `<button data-sheet-open="${esc(s.id)}" class="rounded-full bg-slate-100 px-3 py-1 font-bold text-slate-600 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-300">${s.kind === "onepage" ? "Cheat sheet" : "Study guide"} v${s.version} · ${s.cards} cards</button>`).join("")}</div>` : ""}

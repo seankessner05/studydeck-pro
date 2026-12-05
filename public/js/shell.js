@@ -187,7 +187,9 @@ export function noteCard(n) {
 // Search: two or more letters ask the server's full-text index (ranked, word forms, matching passage marked);
 // shorter input just filters the cards on screen.
 const NS = { seq: 0, timer: null };
-const marked = (snippet) => esc(snippet).replace(/\u0002/g, '<mark class="rounded bg-sun/50 px-0.5 text-inherit dark:bg-sun/30">').replace(/\u0003/g, "</mark>");
+// Search snippets come from the raw note: drop Markdown marks (#, **, >, `) so they read as plain text.
+const withoutMarks = (s) => String(s).replace(/(^|\s)#{1,6}\s/g, "$1").replace(/\*\*|__|`/g, "").replace(/(^|\s)>\s?/g, "$1");
+const marked = (snippet) => esc(withoutMarks(snippet)).replace(/\u0002/g, '<mark class="rounded bg-sun/50 px-0.5 text-inherit dark:bg-sun/30">').replace(/\u0003/g, "</mark>");
 const plainSnippet = (snippet) => snippet.replace(/[\u0002\u0003]/g, "").replace(/^…|…$/g, "").trim();
 
 function searchCard(h) {
