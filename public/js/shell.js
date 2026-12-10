@@ -1,5 +1,5 @@
 import { icon } from "./icons.js";
-import { $, courseName, courseOf, esc, fmtDate, iconFor, palette, plural, state } from "./core.js";
+import { $, KIND_LABEL, courseName, courseOf, esc, fmtDate, hooks, iconFor, palette, plural, state } from "./core.js";
 import { emptyState, messageEl, renderTryRow, scrollDown, updateAssistant } from "./chat.js";
 import { loadStudyToday, renderStudy } from "./cards.js";
 import { refreshAi, renderAi } from "./panels.js";
@@ -163,6 +163,9 @@ export function setView(v) {
   else $("q").focus();
 }
 
+/** A small label after a title saying what a hand-added source is (Textbook, Syllabus…). Lectures have none. */
+const kindBadge = (k) => (k && KIND_LABEL[k] ? ` <span class="ml-1 rounded-md bg-slate-100 px-1.5 py-0.5 align-middle font-mono text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:bg-white/[.07] dark:text-muted">${esc(KIND_LABEL[k])}</span>` : "");
+
 export function noteCard(n) {
   const p = palette(n.course);
   const inbox = n.course === "unsorted";
@@ -176,9 +179,9 @@ export function noteCard(n) {
     : "";
   return `<div class="sd-row fade-in flex-wrap !items-start">
     <button data-open="${esc(n.id)}" class="flex min-w-0 flex-1 items-start gap-3.5 text-left">
-      <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-brand-600 dark:bg-white/[.06] dark:text-brand-300">${icon(n.source === "pdf" ? "notes" : n.source === "image" ? "upload" : "study", "h-4 w-4")}</span>
+      <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-brand-600 dark:bg-white/[.06] dark:text-brand-300">${icon(n.source === "pdf" || n.source === "text" ? "notes" : n.source === "image" ? "upload" : "study", "h-4 w-4")}</span>
       <span class="min-w-0 flex-1">
-        <span class="block truncate font-semibold">${esc(n.title)}</span>
+        <span class="block truncate font-semibold">${esc(n.title)}${kindBadge(n.kind)}</span>
         <span class="mt-0.5 block line-clamp-2 text-[13px] leading-relaxed text-slate-500 dark:text-muted">${esc(n.snippet)}</span>
       </span>
       <span class="shrink-0 text-right"><span class="block font-mono text-[11px] uppercase text-slate-400 dark:text-muted">${esc(fmtDate(n.date))}</span><span class="block font-mono text-[10.5px] ${p.text}">${esc(n.course === "unsorted" ? "INBOX" : n.course)}</span></span>
@@ -197,7 +200,7 @@ function searchCard(h) {
     <button data-open="${esc(h.id)}" class="flex min-w-0 flex-1 items-start gap-3.5 text-left">
       <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-brand-600 dark:bg-white/[.06] dark:text-brand-300">${icon("study", "h-4 w-4")}</span>
       <span class="min-w-0 flex-1">
-        <span class="block truncate font-semibold">${esc(h.title)}</span>
+        <span class="block truncate font-semibold">${esc(h.title)}${kindBadge(state.notes.find((n) => n.id === h.id)?.kind)}</span>
         <span class="mt-0.5 block line-clamp-3 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">${marked(h.snippet)}</span>
       </span>
       <span class="shrink-0 text-right"><span class="block font-mono text-[11px] uppercase text-slate-400 dark:text-muted">${esc(fmtDate(h.date))}</span><span class="block font-mono text-[10.5px] ${p.text}">${esc(h.course === "unsorted" ? "INBOX" : h.course)}</span></span>
@@ -216,6 +219,7 @@ async function runSearch(q) {
 
 /** The class chips above the notes list: All, each class, and the Inbox when it has notes. */
 function renderLibChips() {
+  hooks.sourceTargets?.();
   const inbox = courseOf("unsorted");
   const chips = [["all", "All"], ...visibleCourses().map((c) => [c.id, c.id]), ...(inbox && inbox.count > 0 ? [["unsorted", `Inbox · ${inbox.count}`]] : [])];
   $("libChips").innerHTML = chips.map(([id, label]) => `<button data-lib-course="${esc(id)}" aria-pressed="${state.course === id}" class="min-h-9 rounded-full px-3 font-mono text-[11px] transition ${state.course === id ? "bg-brand-600 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}">${esc(label)}</button>`).join("");

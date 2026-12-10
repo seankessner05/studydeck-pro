@@ -41,7 +41,8 @@ import { Suggester } from "./suggest.js";
 import { ExamBuildError, StyledError, applyStyledWritten, blueprintPoints, buildStyledExam, createStyledSitting, getStyled, listStyled, loadBlueprint, pendingStyledWritten, submitStyled } from "./study/styled.js";
 import { keepAwake } from "./study/awake.js";
 import { auditQuestion } from "./study/standalone.js";
-import { importFile } from "./sources/import.js";
+import { importFile, importText } from "./sources/import.js";
+import { isReferenceKind, isSourceKind, type SourceKind } from "./sources/kinds.js";
 import { ocr } from "./sources/ocr.js";
 import { searchNotes, syncIndex } from "./search.js";
 import { dueIds, mistakeCounts } from "./study/mistakes.js";
@@ -124,6 +125,7 @@ export function createApp(rawDeps: AppDeps) {
   app.use(localGuard());
   // A PDF arrives as base64 inside JSON (every write must be JSON), so this one route takes larger bodies.
   app.use("/api/sources/pdf", express.json({ limit: "45mb" }));
+  app.use("/api/sources/text", express.json({ limit: "2mb" }));
   app.use(express.json({ limit: "1mb" }));
   // Math typesetting (KaTeX) is served from the app's own installed copy: no CDN, works offline.
   mountVendor(app);
@@ -214,7 +216,7 @@ export function createApp(rawDeps: AppDeps) {
     const notes = loadNotes(course, c.dir, activeIdsOf(c.courses));
     res.json(
       notes
-        .map((n) => ({ id: n.id, course: n.course, file: n.file, date: n.date, title: n.title, sample: n.sample, snippet: noteSnippet(n.body), words: n.body.split(/\s+/).length }))
+        .map((n) => ({ id: n.id, course: n.course, file: n.file, date: n.date, title: n.title, sample: n.sample, kind: n.kind ?? null, source: n.source ?? null, snippet: noteSnippet(n.body), words: n.body.split(/\s+/).length }))
         .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title)),
     );
   });
@@ -454,6 +456,7 @@ export function createApp(rawDeps: AppDeps) {
     const cur = current();
     const cov = GEN[kind].coverage();
     return loadNotes(course, cur.dir, activeIdsOf(cur.courses))
+      .filter((n) => !isReferenceKind(n.kind))
       .map((n) => {
         const c = cov.get(n.id);
         const status = !c ? "none" : c.versions.includes(noteVersion(n)) ? "generated" : "stale";
@@ -557,7 +560,8 @@ export function createApp(rawDeps: AppDeps) {
   // ---- study: exams, progress and the daily plan ----
   const noteRefs = (course: string) => {
     const cur = current();
-    return loadNotes(course, cur.dir, activeIdsOf(cur.courses)).map((n) => ({ id: n.id, course: n.course, title: n.title, date: n.date }));
+    // A syllabus or past exam is reference material, not a lecture: it never counts toward readiness or the plan.
+    return loadNotes(course, cur.dir, activeIdsOf(cur.courses)).filter((n) => !isReferenceKind(n.kind)).map((n) => ({ id: n.id, course: n.course, title: n.title, date: n.date }));
   };
   const dueIn = (course: string) => {
     const k = counts(sdb(), course, new Date(), newLimitFor);
@@ -951,15 +955,37 @@ export function createApp(rawDeps: AppDeps) {
     res.json({ folder: deps.watcher?.folder ?? null, events: deps.watcher?.events() ?? [] });
   });
 
+  /** The kind and class a hand-added source was filed under: both optional; an unknown value is an error, not a guess. */
+  const sourceTarget = (b: any): { sourceKind?: SourceKind; course?: string } | { error: string } => {
+    if (b.kind !== undefined && b.kind !== null && b.kind !== "" && !isSourceKind(b.kind)) return { error: "Unknown kind of source." };
+    const course = typeof b.course === "string" && b.course && b.course !== "unsorted" ? b.course : undefined;
+    if (course && !activeIdsOf(current().courses).includes(course)) return { error: "Unknown class." };
+    return { sourceKind: isSourceKind(b.kind) ? b.kind : undefined, course };
+  };
+
+  app.post("/api/sources/text", (req, res) => {
+    const b = req.body ?? {};
+    if (typeof b.text !== "string") return res.status(400).json({ error: "No text was sent." });
+    const t = sourceTarget(b);
+    if ("error" in t) return res.status(400).json({ error: t.error });
+    try {
+      res.json(importText({ text: b.text, title: typeof b.title === "string" ? b.title : undefined, notesDir: deps.notesDir, ...t }));
+    } catch (e) {
+      res.status(e instanceof PdfError ? 400 : 500).json({ error: e instanceof PdfError ? e.message : "That text couldn't be added." });
+    }
+  });
+
   app.post("/api/sources/pdf", async (req, res) => {
     const b = req.body ?? {};
     const name = typeof b.name === "string" && b.name.trim() ? b.name.trim().slice(0, 200) : "upload.pdf";
     if (typeof b.data !== "string" || !b.data) return res.status(400).json({ error: "No file was sent." });
+    const target = sourceTarget(b);
+    if ("error" in target) return res.status(400).json({ error: target.error });
     // OCR reads a few seconds per scanned page: give a long scan time to finish
     req.setTimeout(10 * 60_000);
     try {
       const bytes = new Uint8Array(Buffer.from(b.data, "base64"));
-      const r = await importFile({ bytes, fileName: name, notesDir: deps.notesDir, read: (img) => ocr.read(img) });
+      const r = await importFile({ bytes, fileName: name, notesDir: deps.notesDir, read: (img) => ocr.read(img), ...target });
       res.json(r);
     } catch (e) {
       res.status(e instanceof PdfError ? 400 : 500).json({ error: e instanceof PdfError ? e.message : "That file couldn't be added." });
