@@ -376,4 +376,31 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    version: 15,
+    name: "study: graph drill attempts and confirmations",
+    sql: `
+      -- One row per drill step: label | shift | explain. For explain, correct = points earned and detail = points possible.
+      CREATE TABLE graph_attempts (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        course    TEXT NOT NULL,
+        graph_id  TEXT NOT NULL,
+        shock_id  TEXT NOT NULL,
+        step      TEXT NOT NULL,
+        correct   INTEGER NOT NULL,
+        detail    TEXT,
+        at        INTEGER NOT NULL
+      );
+      CREATE INDEX idx_graph_attempts ON graph_attempts (course, graph_id, at);
+      -- Whether a graph page looks like what the class drew: yes | no, with an optional comment.
+      CREATE TABLE graph_confirms (
+        course    TEXT NOT NULL,
+        graph_id  TEXT NOT NULL,
+        verdict   TEXT NOT NULL,
+        comment   TEXT,
+        at        INTEGER NOT NULL,
+        PRIMARY KEY (course, graph_id)
+      );
+    `,
+  },
 ];

@@ -54,6 +54,12 @@ import { TRASH_DAYS, TrashError, emptyOldTrash, listTrash, moveToTrash, purgeTra
 import { GranolaConnection, GranolaError, NotConnectedError, type GranolaService } from "./granola/api.js";
 import { runDirectSync } from "./granola/sync.js";
 import { exportToVault } from "./obsidian.js";
+import { TEMPLATES, templateById, templatesFor } from "./study/graphlib/index.js";
+import { baseParams, shockSpec, type GraphTemplate } from "./study/graphlib/types.js";
+import { simulate } from "./study/graphlib/dadas.js";
+import { DrillError, checkLabels, explainInput, judgeShift, newDrill, validParams } from "./study/graphdrill.js";
+import { graphStats, recordAttempt, setConfirm } from "./study/graphstore.js";
+import { buildFigure } from "./study/graphs.js";
 
 export interface AppDeps {
   runner: Runner;
@@ -371,7 +377,7 @@ export function createApp(rawDeps: AppDeps) {
     try {
       await fn(req, res);
     } catch (e) {
-      if (e instanceof CardError || e instanceof QuizError || e instanceof ExamError || e instanceof TrashError || e instanceof RestoreError || e instanceof StyledError) return void res.status(400).json({ error: e.message });
+      if (e instanceof CardError || e instanceof QuizError || e instanceof ExamError || e instanceof TrashError || e instanceof RestoreError || e instanceof StyledError || e instanceof DrillError) return void res.status(400).json({ error: e.message });
       // Claude said no (usage limit, not signed in, too slow): say so in plain words instead of a bare server error.
       if (e instanceof ClaudeError) return void res.status(e.kind === "limit" ? 429 : 503).json({ error: e.message, kind: e.kind });
       res.status(500).json({ error: e instanceof Error ? e.message : String(e) });
@@ -1077,6 +1083,131 @@ export function createApp(rawDeps: AppDeps) {
     }
     db.prepare("INSERT OR REPLACE INTO walkthroughs (question_id, steps, created_at) VALUES (?, ?, ?)").run(q.id, JSON.stringify(steps), Date.now());
     res.json({ steps: walkFrames(q.graph, steps), noteId: q.noteId, cached: false });
+  }));
+
+  // ---- graph library (Learn › Graphs): templates drawn by code, drills checked by code, explanations graded ----
+  const activeCourses = () => { const c = current(); const ids = new Set(activeIdsOf(c.courses)); return c.courses.filter((x) => ids.has(x.id)); };
+  /** The class and template a graph request is about, or undefined (and a 404 sent) when that class has no such graph. */
+  const graphOf = (res: express.Response, id: unknown, courseRaw: unknown): { course: string; t: GraphTemplate } | undefined => {
+    const t = templateById(String(id ?? ""));
+    const want = typeof courseRaw === "string" && courseRaw ? courseRaw : "all";
+    const c = activeCourses().find((x) => (want === "all" || x.id === want) && t && templatesFor(x).includes(t));
+    if (!t || !c) { res.status(404).json({ error: "That graph isn't in this class's library." }); return undefined; }
+    return { course: c.id, t };
+  };
+  /** A passage in the notes that shares at least two of the fact's words, and at least half of them. Related, not proof. */
+  const factSource = (db: ReturnType<typeof sdb>, course: string, search: string) => {
+    const want = new Set(search.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2));
+    for (const h of searchNotes(db, search, { courses: [course], limit: 3 })) {
+      const marked = new Set([...h.snippet.matchAll(/\u0002([^\u0003]*)\u0003/g)].map((m) => m[1].toLowerCase()));
+      if (marked.size >= 2 && marked.size >= want.size / 2) return { noteId: h.id, title: h.title, date: h.date, snippet: h.snippet.replace(/[\u0002\u0003]/g, "") };
+    }
+    return undefined;
+  };
+
+  app.get("/api/graphs", studyRoute((req, res) => {
+    const course = scopeOf(req.query.course);
+    if (!course) return res.status(404).json({ error: "Unknown class" });
+    const db = sdb();
+    const graphs = activeCourses().filter((c) => course === "all" || c.id === course).flatMap((c) => {
+      const stats = graphStats(db, c.id);
+      return templatesFor(c).map((t) => ({ id: t.id, title: t.title, labelsUnconfirmed: t.labelsUnconfirmed, course: c.id, stats: stats.get(t.id) ?? { tries: 0, right: 0 } }));
+    });
+    res.json({ graphs });
+  }));
+
+  app.get("/api/graphs/:id", studyRoute((req, res) => {
+    const g = graphOf(res, req.params.id, req.query.course);
+    if (!g) return;
+    const db = sdb();
+    const c = current();
+    syncIndex(db, loadNotes("all", c.dir, activeIdsOf(c.courses)));
+    const { t, course } = g;
+    res.json({
+      id: t.id, title: t.title, course, labelsUnconfirmed: t.labelsUnconfirmed, confirmed: graphStats(db, course).get(t.id)?.confirmed ?? null,
+      figure: buildFigure(t.spec(baseParams(t))),
+      facts: t.facts.map((f) => ({ text: f.text, source: factSource(db, course, f.search) })),
+      shocks: t.shocks.map((s) => ({ id: s.id, label: s.label })),
+    });
+  }));
+
+  app.get("/api/graphs/:id/shock/:shockId", studyRoute((req, res) => {
+    const g = graphOf(res, req.params.id, req.query.course);
+    if (!g) return;
+    const { t } = g;
+    const shock = t.shocks.find((s) => s.id === String(req.params.shockId));
+    if (!shock) throw new DrillError("That change isn't one this graph practises.");
+    const p = baseParams(t);
+    const spec = shockSpec(t, shock.id, p);
+    const after = shock.apply(p);
+    res.json({
+      label: shock.label, scenario: shock.scenario,
+      before: buildFigure(t.spec(p)), after: buildFigure(spec, { showAfter: true }),
+      ...(t.id === "dadas" ? { periods: simulate(p, { eps: after.eps, v: after.v }, 12) } : {}),
+    });
+  }));
+
+  app.post("/api/graphs/:id/confirm", studyRoute((req, res) => {
+    const g = graphOf(res, req.params.id, req.body?.course);
+    if (!g) return;
+    const verdict = req.body?.verdict;
+    if (verdict !== "yes" && verdict !== "no") throw new DrillError("Say yes or not quite.");
+    setConfirm(sdb(), g.course, g.t.id, verdict, typeof req.body?.comment === "string" ? req.body.comment : undefined);
+    res.json({ ok: true, confirmed: verdict });
+  }));
+
+  app.post("/api/graphs/:id/drill", studyRoute((req, res) => {
+    const g = graphOf(res, req.params.id, req.body?.course);
+    if (!g) return;
+    const shockId = typeof req.body?.shockId === "string" ? req.body.shockId : undefined;
+    res.json({ ...newDrill(g.t.id, Math.random, shockId), course: g.course });
+  }));
+
+  /** A drill answer's question, rebuilt from what the browser sent back and checked against the template. */
+  const drillOf = (res: express.Response, req: express.Request) => {
+    const g = graphOf(res, req.params.id, req.body?.course);
+    if (!g) return undefined;
+    const shockId = String(req.body?.shockId ?? "");
+    if (!g.t.shocks.some((s) => s.id === shockId)) throw new DrillError("That change isn't one this graph practises.");
+    return { ...g, q: { graphId: g.t.id, shockId, params: validParams(g.t, req.body?.params) } };
+  };
+
+  app.post("/api/graphs/:id/drill/label", studyRoute((req, res) => {
+    const d = drillOf(res, req);
+    if (!d) return;
+    const placed = req.body?.placed && typeof req.body.placed === "object" ? (req.body.placed as Record<string, string>) : {};
+    const r = checkLabels(d.q, placed);
+    recordAttempt(sdb(), { course: d.course, graphId: d.t.id, shockId: d.q.shockId, step: "label", correct: r.correct ? 1 : 0 });
+    res.json(r);
+  }));
+
+  app.post("/api/graphs/:id/drill/shift", studyRoute((req, res) => {
+    const d = drillOf(res, req);
+    if (!d) return;
+    const pt = req.body?.point;
+    const r = judgeShift(d.q, { x: Number(pt?.x), y: Number(pt?.y) });
+    recordAttempt(sdb(), { course: d.course, graphId: d.t.id, shockId: d.q.shockId, step: "shift", correct: r.correct ? 1 : 0, detail: r.matched ?? "none" });
+    res.json(r);
+  }));
+
+  app.post("/api/graphs/:id/drill/explain", studyRoute(async (req, res) => {
+    const d = drillOf(res, req);
+    if (!d) return;
+    const answer = typeof req.body?.answer === "string" ? req.body.answer.trim().slice(0, 2000) : "";
+    if (!answer) throw new DrillError("Write two or three sentences first.");
+    if (paused()) return res.status(409).json({ error: "AI is paused. Resume it in the class menu (top right) to grade your explanation. The label and shift steps still work." });
+    const db = sdb();
+    let grade;
+    try {
+      const r = await gradeWritten({ runner: deps.runner, items: [explainInput(d.q, answer)] });
+      try { recordUsage(db, "quiz", r.calls, r.costUsd); } catch { /* usage tracking must never break an answer */ }
+      grade = r.grades.get(1);
+    } catch {
+      grade = undefined;
+    }
+    if (!grade) return res.status(502).json({ error: "Your explanation couldn't be graded this time, so nothing was recorded. Try again in a moment." });
+    recordAttempt(db, { course: d.course, graphId: d.t.id, shockId: d.q.shockId, step: "explain", correct: grade.earned, detail: String(grade.max) });
+    res.json(grade);
   }));
 
   app.post("/api/study/quiz/explain", studyRoute(async (req, res) => {
