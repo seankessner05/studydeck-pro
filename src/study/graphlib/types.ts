@@ -79,8 +79,8 @@ export function shockSpec(t: GraphTemplate, shockId: string, p: Params = basePar
   return t.spec(p, s.apply(p));
 }
 
-/** Everything that must hold for each shock at these parameters. Returns the problems found ([] when sound). */
-export function checkTemplate(t: GraphTemplate, p: Params = baseParams(t)): string[] {
+/** Everything that must hold for each shock (or just `onlyShock`) at these parameters. Returns the problems found ([] when sound). */
+export function checkTemplate(t: GraphTemplate, p: Params = baseParams(t), onlyShock?: string): string[] {
   const out: string[] = [];
   try {
     const g = t.spec(p);
@@ -91,7 +91,7 @@ export function checkTemplate(t: GraphTemplate, p: Params = baseParams(t)): stri
   } catch (err) {
     return [`${t.id}: the graph itself fails: ${(err as Error).message}`];
   }
-  for (const s of t.shocks) {
+  for (const s of t.shocks.filter((x) => !onlyShock || x.id === onlyShock)) {
     const where = `${t.id}/${s.id}`;
     try {
       const g = t.spec(p, s.apply(p));

@@ -34,7 +34,7 @@ export const SOLOW: GraphTemplate = {
     {
       id: "saving-rises",
       label: "Saving rate rises",
-      scenario: "The saving rate rises from 30% to 40%. Show what happens to the steady state on the Solow diagram.",
+      scenario: "The saving rate rises by 10 percentage points. Show what happens to the steady state on the Solow diagram.",
       apply: (p) => ({ ...p, s: p.s + 0.1 }),
       moves: [{ curve: "sf(k)", move: "up" }],
       effects: { x: "up", y: "up" },

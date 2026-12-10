@@ -222,3 +222,11 @@ describe("graph templates: the Macro set", () => {
     for (const t of TEMPLATES) expect(checkTemplate(t), t.id).toEqual([]);
   });
 });
+
+describe("checkTemplate: one shock", () => {
+  it("checks only the named shock when asked", () => {
+    const broken: GraphTemplate = { ...LOANABLE, shocks: [LOANABLE.shocks[0], { ...LOANABLE.shocks[1], effects: { x: "up", y: "up" } }] };
+    expect(checkTemplate(broken, baseParams(LOANABLE), "taxes-rise")).toEqual([]);
+    expect(checkTemplate(broken, baseParams(LOANABLE), "spending-rises").join(" ")).toMatch(/spending-rises/);
+  });
+});
