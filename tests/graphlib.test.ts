@@ -89,3 +89,64 @@ describe("graph templates: labor market", () => {
   });
   it("passes checkTemplate", () => expect(checkTemplate(LABOR)).toEqual([]));
 });
+
+import { ISLM } from "../src/study/graphlib/islm";
+import { ADAS } from "../src/study/graphlib/adas";
+import { ASUPPLY } from "../src/study/graphlib/asupply";
+
+describe("graph templates: IS-LM", () => {
+  it("IS meets LM at Y = 4000, r = 10", () => {
+    const g = ISLM.spec(baseParams(ISLM));
+    expect(g.curves.map((c) => c.label)).toEqual(["IS", "LM"]);
+    expect([g.x.label, g.y.label]).toEqual(["Output (Y)", "Real interest rate (r)"]);
+    near(eq(ISLM), { x: 4000, y: 10 });
+  });
+  it("a 200 rise in G moves E to Y = 4400, r = 12", () => near(eq(ISLM, "spending-rises"), { x: 4400, y: 12 }));
+  it("pins each shock", () => {
+    expect(effectsOf(ISLM)).toEqual({
+      "spending-rises": { moves: [{ curve: "IS", move: "right" }], effects: { x: "up", y: "up" } },
+      "taxes-rise": { moves: [{ curve: "IS", move: "left" }], effects: { x: "down", y: "down" } },
+      "money-supply-rises": { moves: [{ curve: "LM", move: "right" }], effects: { x: "up", y: "down" } },
+    });
+    near(eq(ISLM, "taxes-rise"), { x: 3700, y: 8.5 });
+    near(eq(ISLM, "money-supply-rises"), { x: 4500, y: 7.5 });
+  });
+  it("passes checkTemplate", () => expect(checkTemplate(ISLM)).toEqual([]));
+});
+
+describe("graph templates: AD-AS", () => {
+  it("AD, LRAS and SRAS meet at Y = 5000, P = 1; the drill's point is the short-run one", () => {
+    const g = ADAS.spec(baseParams(ADAS));
+    expect(g.curves.map((c) => c.label)).toEqual(["AD", "LRAS", "SRAS"]);
+    expect(g.points[0]).toMatchObject({ label: "E", on: ["AD", "SRAS"] });
+    expect([g.x.label, g.y.label]).toEqual(["Output (Y)", "Price level (P)"]);
+    near(eq(ADAS), { x: 5000, y: 1 });
+  });
+  it("pins each shock", () => {
+    expect(effectsOf(ADAS)).toEqual({
+      "money-rises": { moves: [{ curve: "AD", move: "right" }], effects: { x: "up", y: "same" } },
+      "velocity-falls": { moves: [{ curve: "AD", move: "left" }], effects: { x: "down", y: "same" } },
+      "supply-shock": { moves: [{ curve: "SRAS", move: "up" }], effects: { x: "down", y: "up" } },
+    });
+    near(eq(ADAS, "money-rises"), { x: 6250, y: 1 });
+  });
+  it("the AD shocks' rubric covers the long run", () => {
+    for (const id of ["money-rises", "velocity-falls"]) expect(ADAS.shocks.find((s) => s.id === id)!.rubric.join(" ")).toMatch(/long run/i);
+  });
+  it("passes checkTemplate", () => expect(checkTemplate(ADAS)).toEqual([]));
+});
+
+describe("graph templates: upward-sloping AS", () => {
+  it("AS meets AD at Y = 5000, P = 1", () => {
+    const g = ASUPPLY.spec(baseParams(ASUPPLY));
+    expect(g.curves.map((c) => c.label)).toEqual(["AD", "AS"]);
+    near(eq(ASUPPLY), { x: 5000, y: 1 });
+  });
+  it("pins each shock", () => {
+    expect(effectsOf(ASUPPLY)).toEqual({
+      "expected-price-rises": { moves: [{ curve: "AS", move: "up" }], effects: { x: "down", y: "up" } },
+      "demand-rises": { moves: [{ curve: "AD", move: "right" }], effects: { x: "up", y: "up" } },
+    });
+  });
+  it("passes checkTemplate", () => expect(checkTemplate(ASUPPLY)).toEqual([]));
+});
