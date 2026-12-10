@@ -150,3 +150,75 @@ describe("graph templates: upward-sloping AS", () => {
   });
   it("passes checkTemplate", () => expect(checkTemplate(ASUPPLY)).toEqual([]));
 });
+
+import { PHILLIPS } from "../src/study/graphlib/phillips";
+import { DADAS, simulate } from "../src/study/graphlib/dadas";
+import { TEMPLATES, templateById, templatesFor } from "../src/study/graphlib/index";
+
+describe("graph templates: Phillips curve", () => {
+  it("PC crosses LRPC at the natural rate with inflation at expected inflation", () => {
+    const g = PHILLIPS.spec(baseParams(PHILLIPS));
+    expect(g.curves.map((c) => c.label)).toEqual(["PC", "LRPC"]);
+    expect([g.x.label, g.y.label]).toEqual(["Unemployment rate (u)", "Inflation (π)"]);
+    near(eq(PHILLIPS), { x: 5, y: 2 });
+  });
+  it("pins each shock", () => {
+    const e = effectsOf(PHILLIPS);
+    expect(e["expected-inflation-rises"]).toEqual({ moves: [{ curve: "PC", move: "up" }], effects: { x: "same", y: "up" } });
+    expect(e["cost-shock"]).toEqual({ moves: [{ curve: "PC", move: "up" }], effects: { x: "same", y: "up" } });
+    expect(e["natural-rate-rises"]).toEqual({ moves: [{ curve: "PC", move: "right" }, { curve: "LRPC", move: "right" }], effects: { x: "up", y: "same" } });
+  });
+  it("passes checkTemplate", () => expect(checkTemplate(PHILLIPS)).toEqual([]));
+});
+
+describe("graph templates: dynamic AD-AS", () => {
+  const P = baseParams(DADAS);
+  it("a one-period demand shock of −1 takes inflation to about 1.846% and output to about 99.385", () => {
+    const path = simulate(P, { eps: -1 }, 41);
+    expect(path[0].pi).toBeCloseTo(1.846, 3);
+    expect(path[0].Y).toBeCloseTo(99.385, 3);
+    expect(Math.abs(path[40].Y - 100)).toBeLessThan(0.01);
+    expect(Math.abs(path[40].pi - 2)).toBeLessThan(0.01);
+  });
+  it("a one-period cost shock raises inflation, cuts output, and output never overshoots", () => {
+    const path = simulate(P, { v: 1 }, 30);
+    expect(path[0].pi).toBeGreaterThan(2);
+    expect(path[0].Y).toBeLessThan(100);
+    for (const s of path) expect(s.Y).toBeLessThanOrEqual(100 + 1e-9);
+  });
+  it("the real interest rate follows the Taylor rule: r = ρ + θπ(π − π*) + θY(Y − Ȳ)", () => {
+    const s = simulate(P, { eps: -1 }, 1)[0];
+    expect(s.r).toBeCloseTo(2 + 0.5 * (s.pi - 2) + 0.5 * (s.Y - 100), 9);
+  });
+  it("draws DAD and DAS on inflation against output, and pins each drill shock", () => {
+    const g = DADAS.spec(P);
+    expect(g.curves.map((c) => c.label)).toEqual(["DAD", "DAS"]);
+    expect([g.x.label, g.y.label, g.x.min, g.x.max]).toEqual(["Output (Y)", "Inflation (π)", 98, 102]);
+    near(eq(DADAS), { x: 100, y: 2 });
+    near(eq(DADAS, "demand-falls"), { x: 99.38, y: 1.846 }, 1e-2);
+    expect(effectsOf(DADAS)).toEqual({
+      "demand-falls": { moves: [{ curve: "DAD", move: "left" }], effects: { x: "down", y: "down" } },
+      "cost-shock": { moves: [{ curve: "DAS", move: "up" }], effects: { x: "down", y: "up" } },
+    });
+    expect(DADAS.labelsUnconfirmed).toBe(true);
+  });
+  it("passes checkTemplate", () => expect(checkTemplate(DADAS)).toEqual([]));
+});
+
+describe("graph templates: the Macro set", () => {
+  it("lists the final's graphs in exam order and finds each by id", () => {
+    expect(TEMPLATES.map((t) => t.id)).toEqual(["dadas", "phillips", "asupply", "adas", "islm", "loanable", "solow", "labor"]);
+    expect(templateById("solow")).toBe(SOLOW);
+    expect(templateById("nope")).toBeUndefined();
+    expect(TEMPLATES.filter((t) => t.labelsUnconfirmed).map((t) => t.id)).toEqual(["dadas"]);
+  });
+  it("belongs to a Macro class only", () => {
+    expect(templatesFor({ name: "Macroeconomics" })).toHaveLength(8);
+    expect(templatesFor({ name: "Intermediate Macro" })).toHaveLength(8);
+    expect(templatesFor({ name: "Microeconomics" })).toEqual([]);
+    expect(templatesFor({ name: "Accounting" })).toEqual([]);
+  });
+  it("every template passes checkTemplate", () => {
+    for (const t of TEMPLATES) expect(checkTemplate(t), t.id).toEqual([]);
+  });
+});
