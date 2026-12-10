@@ -5,10 +5,10 @@ import { PRB, loadProblemsHome, renderProblemPlay, renderProblemsDone, renderPro
 import { TUT, loadTutorHome, renderTutor } from "./tutor.js";
 import { EXM, loadExamHome, renderExam } from "./exams.js";
 import { loadProgress, renderProgress } from "./progress.js";
-import { loadGraphs, renderGraphs } from "./graphlib.js";
+import { drillBusy, loadGraphs, renderGraphs } from "./graphlib.js";
 
 export function studyMoreBusy() {
-  return (S.sub === "problems" && PRB.mode === "play") || (S.sub === "exam" && ["take", "building"].includes(EXM.mode)) || (S.sub === "tutor" && TUT.mode === "chat");
+  return (S.sub === "problems" && PRB.mode === "play") || (S.sub === "exam" && ["take", "building"].includes(EXM.mode)) || (S.sub === "tutor" && TUT.mode === "chat") || (S.sub === "graphs" && drillBusy());
 }
 export function renderStudyMore() {
   if (S.sub === "problems") return PRB.mode === "play" ? renderProblemPlay() : PRB.mode === "done" ? renderProblemsDone() : renderProblemsHome();

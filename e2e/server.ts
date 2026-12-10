@@ -135,6 +135,16 @@ const WALK = JSON.stringify([
 
 const runner: Runner = async (o) => {
   if (o.system?.includes("walking a college student through ONE graph")) return { text: WALK, costUsd: 0 };
+  // A graph drill explanation: the first two rubric points met, quoting the start of the answer; the third missed.
+  if (o.prompt.includes("which curve moves and which way")) {
+    const answer = o.prompt.split("<<<\n")[1]?.split("\n>>>")[0] ?? "";
+    const quote = answer.slice(0, 12);
+    return { text: JSON.stringify([{ n: 1, points: [
+      { id: "p1", check: "names the cause", met: true, evidence: quote },
+      { id: "p2", check: "names the curve", met: true, evidence: quote },
+      { id: "p3", check: "says what happens", met: false, evidence: "" },
+    ], remark: "Say what happens at the equilibrium." }]), costUsd: 0 };
+  }
   const text = /fixed cost/i.test(o.prompt.split("</note>").pop() ?? "") ? CITED : "Not in your notes.";
   o.onText?.(text);
   return { text, costUsd: 0 };

@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { makePdf } from "../tests/helpers/makepdf";
+import { dragCandidates } from "../src/study/graphs";
+import { templateById } from "../src/study/graphlib/index";
+import { shockSpec } from "../src/study/graphlib/types";
 
 /** Collects anything that should never happen on any screen: script errors and blocked-by-policy resources. */
 function watch(page: Page) {
@@ -1116,5 +1119,90 @@ test.describe("graph library", () => {
     await goTo(page, "learn", "graphs");
     await expect(page.locator("#studyBody")).toContainText("No graph library for this class yet");
     expect(problems).toEqual([]);
+  });
+});
+
+test.describe("graph drill", () => {
+  /** Start a drill on loanable funds and return the question the server sent (its numbers give the true answers). */
+  async function startDrill(page: Page) {
+    await page.goto("/");
+    await page.locator('[data-course="ECON300"]').dispatchEvent("click");
+    await expect(page.locator("main")).toContainText("Macroeconomics");
+    await goTo(page, "learn", "graphs");
+    await page.locator('[data-graph="loanable"]').click();
+    const reply = page.waitForResponse((r) => /\/api\/graphs\/loanable\/drill$/.test(r.url()));
+    await page.locator("[data-drill-start]").click();
+    return (await reply).json();
+  }
+
+  async function placeLabels(page: Page, q: any) {
+    const spec = templateById("loanable")!.spec(q.params);
+    const right: Record<string, string> = { "x-axis": spec.x.label, "y-axis": spec.y.label };
+    spec.curves.forEach((c, i) => (right[`c${i}`] = c.label));
+    for (const [slot, label] of Object.entries(right)) {
+      await page.locator(`[data-chip="${label}"]`).click();
+      await page.locator(`[data-slot="${slot}"]`).click();
+      await expect(page.locator(`[data-slot="${slot}"]`)).toContainText(label);
+    }
+    await page.locator("#drillCheckLabels").click();
+    await expect(page.locator("#studyBody")).toContainText("All labels right");
+  }
+
+  async function dragToAnswer(page: Page, q: any) {
+    await page.locator("#drillToShift").click();
+    await expect(page.locator("#studyBody")).toContainText(q.scenario);
+    const target = dragCandidates(shockSpec(templateById("loanable")!, q.shockId, q.params)).correct!;
+    const svg = page.locator("[data-drag-graph]");
+    const box = (await svg.boundingBox())!;
+    const f = q.figure;
+    const px = box.x + ((56 + ((target.x - f.x.min) / (f.x.max - f.x.min)) * 300) / 420) * box.width;
+    const py = box.y + ((256 - ((target.y - f.y.min) / (f.y.max - f.y.min)) * 226) / 300) * box.height;
+    await page.mouse.click(px, py);
+    await page.locator("#drillCheckShift").click();
+    await expect(page.locator("#studyBody")).toContainText("Right.");
+    await page.locator("#drillToExplain").click();
+  }
+
+  test("label it, shift it, explain it", async ({ page }) => {
+    const problems = watch(page);
+    const q = await startDrill(page);
+    await placeLabels(page, q);
+    await dragToAnswer(page, q);
+    await page.locator("#drillAnswer").fill("Taxes go up so national saving rises and S shifts right.");
+    await page.locator("#drillExplain").click();
+    await expect(page.locator("#studyBody")).toContainText("2 of 3 points");
+    await expect(page.locator("#studyBody [data-point]")).toHaveCount(3);
+    await expect(page.locator("#studyBody")).toContainText("Taxes go up");
+    await page.locator("#drillNext").click();
+    await expect(page.locator("[data-chip]").first()).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+  test("a wrong label is marked, and the drill goes on", async ({ page }) => {
+    const problems = watch(page);
+    await startDrill(page);
+    await page.locator("#drillCheckLabels").click();
+    await expect(page.locator('#studyBody [data-slot-result="wrong"]')).toHaveCount(4);
+    await expect(page.locator("#drillToShift")).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+  test("with AI paused, the explanation says so and Next still works", async ({ page }) => {
+    const problems = watch(page);
+    await page.request.post("/api/settings", { data: { aiPaused: true } });
+    try {
+      const q = await startDrill(page);
+      await placeLabels(page, q);
+      await dragToAnswer(page, q);
+      await page.locator("#drillAnswer").fill("Saving rises.");
+      await page.locator("#drillExplain").click();
+      await expect(page.locator("#studyBody")).toContainText("AI is paused");
+      await page.locator("#drillNext").click();
+      await expect(page.locator("[data-chip]").first()).toBeVisible();
+    } finally {
+      await page.request.post("/api/settings", { data: { aiPaused: false } });
+    }
+    // the browser logs the paused reply (409) itself; nothing else may appear
+    expect(problems).toEqual(["console: Failed to load resource: the server responded with a status of 409 (Conflict)"]);
   });
 });

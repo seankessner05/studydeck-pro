@@ -270,7 +270,7 @@ function initDrag() {
   let dragging = null;
   document.addEventListener("pointerdown", (e) => {
     const svg = e.target.closest?.("[data-drag-graph]");
-    if (!svg || Q.result) return;
+    if (!svg || Q.result || S.sub === "graphs") return;
     e.preventDefault();
     dragging = { svg, id: e.pointerId };
     svg.setPointerCapture?.(e.pointerId);
@@ -285,7 +285,7 @@ function initDrag() {
   document.addEventListener("pointercancel", stop);
   // Keyboard: arrows move the dot by 1% of each axis (5% with Shift); Enter checks.
   document.addEventListener("keydown", (e) => {
-    if (e.target?.id !== "dragDot" || Q.result) return;
+    if (e.target?.id !== "dragDot" || Q.result || S.sub === "graphs") return;
     const q = Q.queue[Q.idx];
     const step = e.shiftKey ? 0.05 : 0.01;
     const dx = { ArrowRight: 1, ArrowLeft: -1 }[e.key] ?? 0, dy = { ArrowUp: 1, ArrowDown: -1 }[e.key] ?? 0;
