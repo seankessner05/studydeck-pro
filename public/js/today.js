@@ -125,7 +125,7 @@ export function renderToday() {
   const cram = p.cram;
   const cramNew = TD.today?.cram?.newPerDay;
   const next = p.plans[0];
-  const lede = [next ? `${next.exam.name} (${next.exam.course}) ${next.daysLeft === 0 ? "is today" : next.daysLeft === 1 ? "is tomorrow" : `in ${next.daysLeft} days`}` : "", items.length ? `today's plan takes about ${p.totalMinutes} minutes` : ""].filter(Boolean).join(". ");
+  const lede = [next ? `${next.exam.name} (${next.exam.course}) ${next.daysLeft === 0 ? "is today" : next.daysLeft === 1 ? "is tomorrow" : `is in ${next.daysLeft} days`}` : "", items.length ? `Today's plan takes about ${p.totalMinutes} minutes` : ""].filter(Boolean).join(". ");
   const current = items.length ? items[run ? Math.min(run.idx, items.length - 1) : 0] : null;
   const mins = [20, 30, 45, 60, 90].map((m) => `<button data-today-min="${m}" class="min-h-9 rounded-lg px-2.5 font-mono text-[11px] ${TD.minutes === m ? "bg-brand-600 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}" aria-pressed="${TD.minutes === m}">${m} MIN</button>`).join("");
   $("studyBody").innerHTML = `${head}

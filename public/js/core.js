@@ -83,3 +83,9 @@ export const fmtNum = (v) => (Number.isFinite(v) ? Number(Number(v).toPrecision(
 export const fmtUnit = (v, unit) => (unit === "$" ? `${v < 0 ? "−" : ""}$${fmtNum(Math.abs(v))}` : unit === "%" ? `${fmtNum(v)}%` : unit ? `${fmtNum(v)} ${unit}` : fmtNum(v));
 export const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 export const noteTitleOf = (id) => (state.notes.find((n) => n.id === id) || {}).title || "";
+/** Late-bound callbacks, so a module can call into one that imports it without a circular import. */
+export const hooks = {};
+
+/** What a hand-added source is; mirrors src/sources/kinds.ts. Reference kinds are searchable but never become cards or quizzes. */
+export const KIND_LABEL = { textbook: "Textbook", slides: "Slides", syllabus: "Syllabus", "past-exam": "Past exam", other: "Other" };
+export const REFERENCE_KINDS = ["syllabus", "past-exam"];

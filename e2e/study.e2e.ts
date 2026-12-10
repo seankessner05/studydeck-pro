@@ -1244,3 +1244,44 @@ test.describe("graph drills in Today's plan", () => {
     expect(problems).toEqual([]);
   });
 });
+
+test.describe("source library", () => {
+  test("paste a chapter as a textbook under a class: it lands there, labelled, and is searchable", async ({ page }) => {
+    const problems = watch(page);
+    const unique = `Overhead spreading is the habit of sharing fixed cost across units (${test.info().project.name}). `;
+    await page.goto("/");
+    await goTo(page, "library", "notes");
+    await page.locator('[data-course="ECON301"]').dispatchEvent("click"); // the class menu
+    await expect(page.locator("#srcCourse")).toHaveValue("ECON301"); // follows the class you're looking at
+    await page.locator("#srcKind").selectOption("textbook");
+    await page.locator("#pasteToggle").click();
+    await expect(page.locator("#pasteForm")).toBeVisible();
+    await page.locator("#pasteTitle").fill(`Chapter 4, Costs (${test.info().project.name})`);
+    await page.locator("#pasteText").fill(unique.repeat(3));
+    await page.locator("#pasteAdd").click();
+    const row = page.locator("#notesGrid .sd-row", { hasText: `Chapter 4, Costs (${test.info().project.name})` });
+    await expect(row).toBeVisible();
+    await expect(row).toContainText("Textbook");
+    await expect(row).toContainText("ECON301");
+    await expect(page.locator("#pasteText")).toHaveValue("");
+    const hits = await api(page, "/api/notes/search?course=ECON301&q=overhead%20spreading");
+    expect(hits.hits.length).toBeGreaterThan(0);
+    expect(problems).toEqual([]);
+  });
+
+  test("a syllabus or past exam says plainly that it is search-only, and an empty paste is refused kindly", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await goTo(page, "library", "notes");
+    await page.locator("#srcKind").selectOption("past-exam");
+    await expect(page.locator("#srcKindHint")).toContainText("never turned into cards, quizzes or problems");
+    await page.locator("#srcKind").selectOption("textbook");
+    await expect(page.locator("#srcKindHint")).toBeHidden();
+    await page.locator("#pasteToggle").click();
+    await page.locator("#pasteText").fill("hi");
+    await page.locator("#pasteAdd").click();
+    await expect(page.locator("#pasteStatus")).toContainText("Paste some text first");
+    // the refusal is a 400 the browser logs on its own; anything else (a script error) is still a failure
+    expect(problems.filter((p) => !/status of 400/.test(p))).toEqual([]);
+  });
+});

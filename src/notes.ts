@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_COURSES, activeIdsOf, idsOf, type Course } from "./courses.js";
+import { isSourceKind, type SourceKind } from "./sources/kinds.js";
 
 export interface Note {
   /** "<course>/<file>" — unique and safe to use in URLs */
@@ -12,6 +13,10 @@ export interface Note {
   sample: boolean;
   body: string;
   granolaId?: string;
+  /** What a hand-added source is (textbook, syllabus, past exam…). Lectures from Granola have none. */
+  kind?: SourceKind;
+  /** How the note arrived: "granola", "pdf", "image" or "text". */
+  source?: string;
   /** Granola's updated_at when this note was last copied, used to detect later edits. */
   granolaUpdatedAt?: string;
 }
@@ -54,6 +59,8 @@ export function parseNote(course: string, file: string, raw: string): Note {
     sample: meta.sample === "true",
     body: body.trim(),
     granolaId: meta.granola_id || undefined,
+    kind: isSourceKind(meta.kind) ? meta.kind : undefined,
+    source: meta.source || undefined,
     granolaUpdatedAt: meta.granola_updated_at || undefined,
   };
 }
@@ -109,7 +116,7 @@ export function noteSnippet(body: string, max = 150): string {
       if (cells.length && cells.every((c) => /^(cue|notes?|key terms?)$/i.test(c))) continue;
       text = cells.length > 1 ? `${cells[0]}: ${cells.slice(1).join(" ")}` : cells[0] ?? "";
     } else {
-      text = l.replace(/^#{3,}\s+/, "").replace(/^[-*]\s+/, "");
+      text = l.replace(/^>\s*/, "").replace(/^#{3,}\s+/, "").replace(/^[-*]\s+/, "");
     }
     text = text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/\s+/g, " ").trim();
     if (text) picked.push(text);
