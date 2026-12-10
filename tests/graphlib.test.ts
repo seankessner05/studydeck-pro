@@ -46,3 +46,46 @@ describe("graph templates: loanable funds", () => {
     expect(checkTemplate(broken).join(" ")).toMatch(/taxes-rise/);
   });
 });
+
+import { SOLOW } from "../src/study/graphlib/solow";
+import { LABOR } from "../src/study/graphlib/labor";
+
+const effectsOf = (t: GraphTemplate) => Object.fromEntries(t.shocks.map((s) => [s.id, { moves: s.moves, effects: s.effects }]));
+
+describe("graph templates: Solow", () => {
+  it("draws f(k), sf(k) and (δ+n)k with k* where saving meets break-even investment", () => {
+    const g = SOLOW.spec(baseParams(SOLOW));
+    expect(g.curves.map((c) => c.label)).toEqual(["f(k)", "sf(k)", "(δ+n)k"]);
+    expect(g.points[0]).toMatchObject({ label: "k*", on: ["sf(k)", "(δ+n)k"] });
+    expect([g.x.label, g.x.max, g.y.label, g.y.max]).toEqual(["Capital per worker (k)", 50, "Output, investment per worker", 8]);
+  });
+  it("k* is 25 at s = 0.3, δ = 0.04, n = 0.02", () => near(eq(SOLOW), { x: 25, y: 1.5 }));
+  it("pins each shock", () => {
+    expect(effectsOf(SOLOW)).toEqual({
+      "saving-rises": { moves: [{ curve: "sf(k)", move: "up" }], effects: { x: "up", y: "up" } },
+      "population-growth-rises": { moves: [{ curve: "(δ+n)k", move: "steeper" }], effects: { x: "down", y: "down" } },
+      "depreciation-rises": { moves: [{ curve: "(δ+n)k", move: "steeper" }], effects: { x: "down", y: "down" } },
+    });
+    near(eq(SOLOW, "saving-rises"), { x: (0.4 / 0.06) ** 2, y: 0.06 * (0.4 / 0.06) ** 2 }, 1e-1); // crossing() reports 4 significant figures
+  });
+  it("passes checkTemplate", () => expect(checkTemplate(SOLOW)).toEqual([]));
+});
+
+describe("graph templates: labor market", () => {
+  it("LD is the marginal product of labor, LS slopes up, E where they meet", () => {
+    const g = LABOR.spec(baseParams(LABOR));
+    expect(g.curves.map((c) => c.label)).toEqual(["LD", "LS"]);
+    expect([g.x.label, g.y.label]).toEqual(["Labor (L)", "Real wage (W/P)"]);
+    const e = eq(LABOR);
+    expect(e.x).toBeCloseTo(34.2, 1);
+    expect(e.y).toBeCloseTo(3.42, 2);
+  });
+  it("pins each shock", () => {
+    expect(effectsOf(LABOR)).toEqual({
+      "technology-rises": { moves: [{ curve: "LD", move: "up" }], effects: { x: "up", y: "up" } },
+      "capital-rises": { moves: [{ curve: "LD", move: "up" }], effects: { x: "up", y: "up" } },
+      "labor-supply-rises": { moves: [{ curve: "LS", move: "right" }], effects: { x: "up", y: "down" } },
+    });
+  });
+  it("passes checkTemplate", () => expect(checkTemplate(LABOR)).toEqual([]));
+});
