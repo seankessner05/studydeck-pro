@@ -35,17 +35,17 @@ export function renderProblemsHome() {
       <button data-del-p="${esc(p.id)}" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-lg leading-none text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10" title="Move to trash (you can undo)" aria-label="Move to trash: problem">×</button></div>`).join("");
   $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}${mistakesBannerHtml(h.mistakes, "problems")}
     <div class="sd-hero">
-      <div class="flex items-start justify-between gap-3"><div class="sd-kicker">Practice problems · ${esc(courseName(state.course))}</div><div class="sd-badge">${icon("trend")} ${h.streak}-day streak</div></div>
+      <div class="flex items-start justify-between gap-3"><div class="sd-kicker">Practice problems · ${esc(courseName(state.course))}</div>${h.streak ? `<div class="sd-badge">${icon("trend")} ${h.streak}-day streak</div>` : ""}</div>
       <div class="mt-2 flex items-baseline gap-2"><span class="text-5xl font-bold tabular-nums">${total}</span><span class="text-lg font-semibold text-slate-600 dark:text-slate-300">${total === 1 ? "problem" : "problems"} ready</span></div>
       <div class="mt-1 text-sm font-medium text-slate-600 dark:text-slate-300">${total ? "Numbers you work out yourself. The app checks them: every answer is computed, not guessed." : "Make some from your lectures below."}</div>
       <div class="mt-5 flex flex-wrap items-center gap-3">
-        <button id="startPractice" ${total ? "" : "disabled"} class="sd-btn">${total ? `Start ${len} ${len === 1 ? "problem" : "problems"} →` : "No problems yet"}</button>
+        ${total ? `<button id="startPractice" class="sd-btn">Start ${len} ${len === 1 ? "problem" : "problems"} →</button>` : `<button data-gen-open class="sd-btn">${icon("plus")} Make problems from a lecture</button>`}
         <div class="flex items-center gap-1.5"><span class="text-xs font-semibold text-slate-500 dark:text-muted">Length</span>${lens}</div></div>
       ${PRB.error ? `<div class="mt-3 rounded-xl bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-200">${esc(PRB.error)}</div>` : ""}
     </div>
     <div class="grid grid-cols-3 gap-3">${statTile("In your bank", total, "text-slate-700 dark:text-slate-200")}${statTile("Tried", h.counts.seen, "text-emerald-600 dark:text-emerald-300")}${statTile("Right first try, 7 days", h.accuracy.answers ? h.accuracy.pct + "%" : "–", "text-brand-600 dark:text-brand-300")}</div>
     <div id="genPanel">${genPanelHtml("problems")}</div>
-    ${list ? `<details class="${panelCls} !p-3"><summary class="cursor-pointer px-3 py-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">Your problems (${total})</summary>${list}</details>` : ""}
+    ${list ? `<details class="${panelCls} !p-3"><summary class="cursor-pointer px-3 py-2 sd-kicker">Your problems (${total})</summary>${list}</details>` : ""}
   </div>`;
 }
 
@@ -90,7 +90,7 @@ export function renderProblemPlay() {
       <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-ink-700"><div class="h-full rounded-full bg-orange-500 transition-all" style="width:${pct}%"></div></div>
       <span class="text-xs font-extrabold tabular-nums text-slate-400">${PRB.idx + 1} / ${total}</span></div>
     <div class="${panelCls} !p-6 md:!p-8 !shadow-pop">
-      <div class="mb-3 flex flex-wrap items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-400"><span class="rounded-full px-2 py-0.5 ${palette(p.course).tile} ${palette(p.course).text}">${esc(p.course)}</span>${DIFF[p.difficulty]}${p.again ? '<span class="rounded-full bg-sun/30 px-2 py-0.5 text-amber-800 dark:text-sun">Second try</span>' : ""}</div>
+      <div class="mb-3 flex flex-wrap items-center gap-2 sd-kicker"><span class="rounded-full px-2 py-0.5 ${palette(p.course).tile} ${palette(p.course).text}">${esc(p.course)}</span>${DIFF[p.difficulty]}${p.again ? '<span class="rounded-full bg-sun/30 px-2 py-0.5 text-amber-800 dark:text-sun">Second try</span>' : ""}</div>
       <div class="text-lg leading-relaxed font-bold md:text-xl">${esc(p.stem)}</div>${figureSvg(p.figure)}</div>
     ${!r && PRB.steps ? stepModeHtml(p) : ""}
     ${!r && !PRB.steps ? `<div class="space-y-3">
@@ -125,7 +125,7 @@ function stepModeHtml(p) {
       ${st.error ? `<div class="text-xs font-semibold text-red-600 dark:text-red-400" role="alert">${esc(st.error)}</div>` : ""}
       <button id="skipStep" class="text-xs font-bold text-slate-400 underline hover:text-slate-600">Skip this step: show its value and carry on</button></div>` : "";
   return `<div class="space-y-3 rounded-2xl bg-slate-50 p-4 dark:bg-ink-700/50">
-      <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Step by step · counts as help in your progress</div>
+      <div class="sd-kicker">Step by step · counts as help in your progress</div>
       ${done ? `<ol class="space-y-2" aria-live="polite">${done}</ol>` : ""}
       ${current}</div>`;
 }

@@ -54,6 +54,7 @@ import { DEFAULT_WATCH_DIR, watchFolder, type FolderWatcher } from "./sources/wa
 import { TRASH_DAYS, TrashError, emptyOldTrash, listTrash, moveToTrash, purgeTrash, restoreFromTrash, type TrashKind } from "./study/trash.js";
 import { GranolaConnection, GranolaError, NotConnectedError, type GranolaService } from "./granola/api.js";
 import { runDirectSync } from "./granola/sync.js";
+import { exportToVault } from "./obsidian.js";
 
 export interface AppDeps {
   runner: Runner;
@@ -89,6 +90,26 @@ export function createApp(rawDeps: AppDeps) {
   const problemGeneration = new ProblemGenerationJobs(deps.runner);
   const anyGenerationRunning = () => generation.isRunning() || quizGeneration.isRunning() || problemGeneration.isRunning();
   const lastSyncFile = path.join(deps.dataDir, "last-sync.json");
+  // ---- Obsidian: recorded class notes copied into the vault (only once the owner has set a vault and folder) ----
+  const lastVaultFile = path.join(deps.dataDir, "last-obsidian.json");
+  const readLastVault = () => { try { return JSON.parse(fs.readFileSync(lastVaultFile, "utf8")); } catch { return null; } };
+  function copyToVault() {
+    const o = loadSettings(deps.dataDir).obsidian;
+    const c = current();
+    if (!o || c.source !== "notes" || !fs.existsSync(o.vault)) return null;
+    try {
+      const r = exportToVault({ vault: o.vault, folder: o.folder, courses: c.courses, notes: loadNotes("all", c.dir, activeIdsOf(c.courses)) });
+      const prev = readLastVault();
+      const last = { at: new Date().toISOString(), added: r.added.length, skipped: r.skipped.length, total: (prev?.total ?? 0) + r.added.length, recent: [...r.added, ...(prev?.recent ?? [])].slice(0, 20), error: null };
+      fs.writeFileSync(lastVaultFile, JSON.stringify(last));
+      return last;
+    } catch (e) {
+      const last = { ...(readLastVault() ?? {}), at: new Date().toISOString(), error: e instanceof Error ? e.message : String(e) };
+      fs.writeFileSync(lastVaultFile, JSON.stringify(last));
+      return last;
+    }
+  }
+  app.locals.copyToVault = copyToVault;
   const readLastSync = () => {
     try {
       return JSON.parse(fs.readFileSync(lastSyncFile, "utf8"));
@@ -113,6 +134,7 @@ export function createApp(rawDeps: AppDeps) {
           moved: result.moved.length, errors: result.errors.length, titles: [...result.added, ...result.updated].slice(0, 30).map((x) => `${x.course}: ${x.title}`),
         }),
       );
+      copyToVault();
       return result;
     } finally {
       syncing = false;
@@ -235,11 +257,30 @@ export function createApp(rawDeps: AppDeps) {
     if (c.source !== "notes") return res.status(409).json({ error: "Only your synced notes can be moved, not the sample notes." });
     try {
       const note = moveNote(c.dir, idsOf(c.courses), req.params.course, req.params.file, String(req.body?.course ?? ""));
+      copyToVault(); // a note just filed under a class goes to the vault too
       res.json({ ...note, label: citationLabel(note) });
     } catch (e) {
       if (e instanceof MoveError) return res.status(400).json({ error: e.message });
       throw e;
     }
+  });
+
+  app.get("/api/obsidian", (_req, res) => {
+    const o = loadSettings(deps.dataDir).obsidian;
+    res.json({ on: !!o, vaultName: o ? path.basename(o.vault) : null, folder: o?.folder ?? null, found: o ? fs.existsSync(o.vault) : false, last: readLastVault(), suggested: o ? null : process.env.OBSIDIAN_VAULT_PATH ?? null });
+  });
+  app.post("/api/obsidian", (req, res) => {
+    if (req.body?.off === true) { saveSettings(deps.dataDir, { obsidian: null }); return res.json({ on: false }); }
+    const vault = String(req.body?.vault ?? "").trim();
+    const folder = String(req.body?.folder ?? "StudyDeck").trim().replace(/^\/+|\/+$/g, "");
+    if (!vault || !path.isAbsolute(vault) || !fs.existsSync(path.join(vault, ".obsidian"))) return res.status(400).json({ error: "That folder isn't an Obsidian vault (it has no .obsidian folder)." });
+    if (!folder || path.isAbsolute(folder) || folder.split("/").includes("..")) return res.status(400).json({ error: "Pick a folder inside the vault, like StudyDeck." });
+    saveSettings(deps.dataDir, { obsidian: { vault, folder } });
+    res.json({ on: true, last: copyToVault() });
+  });
+  app.post("/api/obsidian/copy", (_req, res) => {
+    if (!loadSettings(deps.dataDir).obsidian) return res.status(409).json({ error: "Obsidian isn't connected yet." });
+    res.json({ last: copyToVault() });
   });
 
   app.get("/api/chats/:course", (req, res) => {
@@ -256,7 +297,7 @@ export function createApp(rawDeps: AppDeps) {
     if (!validCourse(course) || typeof question !== "string" || !question.trim()) {
       return res.status(400).json({ error: "course and question are required" });
     }
-    if (paused()) return res.status(409).json({ error: "AI is paused, so questions are off. Turn it back on in the sidebar." });
+    if (paused()) return res.status(409).json({ error: "AI is paused, so questions are off. Turn it back on in the class menu (top right)." });
     const q = question.trim();
     const general = !!useGeneral;
     const key = chatKey(course);
@@ -483,7 +524,7 @@ export function createApp(rawDeps: AppDeps) {
     }));
 
     app.post(g.base, studyRoute((req, res) => {
-      if (paused()) return res.status(409).json({ error: `AI is paused, so ${g.what} is off. Resume it in the sidebar.` });
+      if (paused()) return res.status(409).json({ error: `AI is paused, so ${g.what} is off. Resume it in the class menu (top right).` });
       if (anyGenerationRunning()) return res.status(409).json({ error: "Another generation job is already running. Wait for it to finish, or cancel it." });
       const b = req.body ?? {};
       const course = scopeOf(b.course);
@@ -682,7 +723,7 @@ export function createApp(rawDeps: AppDeps) {
   }));
 
   app.post("/api/study/styled/build", studyRoute((req, res) => {
-    if (paused()) return res.status(409).json({ error: "AI is paused, so a new exam can't be written. Resume it in the sidebar." });
+    if (paused()) return res.status(409).json({ error: "AI is paused, so a new exam can't be written. Resume it in the class menu (top right)." });
     if (styledRunning()) return res.status(409).json({ error: "An exam is already being written. It takes a few minutes; this one will be ready soon." });
     const exam = getExam(sdb(), String(req.body?.examId ?? ""));
     if (!exam) return res.status(404).json({ error: "That exam isn't on your list any more." });
@@ -737,7 +778,7 @@ export function createApp(rawDeps: AppDeps) {
     const id = String(req.params.id);
     const pending = pendingStyledWritten(sdb(), id);
     if (!pending.length) return res.json(getStyled(sdb(), id));
-    if (paused()) return res.status(409).json({ error: "AI is paused, so your written answers can't be graded yet. Resume it in the sidebar and try again." });
+    if (paused()) return res.status(409).json({ error: "AI is paused, so your written answers can't be graded yet. Resume it in the class menu (top right) and try again." });
     const r = await gradeWritten({ runner: deps.runner, items: pending.map((p) => p.input) });
     recordUsage(sdb(), "exam", r.calls, r.costUsd);
     res.json(applyStyledWritten(sdb(), id, pending, r.grades));
@@ -764,7 +805,7 @@ export function createApp(rawDeps: AppDeps) {
     const id = String(req.params.id);
     const items = pendingWritten(sdb(), id);
     if (!items.length) return res.json(sittingView(id));
-    if (paused()) return res.status(409).json({ error: "AI is paused, so your written answers can't be graded yet. Resume it in the sidebar and try again." });
+    if (paused()) return res.status(409).json({ error: "AI is paused, so your written answers can't be graded yet. Resume it in the class menu (top right) and try again." });
     const r = await gradeWritten({ runner: deps.runner, items });
     recordUsage(sdb(), "exam", r.calls, r.costUsd);
     applyWrittenGrades(sdb(), id, r.grades);
@@ -776,7 +817,7 @@ export function createApp(rawDeps: AppDeps) {
     const argument = String(req.body?.argument ?? "").trim().slice(0, 1500);
     if (argument.length < 5) return res.status(400).json({ error: "Say why you think a point should count." });
     const input = remarkInput(sdb(), id, String(req.body?.itemId ?? ""));
-    if (paused()) return res.status(409).json({ error: "AI is paused, so this can't be looked at again. Resume it in the sidebar." });
+    if (paused()) return res.status(409).json({ error: "AI is paused, so this can't be looked at again. Resume it in the class menu (top right)." });
     const r = await gradeWritten({ runner: deps.runner, items: [input], contest: { n: input.n, argument } });
     recordUsage(sdb(), "exam", r.calls, r.costUsd);
     const g = r.grades.get(input.n);
@@ -817,7 +858,7 @@ export function createApp(rawDeps: AppDeps) {
     let sheet;
     if (kind === "guide") sheet = buildGuide(cards, `${sc.label} study guide`);
     else {
-      if (paused()) return res.status(409).json({ error: "AI is paused, so the one-page sheet can't pick its cards. The full study guide still works (it uses no AI), or resume AI in the sidebar." });
+      if (paused()) return res.status(409).json({ error: "AI is paused, so the one-page sheet can't pick its cards. The full study guide still works (it uses no AI), or resume AI in the class menu (top right)." });
       const r = await generateOnePage({ runner: deps.runner, cards, limit: Math.max(10, Math.min(60, Number(b.limit) || ONEPAGE_LIMIT)), title: `${sc.label} cheat sheet` });
       recordUsage(db, "cheatsheet", r.calls, r.costUsd);
       sheet = r.sheet;
@@ -918,7 +959,7 @@ export function createApp(rawDeps: AppDeps) {
   }));
 
   app.post("/api/study/tutor/:id/turn", studyRoute(async (req, res) => {
-    if (paused()) return res.status(409).json({ error: "AI is paused, so the tutor can't answer. Resume it in the sidebar." });
+    if (paused()) return res.status(409).json({ error: "AI is paused, so the tutor can't answer. Resume it in the class menu (top right)." });
     const t = getTutorSession(sdb(), String(req.params.id));
     if (!t) return res.status(404).json({ error: "That session isn't there any more." });
     const note = noteById(t.noteId);
@@ -1043,7 +1084,7 @@ export function createApp(rawDeps: AppDeps) {
     if (!q.graph) return res.status(400).json({ error: "This question has no graph to walk through." });
     const saved = db.prepare("SELECT steps FROM walkthroughs WHERE question_id = ?").get(q.id) as { steps: string } | undefined;
     if (saved) return res.json({ steps: walkFrames(q.graph, JSON.parse(saved.steps) as WalkStep[]), noteId: q.noteId, cached: true });
-    if (paused()) return res.status(409).json({ error: "AI is paused. Resume it in the sidebar to make a walkthrough." });
+    if (paused()) return res.status(409).json({ error: "AI is paused. Resume it in the class menu (top right) to make a walkthrough." });
     const cur = current();
     const note = loadNotes(q.course, cur.dir, activeIdsOf(cur.courses)).find((n) => n.id === q.noteId);
     if (!note) return res.status(400).json({ error: "The lecture this question came from isn't available, so the walkthrough can't be checked against it." });
@@ -1065,7 +1106,7 @@ export function createApp(rawDeps: AppDeps) {
   }));
 
   app.post("/api/study/quiz/explain", studyRoute(async (req, res) => {
-    if (paused()) return res.status(409).json({ error: "AI is paused. Resume it in the sidebar to get another explanation." });
+    if (paused()) return res.status(409).json({ error: "AI is paused. Resume it in the class menu (top right) to get another explanation." });
     const q = getQuestion(sdb(), String(req.body?.questionId ?? ""));
     if (!q) return res.status(404).json({ error: "That question was deleted." });
     const picked: number[] = Array.isArray(req.body?.picked) ? (req.body.picked as unknown[]).filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < q.options.length) : [];
@@ -1163,6 +1204,9 @@ function main() {
     // Keep notes fresh without any clicking: shortly after start, then every 30 minutes. Free (no AI involved).
     setTimeout(() => app.locals.autoSync(redirect), 5_000).unref();
     setInterval(() => app.locals.autoSync(redirect), 30 * 60_000).unref();
+    // Recorded class notes into Obsidian (when connected): shortly after start, then every 30 minutes.
+    setTimeout(() => app.locals.copyToVault(), 15_000).unref();
+    setInterval(() => app.locals.copyToVault(), 30 * 60_000).unref();
     // A daily safety copy of your study data (cards, history, quizzes, exams). Quiet if it can't run.
     try {
       const made = backupIfDue(studyDb(DATA_DIR, false), DATA_DIR);

@@ -18,11 +18,11 @@ export function courseRow(id, name, sub, count, extra = "") {
   const active = state.course === id;
   const cd = countdown(id);
   const p = palette(id);
-  return `<button data-course="${esc(id)}" class="group flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition ${active ? "bg-brand-50 ring-1 ring-brand-200 dark:bg-brand-500/15 dark:ring-brand-500/40" : "hover:bg-slate-50 dark:hover:bg-ink-700"}">
-    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-base ${p.tile}">${iconFor(id)}</span>
-    <span class="min-w-0 flex-1"><span class="block truncate text-sm font-bold ${active ? "text-brand-700 dark:text-brand-200" : ""}">${esc(name)}</span>
-      <span class="block truncate text-[11px] font-medium text-slate-400">${esc(sub)}</span></span>${cd ? `<span class="shrink-0 font-mono text-[10.5px] text-amber-700 dark:text-warn">${cd}</span>` : ""}
-    <span class="rounded-full px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${extra || (active ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-500 dark:bg-ink-700 dark:text-slate-300")}">${count}</span></button>`;
+  return `<button data-course="${esc(id)}" aria-current="${active}" class="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-1.5 text-left transition ${active ? "bg-brand-500/10 dark:bg-white/[.07]" : "hover:bg-slate-50 dark:hover:bg-white/[.04]"}">
+    <span class="h-2.5 w-2.5 shrink-0 rounded-full ${id === "unsorted" ? "bg-sun" : p.dot}"></span>
+    <span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold ${active ? "text-brand-700 dark:text-white" : ""}">${esc(name)}</span>
+      <span class="block truncate font-mono text-[10.5px] text-slate-400 dark:text-muted">${esc(sub)}</span></span>${cd ? `<span class="shrink-0 font-mono text-[10.5px] text-amber-700 dark:text-warn">${cd}</span>` : ""}
+    <span class="shrink-0 font-mono text-[11px] tabular-nums ${extra ? "text-amber-700 dark:text-sun" : "text-slate-400 dark:text-muted"}">${count}</span></button>`;
 }
 
 export function visibleCourses() {
@@ -31,17 +31,16 @@ export function visibleCourses() {
 
 export function renderSidebar() {
   const inbox = courseOf("unsorted");
-  const rows = [courseRow("all", "All classes", "Everything", state.total)];
+  const rows = [courseRow("all", "All classes", "EVERYTHING", state.total)];
   for (const c of visibleCourses()) rows.push(courseRow(c.id, c.name, `${c.id}${c.latest ? " · last " + fmtDate(c.latest) : ""}`, c.count));
-  if (inbox && inbox.count > 0) rows.push(courseRow("unsorted", "Inbox", "Notes that need a class", inbox.count, "bg-sun text-ink-900"));
+  if (inbox && inbox.count > 0) rows.push(courseRow("unsorted", "Inbox", "NOTES TO FILE", inbox.count, "inbox"));
   $("courses").innerHTML = rows.join("");
 }
 
 export function renderStreak() {
   const n = state.streak;
-  $("streak").innerHTML = n > 0
-    ? `<span class="text-lg">${icon("trend")}</span><span><b class="font-extrabold">${n}-day streak</b> <span class="font-medium opacity-70">${n >= 3 ? "· on a roll!" : "· keep it alive"}</span></span>`
-    : `<span class="text-lg grayscale">${icon("trend")}</span><span class="font-medium opacity-80">Ask a question to start a streak</span>`;
+  $("streak").classList.toggle("hidden", !(n > 0));
+  $("streak").innerHTML = n > 0 ? `${icon("trend")} STREAK ${n} ${n === 1 ? "DAY" : "DAYS"}` : "";
 }
 
 // ---- header: the four tabs, the sub-screens of the open one, and the class switcher ----
@@ -71,6 +70,8 @@ export function renderHeader() {
     t.classList.toggle("is-on", on);
   });
   const tab = TABS.find((t) => t.id === place.tab);
+  // only Practice and Learn show a second row; Learn's also holds Clear chat
+  $("subnavRow").style.display = tab.row ? "" : "none";
   $("subnav").innerHTML = tab.subs.map((s) => `<button data-sub="${s.id}" aria-current="${s.id === place.sub ? "page" : "false"}">${esc(s.label)}</button>`).join("");
   $("clearBtn").classList.toggle("hidden", state.view !== "chat");
   // the sub-screen row lines up with the width of the screen below it
@@ -97,7 +98,8 @@ export function syncPlace() {
 /** Open a tab (its last-used sub-screen unless one is given). */
 export async function goTo(tabId, sub) {
   const tab = TABS.find((t) => t.id === tabId) ?? TABS[0];
-  const want = tab.subs.some((s) => s.id === sub) ? sub : lastSub[tab.id] ?? tab.subs[0].id;
+  // a tab without a row of sub-screens always opens on its main screen
+  const want = tab.subs.some((s) => s.id === sub) ? sub : (tab.row ? lastSub[tab.id] : undefined) ?? tab.subs[0].id;
   const v = viewFor(tab.id, want);
   if (v.course && state.course !== v.course) {
     if (state.course !== "unsorted") state.beforeInbox = state.course;
@@ -191,7 +193,9 @@ export function noteCard(n) {
 // Search: two or more letters ask the server's full-text index (ranked, word forms, matching passage marked);
 // shorter input just filters the cards on screen.
 const NS = { seq: 0, timer: null };
-const marked = (snippet) => esc(snippet).replace(/\u0002/g, '<mark class="rounded bg-sun/50 px-0.5 text-inherit dark:bg-sun/30">').replace(/\u0003/g, "</mark>");
+// Search snippets come from the raw note: drop Markdown marks (#, **, >, `) so they read as plain text.
+const withoutMarks = (s) => String(s).replace(/(^|\s)#{1,6}\s/g, "$1").replace(/\*\*|__|`/g, "").replace(/(^|\s)>\s?/g, "$1");
+const marked = (snippet) => esc(withoutMarks(snippet)).replace(/\u0002/g, '<mark class="rounded bg-sun/50 px-0.5 text-inherit dark:bg-sun/30">').replace(/\u0003/g, "</mark>");
 const plainSnippet = (snippet) => snippet.replace(/[\u0002\u0003]/g, "").replace(/^…|…$/g, "").trim();
 
 function searchCard(h) {
@@ -217,16 +221,18 @@ async function runSearch(q) {
     : `<div class="col-span-full mx-auto mt-10 max-w-sm text-center text-sm text-slate-500" role="status"><div class="grid place-items-center text-slate-400">${icon("search", "h-10 w-10")}</div><p class="mt-3 font-semibold">No notes match that search.</p></div>`;
 }
 
-/** The class chips above the notes list: All, each class, and the Inbox when it has notes. */
-function renderLibChips() {
-  hooks.sourceTargets?.();
+/** Above the notes: a notice when the Inbox has notes waiting for a class (or, in the Inbox, the way back). */
+function renderInboxNotice() {
   const inbox = courseOf("unsorted");
-  const chips = [["all", "All"], ...visibleCourses().map((c) => [c.id, c.id]), ...(inbox && inbox.count > 0 ? [["unsorted", `Inbox · ${inbox.count}`]] : [])];
-  $("libChips").innerHTML = chips.map(([id, label]) => `<button data-lib-course="${esc(id)}" aria-pressed="${state.course === id}" class="min-h-9 rounded-full px-3 font-mono text-[11px] transition ${state.course === id ? "bg-brand-600 text-white" : "text-slate-500 ring-1 ring-slate-200 hover:text-slate-800 dark:text-muted dark:ring-white/10 dark:hover:text-slate-200"}">${esc(label)}</button>`).join("");
+  const n = inbox?.count ?? 0;
+  $("inboxNotice").innerHTML = state.course === "unsorted"
+    ? `<div data-inbox-notice class="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-sun/15 px-4 py-2.5 text-sm"><span class="flex-1">Inbox: notes that still need a class. Pick one for each below.</span><a href="#/library/notes" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">All notes</a></div>`
+    : n > 0 ? `<div data-inbox-notice class="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-sun/15 px-4 py-2.5 text-sm"><span class="flex-1">${plural(n, "note")} in your Inbox ${n === 1 ? "needs" : "need"} a class.</span><a href="#/library/inbox" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">Open the Inbox</a></div>` : "";
 }
 
 export function renderNotes() {
-  renderLibChips();
+  renderInboxNotice();
+  hooks.sourceTargets?.();
   const raw = $("notesSearch").value.trim();
   clearTimeout(NS.timer);
   if (raw.length >= 2) { NS.timer = setTimeout(() => runSearch(raw), 180); return; }
@@ -235,7 +241,7 @@ export function renderNotes() {
   const list = q ? state.notes.filter((n) => `${n.title} ${n.snippet} ${n.course}`.toLowerCase().includes(q)) : state.notes;
   const likely = state.course === "unsorted" ? list.filter((n) => INBOX.suggestions.get(n.file)?.confidence === "likely") : [];
   const bulk = likely.length > 1
-    ? `<div class="col-span-full flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600"><span class="min-w-0 flex-1 text-sm font-semibold">${likely.length} notes clearly look like one of your classes. Suggestions come from matching words with each class's notes, so check them.</span><button data-file-all class="min-h-10 rounded-xl bg-brand-600 px-4 text-sm font-extrabold text-white hover:bg-brand-700">Review and file ${likely.length}</button></div>`
+    ? `<div class="col-span-full flex flex-wrap items-center gap-3 sd-card p-4"><span class="min-w-0 flex-1 text-sm font-semibold">${likely.length} notes clearly look like one of your classes. Suggestions come from matching words with each class's notes, so check them.</span><button data-file-all class="min-h-10 rounded-xl bg-brand-600 px-4 text-sm font-extrabold text-white hover:bg-brand-700">Review and file ${likely.length}</button></div>`
     : "";
   $("notesGrid").innerHTML = list.length
     ? bulk + list.map(noteCard).join("")

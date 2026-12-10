@@ -53,11 +53,13 @@ export function init() {
     ? null
     : new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.08 });
   let queued = false;
-  new MutationObserver(() => {
+  const mo = new MutationObserver(() => {
     if (queued) return;
     queued = true;
     queueMicrotask(() => { queued = false; scan(io); updateBar(); });
-  }).observe(document.body, { childList: true, subtree: true });
+  });
+  // only the screens and the source panel change in ways that need this (not dialogs or the header)
+  for (const id of ["mainCol", "source"]) if ($(id)) mo.observe($(id), { childList: true, subtree: true });
   scan(io);
   if (!calm()) {
     import("/vendor/auto-animate/index.mjs").then((m) => { autoAnimate = m.default ?? m.autoAnimate; scan(io); }).catch(() => {});

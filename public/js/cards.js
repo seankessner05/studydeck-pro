@@ -41,7 +41,7 @@ export async function loadStudyToday() {
 export function renderStudy() {
   renderTodayBar();
   // Today has two columns; the other study screens keep a reading width
-  const wide = S.sub === "today";
+  const wide = false; // every study screen keeps a reading width (Today is one column)
   $("studyBody").classList.toggle("max-w-6xl", wide);
   $("studyBody").classList.toggle("max-w-3xl", !wide);
   if (S.sub === "today") return renderToday();
@@ -91,31 +91,31 @@ export function renderStudyHome() {
   $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}
     <div class="sd-hero">
       <div class="flex items-start justify-between gap-3"><div class="sd-kicker">Study today · ${esc(name)}</div>
-        <div class="sd-badge">${icon("trend")} ${t.streak}-day streak</div></div>
+        ${t.streak ? `<div class="sd-badge">${icon("trend")} ${t.streak}-day streak</div>` : ""}</div>
       <div class="mt-2 flex items-baseline gap-2"><span class="text-5xl font-bold tabular-nums">${todo}</span><span class="text-lg font-semibold text-slate-600 dark:text-slate-300">${todo === 1 ? "card" : "cards"} to study</span></div>
       <div class="mt-1 text-sm font-medium text-slate-600 dark:text-slate-300">${k.due} due · ${k.learning} relearning · ${k.newAvailable} new</div>
       <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-bold"><span class="opacity-80" title="How many brand-new cards you are shown each day. Raise it when an exam is close.">New cards a day</span>${[10, 20, 30, 50, 100].map((n) => `<button data-newlimit="${n}" class="rounded-lg px-2.5 py-1 font-extrabold transition ${t.newPerDay === n ? "bg-white text-brand-700" : "bg-white/20 text-white hover:bg-white/30"}">${n}</button>`).join("")}</div>
-      <button id="startStudy" ${todo ? "" : "disabled"} class="mt-5 sd-btn">${todo ? "Start session →" : k.total ? "All caught up" : "No cards yet"}</button>
+      ${todo || k.total ? `<button id="startStudy" ${todo ? "" : "disabled"} class="mt-5 sd-btn">${todo ? "Start session →" : "All caught up"}</button>` : `<button data-gen-open class="mt-5 sd-btn">${icon("plus")} Make flashcards from a lecture</button>`}
     </div>
 
     <div class="grid grid-cols-3 gap-3">${statTile("Due now", k.due + k.learning, "text-brand-600 dark:text-brand-300")}${statTile("New today", k.newAvailable, "text-emerald-600 dark:text-emerald-300")}${statTile("All cards", k.total, "text-slate-700 dark:text-slate-200")}</div>
 
     <div class="grid gap-4 sm:grid-cols-5">
-      <div class="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 sm:col-span-3 dark:bg-ink-800 dark:ring-ink-600"><div class="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Next 7 days</div><div class="flex gap-2">${bars}</div></div>
-      <div class="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 sm:col-span-2 dark:bg-ink-800 dark:ring-ink-600"><div class="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Last 7 days</div>
+      <div class="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 sm:col-span-3 dark:bg-ink-800 dark:ring-ink-600"><div class="mb-3 sd-kicker">Next 7 days</div><div class="flex gap-2">${bars}</div></div>
+      <div class="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 sm:col-span-2 dark:bg-ink-800 dark:ring-ink-600"><div class="mb-3 sd-kicker">Last 7 days</div>
         ${acc.reviews ? `<div class="text-4xl font-extrabold tabular-nums">${acc.pct}%</div><div class="mt-1 text-xs font-semibold text-slate-400">remembered, across ${plural(acc.reviews, "review")}</div>
         <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-ink-700"><div class="h-full rounded-full bg-emerald-500" style="width:${acc.pct}%"></div></div>` : '<div class="text-sm font-semibold text-slate-400">No reviews yet. Your first session starts the chart.</div>'}</div>
     </div>
     <div class="flex flex-wrap gap-2">
-      <button data-match-start class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold shadow-card hover:bg-slate-50 dark:border-ink-600 dark:bg-ink-800 dark:hover:bg-ink-700">${icon("game", "mr-1 h-4 w-4")}Match game</button>
-      <a href="/api/study/export/anki?course=${encodeURIComponent(state.course)}" download class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold shadow-card hover:bg-slate-50 dark:border-ink-600 dark:bg-ink-800 dark:hover:bg-ink-700" title="A text file you can import into Anki (File → Import)">${icon("download", "mr-1 h-4 w-4")}Anki file</a>
-      <button data-backup-now class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold shadow-card hover:bg-slate-50 dark:border-ink-600 dark:bg-ink-800 dark:hover:bg-ink-700" title="A safety copy of your cards, history, quizzes and exams">${icon("save", "mr-1 h-4 w-4")}Back up my data</button>
-      <button data-trash-open class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold shadow-card hover:bg-slate-50 dark:border-ink-600 dark:bg-ink-800 dark:hover:bg-ink-700" title="Deleted cards, questions and problems. Kept for 30 days.">${icon("trash", "mr-1 h-4 w-4")}Trash</button>
+      <button data-match-start class="sd-btn-ghost !min-h-10 text-sm">${icon("game", "mr-1 h-4 w-4")}Match game</button>
+      <a href="/api/study/export/anki?course=${encodeURIComponent(state.course)}" download class="sd-btn-ghost !min-h-10 text-sm" title="A text file you can import into Anki (File → Import)">${icon("download", "mr-1 h-4 w-4")}Anki file</a>
+      <button data-backup-now class="sd-btn-ghost !min-h-10 text-sm" title="A safety copy of your cards, history, quizzes and exams">${icon("save", "mr-1 h-4 w-4")}Back up my data</button>
+      <button data-trash-open class="sd-btn-ghost !min-h-10 text-sm" title="Deleted cards, questions and problems. Kept for 30 days.">${icon("trash", "mr-1 h-4 w-4")}Trash</button>
       <span id="studyToolMsg" class="self-center text-xs font-semibold text-slate-400"></span></div>
     <div id="genPanel">${genPanelHtml("cards")}</div>
 
-    <div class="rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600">
-      <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Add a card by hand</div>
+    <div class="sd-card p-5">
+      <div class="sd-kicker">Add a card by hand</div>
       <form id="cardForm" class="mt-3 space-y-2">
         ${picker}
         <input id="cardFront" required maxlength="600" placeholder="Front: a question or term" class="w-full rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-sm dark:border-ink-600" />
@@ -125,7 +125,7 @@ export function renderStudyHome() {
       </form>
     </div>
 
-    ${cardsHtml ? `<div class="rounded-2xl bg-white p-3 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600"><div class="px-3 pt-2 pb-1 text-xs font-extrabold uppercase tracking-wider text-slate-400">Your cards (${k.total})</div>${cardsHtml}</div>` : ""}
+    ${cardsHtml ? `<div class="sd-card p-3"><div class="px-3 pt-2 pb-1 sd-kicker">Your cards (${k.total})</div>${cardsHtml}</div>` : ""}
   </div>`;
 }
 
@@ -163,7 +163,7 @@ export function renderPlayer() {
       <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-ink-700"><div class="h-full rounded-full bg-brand-500 transition-all" style="width:${pct}%"></div></div>
       <span class="text-xs font-extrabold tabular-nums text-slate-400">${S.idx + 1} / ${total}</span></div>
     <div class="flip flex min-h-[18rem] flex-col items-center justify-center rounded-3xl bg-white p-6 text-center shadow-pop ring-1 ring-slate-200/70 md:p-10 dark:bg-ink-800 dark:ring-ink-600">
-      <div class="mb-3 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-400"><span class="rounded-full px-2 py-0.5 ${palette(card.course).tile} ${palette(card.course).text}">${esc(card.course)}</span>${esc(S.revealed ? "Answer" : STATE_LABEL[card.state] === "New" ? "New card" : "Question")}</div>
+      <div class="mb-3 flex items-center gap-2 sd-kicker"><span class="rounded-full px-2 py-0.5 ${palette(card.course).tile} ${palette(card.course).text}">${esc(card.course)}</span>${esc(S.revealed ? "Answer" : STATE_LABEL[card.state] === "New" ? "New card" : "Question")}</div>
       <div class="text-2xl leading-snug font-extrabold md:text-3xl">${esc(card.front)}</div>
       ${S.revealed ? `<div class="my-5 h-px w-24 bg-slate-200 dark:bg-ink-600"></div><div class="whitespace-pre-wrap text-lg leading-relaxed text-slate-700 dark:text-slate-200">${esc(card.back)}</div>${receipt}` : ""}
     </div>
@@ -217,9 +217,7 @@ export function renderDone() {
   const secs = Math.max(1, Math.round((Date.now() - S.t0) / 1000));
   const pct = S.reviewed ? Math.round((100 * S.correct) / S.reviewed) : 0;
   const more = S.today ? S.today.counts.due + S.today.counts.learning + S.today.counts.newAvailable : 0;
-  const burst = [].map((e, i) => `<span style="--x:${(i - 4.5) * 34}px;--r:${(i % 2 ? 1 : -1) * (20 + i * 9)}deg;animation-delay:${i * 40}ms">${e}</span>`).join("");
   $("studyBody").innerHTML = `<div class="relative mx-auto max-w-md overflow-hidden rounded-3xl bg-white p-8 text-center shadow-pop ring-1 ring-slate-200/70 fade-in dark:bg-ink-800 dark:ring-ink-600">
-    <div class="confetti">${burst}</div>
     <div class="grid place-items-center text-brand-400">${icon("trophy", "h-14 w-14")}</div><h2 class="mt-3 text-3xl font-extrabold tracking-tight">Session complete!</h2>
     <p class="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">${S.reviewed ? "Every review makes the next one easier to remember." : "Nothing to review right now."}</p>
     <div class="mt-6 grid grid-cols-3 gap-3">${statTile("Reviewed", S.reviewed, "text-brand-600 dark:text-brand-300")}${statTile("Remembered", S.reviewed ? pct + "%" : "–", "text-emerald-600 dark:text-emerald-300")}${statTile("Time", Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0"), "text-slate-700 dark:text-slate-200")}</div>

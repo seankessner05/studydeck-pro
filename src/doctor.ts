@@ -155,7 +155,7 @@ export async function runDoctor(deps: DoctorDeps, opts: { deep?: boolean } = {})
     const connected = deps.granolaConnected ? deps.granolaConnected() : hasTokens(path.join(deps.dataDir, "granola-auth.json"));
     return connected
       ? ok("granola", "Granola", "signed in. New and edited notes are copied in by themselves every 30 minutes.")
-      : bad("granola", "Granola", "warn", "Not connected, so new notes won't arrive.", "Click “Connect Granola” in the sidebar and sign in. It takes one click and uses no Claude.");
+      : bad("granola", "Granola", "warn", "Not connected, so new notes won't arrive.", "Click “Connect Granola” in the class menu (top right) and sign in. It takes one click and uses no Claude.");
   };
 
   const notesCheck = async (): Promise<DoctorCheck> => {
@@ -166,7 +166,7 @@ export async function runDoctor(deps: DoctorDeps, opts: { deep?: boolean } = {})
     const strays = fs.readdirSync(deps.notesDir, { withFileTypes: true }).filter((d) => d.isDirectory() && !known.has(d.name)).map((d) => d.name);
     const count = loadNotes("all", deps.notesDir, idsOf(deps.courses)).length;
     if (strays.length) {
-      return bad("notes", "Your notes", "warn", `${count} notes found, but these folders aren't a course and are ignored: ${strays.join(", ")}`, "Add them as courses with Manage in the sidebar, or rename the folders.");
+      return bad("notes", "Your notes", "warn", `${count} notes found, but these folders aren't a course and are ignored: ${strays.join(", ")}`, "Add them as courses with Manage in the class menu (top right), or rename the folders.");
     }
     return count
       ? ok("notes", "Your notes", `${count} notes across ${idsOf(deps.courses).length - 1} courses`)
@@ -197,7 +197,7 @@ export async function runDoctor(deps: DoctorDeps, opts: { deep?: boolean } = {})
     const u = deps.usage();
     const detail = `${u.today.calls} ${u.today.calls === 1 ? "call" : "calls"} to Claude today, ${u.week.calls} in the last 7 days (about $${u.week.costUsd.toFixed(2)} at API rates; on a subscription this counts toward your allowance and isn't charged).`;
     return u.paused
-      ? bad("usage", "AI usage", "warn", `AI is paused: chat and generation are off. ${detail}`, "Turn it back on with the AI switch in the sidebar.")
+      ? bad("usage", "AI usage", "warn", `AI is paused: chat and generation are off. ${detail}`, "Turn it back on with the AI switch in the class menu (top right).")
       : ok("usage", "AI usage", detail);
   };
 

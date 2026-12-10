@@ -7,6 +7,8 @@ export interface Settings {
   aiPaused: boolean;
   /** How many brand-new flashcards you are shown per day, per class. Raise it when an exam is close. */
   newPerDay: number;
+  /** Copy recorded class notes into this Obsidian vault folder (off until set). */
+  obsidian: { vault: string; folder: string } | null;
 }
 
 export const DEFAULT_NEW_PER_DAY = 20;
@@ -22,7 +24,7 @@ export function validNewPerDay(v: unknown): number | undefined {
 const file = (dataDir: string) => path.join(dataDir, "settings.json");
 
 export function loadSettings(dataDir: string): Settings {
-  const defaults: Settings = { demo: process.env.STUDYDECK_DEMO === "1", aiPaused: false, newPerDay: DEFAULT_NEW_PER_DAY };
+  const defaults: Settings = { demo: process.env.STUDYDECK_DEMO === "1", aiPaused: false, newPerDay: DEFAULT_NEW_PER_DAY, obsidian: null };
   try {
     const saved = { ...defaults, ...JSON.parse(fs.readFileSync(file(dataDir), "utf8")) };
     // A hand-edited or old file with a bad limit falls back to the default rather than breaking the Study tab.

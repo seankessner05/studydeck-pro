@@ -5,6 +5,8 @@ public/app.css
 # Private: real class notes and chat history never leave this machine
 notes/
 data/
+# A separate copy for presenting (npm run present): sample notes only, its own study data
+presentation/
 
 # Secrets
 .env

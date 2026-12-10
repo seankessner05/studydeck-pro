@@ -16,7 +16,10 @@ const api = async (page: Page, url: string) => (await page.request.get(url)).jso
 /** Open a tab, then one of its sub-screens. */
 async function goTo(page: Page, tab: string, sub?: string) {
   await page.locator(`[data-tab="${tab}"]`).click();
-  if (sub) await page.locator(`#subnav [data-sub="${sub}"]`).click();
+  if (!sub) return;
+  // Practice and Learn have a row of sub-screens; Today's and Library's others are reached by links (or the address)
+  if (["practice", "learn"].includes(tab)) await page.locator(`#subnav [data-sub="${sub}"]`).click();
+  else if (!(await page.evaluate((h) => location.hash === h, `#/${tab}/${sub}`))) await page.evaluate((h) => { location.hash = h; }, `#/${tab}/${sub}`);
 }
 
 /** The study screens by their old names, now spread over the tabs. */
@@ -545,7 +548,9 @@ test.describe("today", () => {
     await expect(page.locator("#studyBody")).not.toContainText("Cram mode");
     await page.locator('[data-today-min="90"]').click();
     await expect(page.locator('[data-today-min="90"]')).toHaveAttribute("aria-pressed", "true");
-    const steps = await page.locator("#studyBody ol > li").count();
+    // the 90-minute plan has loaded (not just the button): its budget line says so
+    await expect(page.locator("#studyBody")).toContainText("of your 90 minutes");
+    const steps = await page.locator("#studyBody [data-plan-steps] > li").count();
     expect(steps).toBeGreaterThan(0);
 
     await page.locator("[data-today-start]").click();
@@ -613,11 +618,12 @@ test.describe("icons", () => {
 });
 
 test.describe("getting around", () => {
+  // only Practice and Learn have a second row; Today and Library are one screen each (with links to the rest)
   const TABS: Record<string, string[]> = {
-    today: ["Today", "Progress"],
+    today: [],
     practice: ["Quiz", "Problems", "Flashcards", "Practice tests", "Mistakes"],
     learn: ["Ask", "Tutor"],
-    library: ["Notes", "Inbox"],
+    library: [],
   };
 
   test("four tabs, each with its own sub-screens", async ({ page }) => {
@@ -626,9 +632,20 @@ test.describe("getting around", () => {
     for (const [tab, subs] of Object.entries(TABS)) {
       await page.locator(`[data-tab="${tab}"]`).click();
       for (const other of Object.keys(TABS)) await expect(page.locator(`[data-tab="${other}"]`)).toHaveAttribute("aria-selected", String(other === tab));
-      await expect(page.locator("#subnav [data-sub]")).toHaveText(subs);
+      if (subs.length) await expect(page.locator("#subnav [data-sub]")).toHaveText(subs);
+      else await expect(page.locator("#subnavRow")).toBeHidden();
     }
     expect(problems).toEqual([]);
+  });
+
+  test("Today links to Progress, and the Today tab brings you back", async ({ page }) => {
+    await page.goto("/");
+    await goTo(page, "today");
+    await page.locator('#studyBody a[href="#/today/progress"]').click();
+    await expect(page).toHaveURL(/#\/today\/progress$/);
+    await expect(page.locator("#studyBody")).toContainText("Every lecture");
+    await page.locator('[data-tab="today"]').click();
+    await expect(page).toHaveURL(/#\/today\/today$/);
   });
 
   test("a reload keeps your place", async ({ page }) => {
@@ -902,14 +919,13 @@ test.describe("with motion on", () => {
 });
 
 test.describe("plan items", () => {
-  test("Today lists the weakest topics the app has measured", async ({ page }) => {
+  test("Progress lists the weakest topics the app has measured, one link away from Today", async ({ page }) => {
     await page.goto("/");
-    await goTo(page, "today", "today");
-    const box = page.locator("[data-weakest]");
-    await expect(box).toBeVisible();
+    await goTo(page, "today");
+    await page.locator('#studyBody a[href="#/today/progress"]').click();
     const prog = await api(page, "/api/study/progress?course=all");
-    if (prog.weakSpots.length) await expect(box).toContainText(prog.weakSpots[0].section);
-    else await expect(box).toContainText("Nothing weak yet");
+    if (prog.weakSpots.length) await expect(page.locator("#studyBody")).toContainText(prog.weakSpots[0].section);
+    else await expect(page.locator("#studyBody")).toContainText("No weak spots yet");
   });
 
   test("Ask shows your question as a line and the answer as a document, not chat bubbles", async ({ page }) => {
@@ -923,19 +939,136 @@ test.describe("plan items", () => {
     await expect(page.locator("#messages .bubble")).toHaveCount(0);
   });
 
-  test("Library has class chips, a drop zone, Trash and Backups", async ({ page }) => {
+  test("Library is a search box and one Add button; the Inbox is a notice; Trash and Backups are in the class menu", async ({ page }) => {
     const problems = watch(page);
     await page.goto("/");
     await goTo(page, "library", "notes");
-    await expect(page.locator("#notesView .sd-drop #pdfInput")).toBeAttached();
-    await page.locator('#libChips [data-lib-course="ECON301"]').click();
-    await expect(page.locator("#scopeCode")).toHaveText("ECON301");
-    await expect(page.locator("#notesGrid")).not.toContainText("Golden rule");
-    await page.locator("#notesView [data-trash-open]").click();
+    await expect(page.locator("#notesView #pdfInput")).toBeAttached();
+    await expect(page.locator("#libChips")).toHaveCount(0);
+    await expect(page.locator("#notesView [data-trash-open]")).toHaveCount(0);
+    const inbox = page.locator("[data-inbox-notice]");
+    await expect(inbox).toContainText("Inbox");
+    await inbox.locator("a").click();
+    await expect(page).toHaveURL(/#\/library\/inbox$/);
+    await page.locator("#scopeBtn").click();
+    await page.locator("#classMenu [data-trash-open]").click();
     await expect(page.getByRole("dialog", { name: "Trash" })).toBeVisible();
     await page.keyboard.press("Escape");
-    await page.locator("#notesView [data-restore-open]").click();
+    await page.locator("#scopeBtn").click();
+    await page.locator("#classMenu [data-restore-open]").click();
     await expect(page.getByRole("dialog", { name: "Restore a backup" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    // Escape closes the class menu even when focus has left it (e.g. after clicking the page)
+    await page.locator("#scopeBtn").click();
+    await expect(page.locator("#classMenu")).toBeVisible();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#classMenu")).toBeHidden();
+    expect(problems).toEqual([]);
+  });
+});
+
+test.describe("new users", () => {
+  test("Today shows Getting started until it's done or hidden, and each step goes somewhere", async ({ page }) => {
+    const problems = watch(page);
+    await page.route("**/api/chats/all", (r) => r.fulfill({ json: [] }));
+    await page.goto("/");
+    await page.evaluate(() => localStorage.removeItem("getting-started-hidden"));
+    await page.reload();
+    await goTo(page, "today", "today");
+    const card = page.locator("[data-getting-started]");
+    await expect(card).toBeVisible();
+    await expect(card).toContainText("Ask your notes a question");
+    await card.getByRole("link", { name: "Ask" }).click();
+    await expect(page.locator('[data-tab="learn"]')).toHaveAttribute("aria-selected", "true");
+    await goTo(page, "today", "today");
+    await page.locator("[data-start-hide]").click();
+    await expect(card).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator("#studyBody .sd-kicker").first()).toBeVisible();
+    await expect(page.locator("[data-getting-started]")).toHaveCount(0);
+    expect(problems).toEqual([]);
+  });
+});
+
+test.describe("polish", () => {
+  test("links in notes open in a new tab, and table fixes leave code blocks alone", async ({ page }) => {
+    await page.goto("/");
+    const out = await page.evaluate(async () => {
+      const { renderMarkdown, fitTableRows } = await import("/js/chat.js");
+      const box = document.createElement("div");
+      box.innerHTML = renderMarkdown("See [the syllabus](https://example.com/s).");
+      const a = box.querySelector("a")!;
+      const code = "| A | B |\n|---|---|\n| 1 | 2 |\n```\n| x | y | z |\n```";
+      return { target: a.getAttribute("target"), rel: a.getAttribute("rel"), code: fitTableRows("```\n| H |\n|---|\n| a | b |\n```") };
+    });
+    expect(out.target).toBe("_blank");
+    expect(out.rel).toContain("noopener");
+    expect(out.code).toBe("```\n| H |\n|---|\n| a | b |\n```");
+  });
+
+  test("a broken link typed while the app is open is corrected in the address bar", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator('[data-tab="today"]')).toHaveAttribute("aria-selected", "true");
+    await page.evaluate(() => { location.hash = "#/nope/x"; });
+    await expect(page).toHaveURL(/#\/today\/today$/);
+  });
+
+  test("the class menu takes focus, and Escape closes it", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("#scopeBtn").click();
+    await expect(page.locator("#classMenu")).toBeVisible();
+    expect(await page.evaluate(() => !!document.activeElement?.closest("#classMenu"))).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#classMenu")).toBeHidden();
+    await expect(page.locator("#scopeBtn")).toBeFocused();
+  });
+
+  test("the jump palette has a button on tablet-size screens", async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1000 });
+    await page.goto("/");
+    await page.locator("#jumpBtn").click();
+    await expect(page.locator("#pickerInput")).toBeFocused();
+  });
+});
+
+test.describe("adding an exam", () => {
+  test("the start date defaults to the class's first lecture, and follows the class you pick", async ({ page }) => {
+    await openStudy(page, "exam");
+    await page.locator("[data-ex-open]").first().click();
+    const course = page.locator('[data-ex-form="course"]');
+    await expect(course).toBeVisible();
+    await course.selectOption("ECON300");
+    await expect(page.locator('[data-ex-form="from"]')).toHaveValue("2026-10-13");
+  });
+});
+
+test.describe("polish, part 2", () => {
+  test("search snippets read as plain text, without Markdown marks", async ({ page }) => {
+    await page.goto("/");
+    await goTo(page, "library", "notes");
+    await page.locator("#notesSearch").fill("bullet bold");
+    await expect(page.locator("#notesGrid mark").first()).toBeVisible();
+    await expect(page.locator("#notesGrid")).not.toContainText("**");
+  });
+
+  test("with a source note open on a wide screen, the top bar stays on one line", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await goTo(page, "library", "notes");
+    await page.locator("#notesGrid [data-open]").first().click();
+    await expect(page.locator("#source")).toBeVisible();
+    const h = await page.evaluate(() => Math.max(document.getElementById("jumpBtn")!.getBoundingClientRect().height, document.getElementById("scopeBtn")!.getBoundingClientRect().height));
+    expect(h).toBeLessThan(48);
+  });
+});
+
+test.describe("obsidian", () => {
+  test("the class menu offers to connect Obsidian", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await page.locator("#scopeBtn").click();
+    await expect(page.locator("#obsidianCard")).toContainText("Connect Obsidian");
     expect(problems).toEqual([]);
   });
 });
@@ -946,7 +1079,7 @@ test.describe("source library", () => {
     const unique = `Overhead spreading is the habit of sharing fixed cost across units (${test.info().project.name}). `;
     await page.goto("/");
     await goTo(page, "library", "notes");
-    await page.locator('#libChips [data-lib-course="ECON301"]').click();
+    await page.locator('[data-course="ECON301"]').dispatchEvent("click"); // the class menu
     await expect(page.locator("#srcCourse")).toHaveValue("ECON301"); // follows the class you're looking at
     await page.locator("#srcKind").selectOption("textbook");
     await page.locator("#pasteToggle").click();

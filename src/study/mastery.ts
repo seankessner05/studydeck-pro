@@ -304,6 +304,7 @@ export function cramFor(exams: Exam[], now = new Date()): Cram | undefined {
 
 /** One plain sentence on what would raise readiness the most, from the lectures in scope. */
 export function readinessNext(lectures: LectureProgress[]): string {
+  if (!lectures.length) return "No lectures fall in this exam's dates yet. Under Practice tests, set the exam's dates so they cover your lectures.";
   const untried = lectures.filter((l) => l.mastery.level === "unknown");
   const withMaterial = untried.filter((l) => l.material.questions || l.material.problems || l.material.cards);
   if (withMaterial.length) return `Test yourself on the ${withMaterial.length === 1 ? "lecture" : `${withMaterial.length} lectures`} you haven't practiced yet (${withMaterial.slice(0, 2).map((l) => `“${l.title}”`).join(", ")}${withMaterial.length > 2 ? "…" : ""}): until then the estimate is a guess.`;

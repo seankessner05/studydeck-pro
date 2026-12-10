@@ -42,7 +42,8 @@ export async function loadGenPlan(kind = gk()) {
   const G = GEN_CFG[kind].st();
   G.plan = plan;
   // Start with what's worth doing: lectures with nothing yet, or edited since they were processed.
-  G.selected = new Set(plan.lectures.filter((l) => l.status !== "generated").slice(0, plan.maxPerJob).map((l) => l.id));
+  // Start with the five newest lectures not used yet (a first run over every lecture is long); "New only" and "All" pick more.
+  G.selected = new Set(plan.lectures.filter((l) => l.status !== "generated").slice(0, Math.min(5, plan.maxPerJob)).map((l) => l.id));
   updateGenPanel(kind);
 }
 
@@ -78,10 +79,10 @@ export function genPanelHtml(kind = gk()) {
     : p.running ? `<span class="text-amber-700 dark:text-sun">Another generation job is running. Wait for it to finish.</span>`
     : tooMany ? `<span class="text-red-600 dark:text-red-400">Pick ${p.maxPerJob} lectures or fewer at a time.</span>`
     : n ? `About <b>${plural(calls, "Claude call")}</b>${C.callsPer > 1 ? ": a write and a double-check for each lecture" : ", one per lecture"}. That's like asking ${plural(calls, "question")} in chat.` : "Pick at least one lecture.";
-  return `<div class="rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600">
+  return `<div class="sd-card p-5">
     <div class="flex items-center justify-between gap-3"><div class="font-extrabold">${C.icon} ${C.title} · ${esc(courseName(state.course))}</div>
       <button data-gen-close class="rounded-lg px-2 text-xl leading-none text-slate-400 hover:bg-slate-100 dark:hover:bg-ink-700" aria-label="Close">×</button></div>
-    <div class="mt-3 flex flex-wrap items-center gap-2"><span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">${C.per}</span>${dens}</div>
+    <div class="mt-3 flex flex-wrap items-center gap-2"><span class="sd-kicker">${C.per}</span>${dens}</div>
     <input id="genFocus" value="${esc(G.focus)}" maxlength="200" placeholder="Focus (optional), e.g. only formulas, or just definitions" class="mt-3 w-full rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-sm dark:border-ink-600" />
     <div class="mt-4 flex items-center justify-between text-xs"><span class="font-extrabold uppercase tracking-wider text-slate-400">Lectures</span>
       <span class="flex gap-3 font-bold text-brand-600 dark:text-brand-300"><button data-gen-pick="new">New only</button><button data-gen-pick="all">All</button><button data-gen-pick="none">None</button></span></div>
@@ -113,7 +114,7 @@ export function genJobHtml(job, kind = gk()) {
   const sub = done
     ? `${plural(job.items.filter((i) => i.state === "done").length, "lecture")} processed · ${t.duplicates} duplicate${t.duplicates === 1 ? "" : "s"} skipped · ${t.dropped} dropped · ${plural(t.calls, "Claude call")}`
     : `${plural(t.created, C.one)} so far · ${plural(t.calls, "Claude call")}`;
-  return `<div class="rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600">
+  return `<div class="sd-card p-5">
     <div class="flex items-start justify-between gap-3"><div><div class="text-lg font-extrabold">${head}</div><div class="text-xs font-semibold text-slate-500 dark:text-slate-400">${sub}</div></div>
       ${done ? "" : `<button id="genCancel" class="shrink-0 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700">Cancel</button>`}</div>
     <div class="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-ink-700"><div class="h-full rounded-full bg-brand-500 transition-all" style="width:${done ? 100 : pct}%"></div></div>

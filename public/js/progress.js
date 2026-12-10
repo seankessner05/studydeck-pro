@@ -34,12 +34,12 @@ export function masteryBar(m) {
 
 export function renderProgress() {
   const d = PG.data;
-  if (!d) { $("studyBody").innerHTML = `<div class="space-y-5">${subSwitch()}${loadingHtml}</div>`; return; }
+  if (!d) { $("studyBody").innerHTML = `<div class="space-y-5"><a href="#/today/today" class="sd-btn-ghost !min-h-9 text-xs">${icon("chevron", "rotate-90 h-4 w-4")} Today</a>${loadingHtml}</div>`; return; }
   const plan = PG.plan;
   const mins = [30, 45, 60, 90].map((m) => `<button data-pg-min="${m}" class="rounded-lg px-2.5 py-1 text-xs font-extrabold transition ${PG.minutes === m ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-ink-700 dark:text-slate-300"}">${m} min</button>`).join("");
   const planHtml = plan && plan.items.length
     ? plan.items.map((it, i) => `<div class="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-ink-700"><span class="text-xl">${PLAN_ICON[it.kind]}</span><div class="min-w-0 flex-1"><div class="text-sm font-extrabold">${esc(it.title)}${state.course === "all" ? ` <span class="font-mono text-[10px] font-semibold text-slate-400">${esc(it.course)}</span>` : ""}</div><div class="text-xs text-slate-500 dark:text-slate-400">${esc(it.detail)}</div></div><span class="shrink-0 text-xs font-bold text-slate-400">${it.minutes} min</span><button data-plan-go="${i}" class="${btnPrimary} !px-3 !py-1.5 !text-xs">Go</button></div>`).join("")
-    : `<div class="px-3 py-4 text-sm font-semibold text-slate-500">${plan && plan.plans.length ? "Nothing left to do today: you're ahead." : "Add an exam on the Exam tab and I'll plan your days around it."}</div>`;
+    : `<div class="px-3 py-4 text-sm font-semibold text-slate-500">${plan && plan.plans.length ? "Nothing left to do today: you're ahead." : "Add an exam under Practice tests and I'll plan your days around it."}</div>`;
   const exams = d.exams.map((e) => {
     const r = e.readiness;
     const pct = Math.round(r.score * 100);
@@ -54,12 +54,12 @@ export function renderProgress() {
       ${PG.openLecture === l.id && l.sections.length ? `<div class="mb-1 ml-16 space-y-1 border-l-2 border-slate-100 pl-3 dark:border-ink-700">${l.sections.map((s) => `<div class="flex items-center gap-3 py-0.5"><span class="min-w-0 flex-1 truncate text-xs font-semibold text-slate-500">${esc(s.name)} <span class="text-slate-300">(${plural(s.mastery.answers, "answer")})</span></span>${masteryBar(s.mastery)}</div>`).join("")}</div>` : ""}</div>`).join("");
   const ins = d.insights.map((i) => `<li class="flex gap-2 text-sm font-medium"><span>${{ idle: icon("hourglass"), missed: icon("redo"), untried: icon("plus"), nomaterial: icon("inbox"), streak: icon("trend"), tip: icon("idea") }[i.kind]}</span><span>${esc(i.text)}</span></li>`).join("");
   const last = (PG.backups || [])[0];
-  $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}
+  $("studyBody").innerHTML = `<div class="space-y-5 fade-in"><a href="#/today/today" class="sd-btn-ghost !min-h-9 text-xs">${icon("chevron", "rotate-90 h-4 w-4")} Today</a>
     <div class="${panelCls}"><div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-extrabold">Today's plan</div><div class="text-xs font-semibold text-slate-500 dark:text-slate-400">${plan ? `${plan.totalMinutes} of your ${plan.budget} minutes, soonest exam first` : ""}</div></div><div class="flex gap-1.5">${mins}</div></div><div class="mt-2">${planHtml}</div></div>
     ${exams ? `<div class="grid gap-3 sm:grid-cols-2">${exams}</div>` : ""}
-    <div class="${panelCls} !p-3"><div class="px-3 pt-2 pb-1 text-xs font-extrabold uppercase tracking-wider text-slate-400">Weak spots</div>${weak}</div>
-    ${ins ? `<div class="${panelCls}"><div class="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">Worth knowing</div><ul class="space-y-2">${ins}</ul></div>` : ""}
-    <div class="${panelCls} !p-3"><div class="px-3 pt-2 pb-1 text-xs font-extrabold uppercase tracking-wider text-slate-400">Every lecture · click for sections</div>${lect || '<div class="p-3 text-sm text-slate-400">No lectures yet.</div>'}
+    <div class="${panelCls} !p-3"><div class="px-3 pt-2 pb-1 sd-kicker">Weak spots</div>${weak}</div>
+    ${ins ? `<div class="${panelCls}"><div class="mb-2 sd-kicker">Worth knowing</div><ul class="space-y-2">${ins}</ul></div>` : ""}
+    <div class="${panelCls} !p-3"><div class="px-3 pt-2 pb-1 sd-kicker">Every lecture · click for sections</div>${lect || '<div class="p-3 text-sm text-slate-400">No lectures yet.</div>'}
       <div class="px-3 pt-2 text-[11px] font-semibold text-slate-400">Mastery comes from what you actually answered (card ratings, quiz and problem first tries, teach-backs). Recent answers count more, a success with a hint counts half, and with too little practice it says so instead of guessing.</div></div>
     <div class="${panelCls} flex flex-wrap items-center gap-3"><button data-backup-now class="${btnGhost}">${icon("save", "mr-1 h-4 w-4")}Back up my study data</button><button data-restore-open class="${btnGhost}">Restore a backup…</button><span id="studyToolMsg" class="text-xs font-semibold text-slate-400">${last ? `Last backup: ${new Date(last.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. A copy is made automatically once a day.` : "No backups yet. One is made automatically once a day."}</span></div>
   </div>`;

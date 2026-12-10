@@ -9,7 +9,7 @@ export const CT = { editing: false, flagging: false, error: "", lastRated: null 
 /** The small actions under a revealed card. */
 export function cardToolsHtml(card) {
   if (CT.editing) {
-    return `<form data-ct-form class="space-y-3 rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600">
+    return `<form data-ct-form class="space-y-3 sd-card p-4">
         <label class="block text-xs font-bold text-slate-500">Front<textarea data-ct-field="front" rows="2" class="mt-1 w-full rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-sm dark:border-ink-600">${esc(card.front)}</textarea></label>
         <label class="block text-xs font-bold text-slate-500">Back<textarea data-ct-field="back" rows="3" class="mt-1 w-full rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-sm dark:border-ink-600">${esc(card.back)}</textarea></label>
         ${card.noteId ? `<label class="block text-xs font-bold text-slate-500">Quote from your notes (must be word for word)<textarea data-ct-field="quote" rows="2" class="mt-1 w-full rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-xs dark:border-ink-600">${esc(card.quote ?? "")}</textarea></label>` : ""}

@@ -24,7 +24,7 @@ export function restoreLookHtml() {
   }).join("");
   const loses = RS_ROWS.some(([k]) => backup.counts[k] < now[k]);
   return `<div class="space-y-4 px-5 py-4">
-      <table class="w-full text-sm"><thead><tr class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400"><th class="pb-1 text-left">What</th><th class="pb-1 text-right">Now</th><th class="pb-1 text-right">In this backup</th><th class="pb-1 pl-3 text-right">Change</th></tr></thead><tbody>${rows}</tbody></table>
+      <table class="w-full text-sm"><thead><tr class="sd-kicker"><th class="pb-1 text-left">What</th><th class="pb-1 text-right">Now</th><th class="pb-1 text-right">In this backup</th><th class="pb-1 pl-3 text-right">Change</th></tr></thead><tbody>${rows}</tbody></table>
       <p class="text-xs font-medium text-slate-500 dark:text-slate-400">${loses ? "This backup holds less than you have now: anything made or studied since it was taken would be replaced. " : ""}Before anything is replaced, your current data is saved as a new backup, so you can come back to it from this list.</p>
       ${RS.error ? `<div class="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-300" role="alert">${esc(RS.error)}</div>` : ""}
       <div class="flex flex-wrap gap-3"><button type="button" data-restore-go="${esc(backup.file)}" ${RS.busy ? "disabled" : ""} class="min-h-10 rounded-xl bg-brand-600 px-5 text-sm font-extrabold text-white hover:bg-brand-700 disabled:opacity-50">${RS.busy ? "Restoring…" : "Replace my data with this backup"}</button>

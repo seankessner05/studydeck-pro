@@ -48,18 +48,18 @@ export function renderQuizHome() {
   $("studyBody").innerHTML = `<div class="space-y-5 fade-in">${subSwitch()}${mistakesBannerHtml(h.mistakes, "quiz")}
     <div class="sd-hero">
       <div class="flex items-start justify-between gap-3"><div class="sd-kicker">Quiz yourself · ${esc(courseName(state.course))}</div>
-        <div class="sd-badge">${icon("trend")} ${h.streak}-day streak</div></div>
+        ${h.streak ? `<div class="sd-badge">${icon("trend")} ${h.streak}-day streak</div>` : ""}</div>
       <div class="mt-2 flex items-baseline gap-2"><span class="text-5xl font-bold tabular-nums">${total}</span><span class="text-lg font-semibold text-slate-600 dark:text-slate-300">${total === 1 ? "question" : "questions"} ready</span></div>
       <div class="mt-1 text-sm font-medium text-slate-600 dark:text-slate-300">${total ? `${h.counts.seen} seen · new and missed questions come first` : "Make some from your lectures below."}</div>
       <div class="mt-5 flex flex-wrap items-center gap-3">
-        <button id="startQuiz" ${total ? "" : "disabled"} class="sd-btn">${total ? `Start a ${len}-question quiz →` : "No questions yet"}</button>
+        ${total ? `<button id="startQuiz" class="sd-btn">Start a ${len}-question quiz →</button>` : `<button data-gen-open class="sd-btn">${icon("plus")} Make questions from a lecture</button>`}
         <div class="flex items-center gap-1.5"><span class="text-xs font-semibold text-slate-500 dark:text-muted">Length</span>${lens}</div></div>
       ${Q.error ? `<div class="mt-3 rounded-xl bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-200">${esc(Q.error)}</div>` : ""}
     </div>
     <div class="grid grid-cols-3 gap-3">${statTile("In your bank", total, "text-slate-700 dark:text-slate-200")}${statTile("Seen", h.counts.seen, "text-emerald-600 dark:text-emerald-300")}${statTile("Right first try, 7 days", acc.answers ? acc.pct + "%" : "–", "text-brand-600 dark:text-brand-300")}</div>
     <div id="genPanel">${genPanelHtml("quiz")}</div>
     ${total ? auditPanelHtml() : ""}
-    ${list ? `<details class="rounded-2xl bg-white p-3 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600"><summary class="cursor-pointer px-3 py-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">Your questions (${total})</summary>${list}</details>` : ""}
+    ${list ? `<details class="sd-card p-3"><summary class="cursor-pointer px-3 py-2 sd-kicker">Your questions (${total})</summary>${list}</details>` : ""}
   </div>`;
 }
 
@@ -123,7 +123,7 @@ export function renderQuizPlay() {
         ${r.noteId ? `<button data-open-note="${esc(r.noteId)}" data-quote="${esc(r.quote)}" class="mt-1.5 block font-extrabold underline">Open the note →</button>` : ""}</div>` : ""}
       ${!r.correct ? (ex && ex.text ? `<div class="rounded-2xl bg-brand-50 px-4 py-3 text-sm leading-relaxed dark:bg-brand-500/10"><div class="mb-1 text-[10px] font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-300">Another explanation · written by Claude from your note</div>${esc(ex.text)}</div>`
         : ex && ex.loading ? `<div class="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-500 dark:bg-ink-700"><span class="dots"><span></span><span></span><span></span></span>Asking Claude…</div>`
-        : `<button id="explainBtn" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700">${icon("idea")} Explain it another way</button>${ex && ex.error ? `<div class="mt-2 text-xs font-semibold text-red-600 dark:text-red-400">${esc(ex.error)}</div>` : ""}`) : ""}
+        : `<button id="explainBtn" class="sd-btn-ghost !min-h-10 text-sm">${icon("idea")} Explain it another way</button>${ex && ex.error ? `<div class="mt-2 text-xs font-semibold text-red-600 dark:text-red-400">${esc(ex.error)}</div>` : ""}`) : ""}
       ${walkButtonHtml(q)}
       <button id="nextQ" class="sd-btn w-full !min-h-14 text-base">${Q.idx + 1 >= Q.queue.length ? "Finish quiz" : "Next question"} <span class="ml-1 text-xs font-bold opacity-70">(Enter)</span></button></div>`;
   } else if (isDrag) {
@@ -137,7 +137,7 @@ export function renderQuizPlay() {
       <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-ink-700"><div class="h-full rounded-full bg-emerald-500 transition-all" style="width:${pct}%"></div></div>
       <span class="text-xs font-extrabold tabular-nums text-slate-400">${Q.idx + 1} / ${total}</span></div>
     <div class="rounded-3xl bg-white p-6 shadow-pop ring-1 ring-slate-200/70 md:p-8 dark:bg-ink-800 dark:ring-ink-600">
-      <div class="mb-3 flex flex-wrap items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-400"><span class="rounded-full px-2 py-0.5 ${palette(q.course).tile} ${palette(q.course).text}">${esc(q.course)}</span>${KIND_LABEL[q.kind]}${q.again ? '<span class="rounded-full bg-sun/30 px-2 py-0.5 text-amber-800 dark:text-sun">Second try</span>' : ""}</div>
+      <div class="mb-3 flex flex-wrap items-center gap-2 sd-kicker"><span class="rounded-full px-2 py-0.5 ${palette(q.course).tile} ${palette(q.course).text}">${esc(q.course)}</span>${KIND_LABEL[q.kind]}${q.again ? '<span class="rounded-full bg-sun/30 px-2 py-0.5 text-amber-800 dark:text-sun">Second try</span>' : ""}</div>
       <div class="text-xl leading-snug font-extrabold md:text-2xl">${esc(q.stem)}</div>${figureHtml}
     </div>
     <div class="${isTf ? "grid grid-cols-2" : "flex flex-col"} gap-2.5">${optHtml}</div>
@@ -223,13 +223,11 @@ export function renderQuizDone() {
       <div class="h-2 w-24 shrink-0 overflow-hidden rounded-full bg-slate-100 dark:bg-ink-700"><div class="h-full rounded-full ${p >= 70 ? "bg-emerald-500" : p >= 40 ? "bg-amber-500" : "bg-red-500"}" style="width:${Math.max(p, 4)}%"></div></div>
       <span class="w-10 shrink-0 text-right text-xs font-extrabold tabular-nums text-slate-500">${x.right}/${x.asked}</span></div>`;
   }).join("");
-  const burst = s.pct >= 70 ? [].map((e, i) => `<span style="--x:${(i - 4.5) * 34}px;--r:${(i % 2 ? 1 : -1) * (20 + i * 9)}deg;animation-delay:${i * 40}ms">${e}</span>`).join("") : "";
   $("studyBody").innerHTML = `<div class="relative mx-auto max-w-lg overflow-hidden rounded-3xl bg-white p-8 text-center shadow-pop ring-1 ring-slate-200/70 fade-in dark:bg-ink-800 dark:ring-ink-600">
-    <div class="confetti">${burst}</div>
     <div class="text-6xl">${verdict[0]}</div><h2 class="mt-3 text-3xl font-extrabold tracking-tight">${verdict[1]}</h2>
     <p class="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">${s.correct} of ${s.total} right on the first try${s.recovered ? `, and you fixed ${s.recovered} of your misses on the second` : ""}.</p>
     <div class="mt-6 grid grid-cols-3 gap-3">${statTile("First try", s.pct + "%", s.pct >= 70 ? "text-emerald-600 dark:text-emerald-300" : "text-amber-600 dark:text-sun")}${statTile("Missed", s.missed.length, "text-brand-600 dark:text-brand-300")}${statTile("Time", mins + ":" + String(s.seconds % 60).padStart(2, "0"), "text-slate-700 dark:text-slate-200")}</div>
-    ${bars ? `<div class="mt-6 text-left"><div class="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">By topic · weakest first</div><div class="space-y-2">${bars}</div></div>` : ""}
+    ${bars ? `<div class="mt-6 text-left"><div class="mb-2 sd-kicker">By topic · weakest first</div><div class="space-y-2">${bars}</div></div>` : ""}
     ${s.missed.length ? `<details class="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-left text-xs dark:bg-ink-700"><summary class="cursor-pointer font-extrabold">What you missed</summary><ul class="mt-2 list-disc space-y-1 pl-4 font-medium text-slate-600 dark:text-slate-300">${s.missed.map((m) => `<li>${esc(m.stem)}</li>`).join("")}</ul></details>` : ""}
     <div class="mt-4 inline-block rounded-full bg-sun/30 px-4 py-1.5 text-sm font-extrabold text-amber-800 dark:text-sun">${icon("trend")} ${state.streak}-day streak</div>
     <div class="mt-6 flex justify-center gap-3"><button id="exitQuiz" class="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700">Back to Study</button>
@@ -253,7 +251,7 @@ export function auditPanelHtml() {
         : `<p class="text-sm font-semibold">Every question passes today's rules.</p>`
       : `<p class="text-xs font-medium text-slate-500 dark:text-slate-400">Older questions could lean on a graph from class (“rectangle D”) or just restate a sentence of your notes. Check them against today's rules: nothing changes until you say so.</p>
          <button data-audit-check class="mt-3 min-h-10 rounded-xl border border-slate-200 px-4 text-sm font-bold hover:bg-slate-50 dark:border-ink-600 dark:hover:bg-ink-700" ${AUD.busy ? "disabled" : ""}>Check my questions</button>`;
-  return `<div class="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 dark:bg-ink-800 dark:ring-ink-600" role="region" aria-label="Check saved questions"><div class="mb-1 text-xs font-extrabold uppercase tracking-wider text-slate-400">Question quality</div>${body}</div>`;
+  return `<div class="sd-card p-4" role="region" aria-label="Check saved questions"><div class="mb-1 sd-kicker">Question quality</div>${body}</div>`;
 }
 
 /** Move the dot without redrawing the whole question (smooth while dragging). */

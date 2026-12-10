@@ -86,7 +86,7 @@ html { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum"; }
 
   .sd-seg { display: inline-flex; gap: 2px; padding: 4px; border-radius: 0.75rem; max-width: 100%; overflow-x: auto; scrollbar-width: none; background: rgb(15 23 42 / 0.04); box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.06); }
   .dark .sd-seg { background: rgb(255 255 255 / 0.035); box-shadow: inset 0 0 0 1px rgb(148 163 184 / 0.12); }
-  .sd-seg > * { flex: none; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 36px; padding: 0 0.85rem; border-radius: 0.55rem; font-size: 0.875rem; font-weight: 500; color: var(--color-slate-500); white-space: nowrap; cursor: pointer; }
+  .sd-seg > * { flex: none; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0 0.85rem; border-radius: 0.55rem; font-size: 0.875rem; font-weight: 500; color: var(--color-slate-500); white-space: nowrap; cursor: pointer; }
   .dark .sd-seg > * { color: var(--color-muted); }
   .sd-seg > [aria-current="page"] { background: #fff; color: var(--color-slate-900); box-shadow: 0 1px 2px rgb(15 23 42 / 0.08); }
   .dark .sd-seg > [aria-current="page"] { background: rgb(255 255 255 / 0.07); color: #e6e9f2; box-shadow: inset 0 0 0 1px rgb(148 163 184 / 0.2); }
@@ -213,11 +213,11 @@ html { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum"; }
 
 /* Keyboard users always see where they are: a clear ring on whatever has focus (mouse clicks don't show it). */
 :focus-visible {
-  outline: 3px solid #6366f1;
+  outline: 3px solid var(--color-brand-500);
   outline-offset: 2px;
 }
 .dark :focus-visible {
-  outline-color: #a5b4fc;
+  outline-color: var(--color-brand-300);
 }
 
 /* On a phone every control is at least 44px tall, a size a thumb can hit (citation chips inside text excepted). */
@@ -240,3 +240,12 @@ html { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum"; }
 /* Graph labels get a thin outline in the card's background colour, so text stays readable where it crosses a line. */
 .graph-text { paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; }
 .dark .graph-text { stroke: var(--color-ink-800); }
+
+/* The question box is inside a field that already shows focus with its ring: no second outline */
+#q:focus-visible { outline: none; }
+/* A source note open beside the screen (wide windows) leaves the top bar less room: icon-only search, class code only */
+#jumpBtn, #scopeBtn { white-space: nowrap; }
+body:has(#source:not(.hidden)) #jumpBtn > span:not([data-icon]),
+body:has(#source:not(.hidden)) #jumpBtn > kbd,
+body:has(#source:not(.hidden)) #scopeTitle,
+body:has(#source:not(.hidden)) #sourceBadge { display: none !important; }
