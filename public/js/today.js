@@ -8,7 +8,7 @@ import { startPlanStep } from "./progress.js";
 
 const RUN_KEY = "today-run";
 const MIN_KEY = "today-minutes";
-const KIND_ICON = { generate: "sparkles", cards: "cards", quiz: "quiz", problems: "problems", tutor: "tutor", exam: "exam", mistakes: "redo" };
+const KIND_ICON = { generate: "sparkles", cards: "cards", quiz: "quiz", problems: "problems", tutor: "tutor", exam: "exam", mistakes: "redo", graphs: "trend" };
 const todayKey = () => new Date().toLocaleDateString("en-CA");
 
 export const TD = { minutes: 45, plan: null, today: null, loading: false, run: null, summary: null };

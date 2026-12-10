@@ -58,7 +58,7 @@ import { TEMPLATES, templateById, templatesFor } from "./study/graphlib/index.js
 import { baseParams, shockSpec, type GraphTemplate } from "./study/graphlib/types.js";
 import { simulate } from "./study/graphlib/dadas.js";
 import { DrillError, checkLabels, explainInput, judgeShift, newDrill, validParams } from "./study/graphdrill.js";
-import { graphStats, recordAttempt, setConfirm } from "./study/graphstore.js";
+import { graphStats, nextGraphFor, recordAttempt, setConfirm } from "./study/graphstore.js";
 import { buildFigure } from "./study/graphs.js";
 
 export interface AppDeps {
@@ -654,7 +654,8 @@ export function createApp(rawDeps: AppDeps) {
     const db = sdb();
     const exams = listExams(db, course);
     const minutes = Math.max(10, Math.min(240, Number(req.query.minutes) || 45));
-    const plan = buildPlan({ db, exams, notes: noteRefs("all"), minutes, dueCards: dueIn, newCards: (c) => counts(sdb(), c, new Date(), newLimitFor).newAvailable, mistakes: (c, noteIds) => mistakeCounts(db, c, new Date(), noteIds) });
+    const graphNext = Object.fromEntries(activeCourses().map((c) => { const t = nextGraphFor(db, c.id, templatesFor(c)); return [c.id, t && { id: t.id, title: t.title }]; }));
+    const plan = buildPlan({ db, exams, notes: noteRefs("all"), minutes, dueCards: dueIn, newCards: (c) => counts(sdb(), c, new Date(), newLimitFor).newAvailable, mistakes: (c, noteIds) => mistakeCounts(db, c, new Date(), noteIds), graphNext });
     res.json({ ...plan, plans: plan.plans.map((p) => ({ ...p, exam: { ...p.exam, daysLeft: p.daysLeft } })) });
   }));
 

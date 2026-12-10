@@ -62,6 +62,28 @@ describe("cram mode", () => {
     expect(readinessNext([])).toMatch(/No lectures fall in this exam's dates yet\. Under Practice tests, set the exam's dates/);
   });
 
+  it("adds one graph drill per class with a graph library, after mistakes and before quizzes", async () => {
+    const db = studyDb(tmp());
+    const notes = [{ id: "ECON300/a.md", course: "ECON300", title: "IS-LM", date: "2026-11-05" }];
+    addGeneratedQuestions(db, { id: notes[0].id, course: "ECON300" }, "v1", [q("Which curve shifts?")]);
+    const exam = createExam(db, { course: "ECON300", name: "Final", date: "2026-11-30", from: "2026-10-13" }, day(1));
+    const midterm = createExam(db, { course: "ECON300", name: "Exam 3", date: "2026-11-25", from: "2026-10-13" }, day(1));
+    const mistakes = () => ({ dueQuestions: 1, dueProblems: 0 });
+    const plan = buildPlan({ db, exams: [exam, midterm], notes, minutes: 300, now: day(14), dueCards: () => 0, mistakes, graphNext: { ECON300: { id: "solow", title: "Solow model" } } });
+    const graphs = plan.items.filter((i) => i.kind === "graphs");
+    expect(graphs).toHaveLength(1);
+    expect(graphs[0]).toMatchObject({ title: "Graph drill: Solow model", detail: "Label it, shift it, explain it, the way the exam asks.", minutes: 10, course: "ECON300", graphId: "solow" });
+    const kinds = plan.plans[0].items.map((i) => i.kind);
+    expect(kinds.indexOf("graphs")).toBeGreaterThan(kinds.indexOf("mistakes"));
+    expect(kinds.indexOf("graphs")).toBeLessThan(kinds.indexOf("quiz"));
+    // a class without a library gets none, and so does a plan without graphNext
+    expect(buildPlan({ db, exams: [exam], notes, minutes: 300, now: day(14), dueCards: () => 0, graphNext: { ECON300: undefined } }).items.some((i) => i.kind === "graphs")).toBe(false);
+    expect(buildPlan({ db, exams: [exam], notes, minutes: 300, now: day(14), dueCards: () => 0 }).items.some((i) => i.kind === "graphs")).toBe(false);
+    // in cram mode it still comes right after mistakes
+    const cram = buildPlan({ db, exams: [exam], notes, minutes: 300, now: day(28), dueCards: () => 3, mistakes, graphNext: { ECON300: { id: "solow", title: "Solow model" } } });
+    expect(cram.items.map((i) => i.kind).slice(0, 2)).toEqual(["mistakes", "graphs"]);
+  });
+
   it("includes new cards in the plan, not only due ones", async () => {
     const db = studyDb(tmp());
     const notes = [{ id: "ECON300/a.md", course: "ECON300", title: "IS-LM", date: "2026-11-05" }];

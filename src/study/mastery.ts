@@ -209,7 +209,7 @@ export function insights(db: Db, lectures: LectureProgress[], studyDays: string[
 
 // ---------- the daily plan ----------
 
-export type PlanKind = "generate" | "cards" | "mistakes" | "quiz" | "problems" | "tutor" | "exam";
+export type PlanKind = "generate" | "cards" | "mistakes" | "graphs" | "quiz" | "problems" | "tutor" | "exam";
 
 export interface PlanItem {
   kind: PlanKind;
@@ -219,6 +219,8 @@ export interface PlanItem {
   course: string;
   examId?: string;
   noteIds?: string[];
+  /** For a graph drill: which graph in the class's library */
+  graphId?: string;
 }
 
 export interface ExamPlan {
@@ -243,10 +245,12 @@ export interface PlanInput {
   newCards?: (course: string) => number;
   /** Mistakes due for review per class, among these lectures */
   mistakes?: (course: string, noteIds: string[]) => { dueQuestions: number; dueProblems: number };
+  /** The graph to drill next per class (graphstore's nextGraphFor); a class without a graph library has none */
+  graphNext?: Record<string, { id: string; title: string } | undefined>;
 }
 
 /** Order what to do today for one exam: material first if there is none, then due cards, then the weakest topics, then untried ones. */
-function examItems(exam: Exam, lectures: LectureProgress[], due: number, daysLeft: number, fresh = 0, mistakes = { dueQuestions: 0, dueProblems: 0 }): PlanItem[] {
+function examItems(exam: Exam, lectures: LectureProgress[], due: number, daysLeft: number, fresh = 0, mistakes = { dueQuestions: 0, dueProblems: 0 }, graph?: { id: string; title: string }): PlanItem[] {
   const items: PlanItem[] = [];
   const course = exam.course;
   const noMaterial = lectures.filter((l) => !l.material.cards && !l.material.questions && !l.material.problems);
@@ -268,6 +272,8 @@ function examItems(exam: Exam, lectures: LectureProgress[], due: number, daysLef
     const parts = [mistakes.dueQuestions ? `${mistakes.dueQuestions} ${mistakes.dueQuestions === 1 ? "question" : "questions"}` : "", mistakes.dueProblems ? `${mistakes.dueProblems} ${mistakes.dueProblems === 1 ? "problem" : "problems"} with new numbers` : ""].filter(Boolean);
     items.push({ kind: "mistakes", title: `Review ${m} ${m === 1 ? "mistake" : "mistakes"}`, detail: `${parts.join(" and ")} you missed before. Three right in a row and they leave the deck.`, minutes: Math.min(15, Math.max(3, mistakes.dueQuestions * 1.5 + mistakes.dueProblems * 4)), course, examId: exam.id });
   }
+  // Graphs are worth the most points on an econ exam and are checked by code, so one drill a day comes next.
+  if (graph) items.push({ kind: "graphs", title: `Graph drill: ${graph.title}`, detail: "Label it, shift it, explain it, the way the exam asks.", minutes: 10, course, examId: exam.id, graphId: graph.id });
   const weak = weakSpots(lectures, 4);
   const seen = new Set<string>();
   for (const w of weak) {
@@ -322,7 +328,7 @@ export function buildPlan(input: PlanInput): { plans: ExamPlan[]; items: PlanIte
     const scope = inScope(exam, input.notes);
     const lectures = lectureProgress(input.db, scope, now);
     const daysLeft = daysUntil(exam, now);
-    plans.push({ exam, daysLeft, readiness: readiness(lectures), next: readinessNext(lectures), inScope: scope.length, items: examItems(exam, lectures, input.dueCards(exam.course), daysLeft, input.newCards?.(exam.course) ?? 0, input.mistakes?.(exam.course, scope.map((l) => l.id))) });
+    plans.push({ exam, daysLeft, readiness: readiness(lectures), next: readinessNext(lectures), inScope: scope.length, items: examItems(exam, lectures, input.dueCards(exam.course), daysLeft, input.newCards?.(exam.course) ?? 0, input.mistakes?.(exam.course, scope.map((l) => l.id)), input.graphNext?.[exam.course]) });
   }
   // Cram mode: the exam that's days away comes first, weakest topics before due cards, card sessions kept short, and
   // nothing that spends Claude usage (making material) unless you ask for it yourself.
@@ -332,7 +338,7 @@ export function buildPlan(input: PlanInput): { plans: ExamPlan[]; items: PlanIte
   if (cram) {
     plans.sort((a, b) => (a.exam.id === cram.examId ? -1 : b.exam.id === cram.examId ? 1 : 0));
     const p = plans[0];
-    const rank = (it: PlanItem) => ({ mistakes: 0, quiz: 1, problems: 2, cards: 3, tutor: 4, exam: 5, generate: 6 })[it.kind] ?? 7;
+    const rank = (it: PlanItem) => ({ mistakes: 0, graphs: 1, quiz: 2, problems: 3, cards: 4, tutor: 5, exam: 6, generate: 7 })[it.kind] ?? 8;
     optional.push(...p.items.filter((it) => it.kind === "generate").map((it) => ({ ...it, detail: `${it.detail} Making material uses Claude, so it's up to you.` })));
     p.items = p.items
       .filter((it) => it.kind !== "generate")
@@ -345,9 +351,10 @@ export function buildPlan(input: PlanInput): { plans: ExamPlan[]; items: PlanIte
   let total = 0;
   for (const p of plans) {
     for (const it of p.items) {
-      if (it.kind === "cards") {
-        if (dueTaken.has(it.course)) continue; // two exams in one class share the same due cards
-        dueTaken.add(it.course);
+      if (it.kind === "cards" || it.kind === "graphs") {
+        const key = `${it.kind}:${it.course}`;
+        if (dueTaken.has(key)) continue; // two exams in one class share the same due cards and the same graph drill
+        dueTaken.add(key);
       }
       if (items.length && total + it.minutes > budget) continue;
       items.push(it);

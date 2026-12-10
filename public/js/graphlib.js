@@ -120,6 +120,14 @@ const SLOT_NAME = { "x-axis": "Horizontal axis", "y-axis": "Vertical axis" };
 const slotName = (s, i) => SLOT_NAME[s.kind] || `Curve ${i - 1}`;
 const slotTag = (s, i) => (s.kind === "x-axis" ? "X" : s.kind === "y-axis" ? "Y" : String(i - 1));
 
+/** Open a graph's page and start a drill on it (Today's plan uses this). */
+export async function drillGraph(id, course, stillWanted = () => true) {
+  GR.course = state.course;
+  await openGraph(id, course);
+  if (!stillWanted() || GR.mode !== "page" || !GR.page) return;
+  return startDrill();
+}
+
 async function startDrill() {
   const p = GR.page;
   GR.mode = "drill";

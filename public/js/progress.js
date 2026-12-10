@@ -1,7 +1,8 @@
 import { startMistakes } from "./mistakes.js";
 import { icon } from "./icons.js";
 import { $, S, api, barOf, btnGhost, btnPrimary, esc, fmtDate, loadingHtml, palette, panelCls, plural, state, toneOf } from "./core.js";
-import { selectCourse } from "./shell.js";
+import { selectCourse, syncPlace } from "./shell.js";
+import { drillGraph } from "./graphlib.js";
 import { loadStudyToday, renderStudy, startStudySession } from "./cards.js";
 import { loadGenPlan, updateGenPanel } from "./generate.js";
 import { startQuiz, subSwitch } from "./quiz.js";
@@ -23,7 +24,7 @@ export async function loadProgress() {
   if (state.view === "study" && S.sub === "progress") renderProgress();
 }
 
-export const PLAN_ICON = { generate: icon("sparkles"), cards: icon("cards"), quiz: icon("quiz"), problems: icon("problems"), tutor: icon("tutor"), exam: icon("exam"), mistakes: icon("redo") };
+export const PLAN_ICON = { generate: icon("sparkles"), cards: icon("cards"), quiz: icon("quiz"), problems: icon("problems"), tutor: icon("tutor"), exam: icon("exam"), mistakes: icon("redo"), graphs: icon("trend") };
 export const LEVEL_LABEL = { unknown: "not practiced yet", weak: "needs work", shaky: "getting there", solid: "solid" };
 
 export function masteryBar(m) {
@@ -95,4 +96,5 @@ export async function startPlanStep(it, stillWanted = () => true) {
   }
   if (it.kind === "tutor") { TUT.mode = "home"; S.sub = "tutor"; renderStudy(); await loadTutorHome(); if (!stillWanted()) return; return pickTutorLecture((it.noteIds || [])[0]); }
   if (it.kind === "exam") { EXM.mode = "home"; S.sub = "exam"; renderStudy(); return loadExamHome(); }
+  if (it.kind === "graphs") { S.sub = "graphs"; syncPlace(); return drillGraph(it.graphId, it.course, stillWanted); }
 }

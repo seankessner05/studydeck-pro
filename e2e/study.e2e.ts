@@ -1206,3 +1206,28 @@ test.describe("graph drill", () => {
     expect(problems).toEqual(["console: Failed to load resource: the server responded with a status of 409 (Conflict)"]);
   });
 });
+
+test.describe("graph drills in Today's plan", () => {
+  test("a Macro exam's plan has a graph drill, and Start opens it", async ({ page }) => {
+    const problems = watch(page);
+    // A Macro final two days out (cram mode puts the graph drill first), removed again at the end.
+    const date = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
+    const exam = await (await page.request.post("/api/study/exams", { data: { course: "ECON300", name: "Macro final", date, from: "2026-09-01" } })).json();
+    try {
+      await page.goto("/");
+      await page.evaluate(() => localStorage.removeItem("today-run"));
+      await page.locator('[data-course="ECON300"]').dispatchEvent("click");
+      await expect(page.locator("main")).toContainText("Macroeconomics");
+      await page.locator('[data-tab="today"]').click();
+      await expect(page.locator("#studyBody [data-plan-steps] > li").first()).toContainText("Graph drill: ");
+      await page.locator("[data-today-start]").click();
+      await expect(page.locator("#studyBody")).toContainText("Step 1 of 3: Label it");
+      await expect(page.locator("[data-chip]").first()).toBeVisible();
+      await expect(page).toHaveURL(/#\/learn\/graphs$/);
+    } finally {
+      await page.request.delete(`/api/study/exams/${exam.id}`);
+      await page.evaluate(() => localStorage.removeItem("today-run"));
+    }
+    expect(problems).toEqual([]);
+  });
+});
