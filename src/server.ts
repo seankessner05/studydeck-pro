@@ -59,7 +59,7 @@ import { baseParams, shockSpec, type GraphTemplate } from "./study/graphlib/type
 import { simulate } from "./study/graphlib/dadas.js";
 import { DrillError, checkLabels, explainInput, judgeShift, newDrill, validParams } from "./study/graphdrill.js";
 import { graphStats, nextGraphFor, recordAttempt, setConfirm } from "./study/graphstore.js";
-import { buildFigure } from "./study/graphs.js";
+import { buildFigure, dragCandidates } from "./study/graphs.js";
 
 export interface AppDeps {
   runner: Runner;
@@ -1143,7 +1143,7 @@ export function createApp(rawDeps: AppDeps) {
     const after = shock.apply(p);
     res.json({
       label: shock.label, scenario: shock.scenario,
-      before: buildFigure(t.spec(p)), after: buildFigure(spec, { showAfter: true }),
+      before: buildFigure(t.spec(p)), after: buildFigure(spec, { showAfter: true }), newPoint: dragCandidates(spec).correct ?? null,
       ...(t.id === "dadas" ? { periods: simulate(p, { eps: after.eps, v: after.v }, 12) } : {}),
     });
   }));

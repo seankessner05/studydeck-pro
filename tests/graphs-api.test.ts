@@ -8,7 +8,7 @@ import { closeStudyDbs, studyDb } from "../src/study/db";
 import type { Runner } from "../src/claude";
 import { dragCandidates } from "../src/study/graphs";
 import { templateById } from "../src/study/graphlib/index";
-import { shockSpec } from "../src/study/graphlib/types";
+import { baseParams, shockSpec } from "../src/study/graphlib/types";
 
 let server: Server, base: string, dataDir: string;
 let runnerMode: "good" | "throw" | "junk" = "good";
@@ -72,6 +72,9 @@ describe("graph library routes", () => {
     const r = await get("/api/graphs/loanable/shock/taxes-rise?course=ECON300");
     expect(r.body.after.curves.map((c: { label: string }) => c.label)).toContain("S′");
     expect(r.body.periods).toBeUndefined();
+    // the new equilibrium, computed by the engine, so the page can mark E′
+    const want = dragCandidates(shockSpec(templateById("loanable")!, "taxes-rise", baseParams(templateById("loanable")!))).correct!;
+    expect(r.body.newPoint).toEqual(want);
     const d = await get("/api/graphs/dadas/shock/demand-falls?course=ECON300");
     expect(d.body.periods).toHaveLength(12);
     expect(d.body.periods[0].pi).toBeCloseTo(1.846, 3);

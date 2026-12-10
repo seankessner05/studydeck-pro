@@ -93,7 +93,7 @@ export function renderGraphPage() {
     ? figureSvg(p.figure, `${p.title}, drawn from its equations.`)
     : s.periods
       ? `<p class="text-sm font-semibold">${esc(s.scenario)}</p>${periodsHtml(s)}`
-      : `<p class="text-sm font-semibold">${esc(s.scenario)}</p><div class="fade-in">${figureSvg(s.after, `${s.label}: the moved curve is dashed, the old one solid.`)}</div>`;
+      : `<p class="text-sm font-semibold">${esc(s.scenario)}</p><div class="fade-in">${figureSvg(s.after, `${s.label}: the moved curve is dashed, the old one solid; E′ is the new equilibrium.`, { marks: s.newPoint ? [{ ...s.newPoint, label: "E′", tone: "answer" }] : [] })}</div>`;
   const confirmed = p.confirmed === "yes" ? "You said this looks like class." : p.confirmed === "no" ? "You said this isn't quite like class." : "";
   body().innerHTML = `<div class="space-y-5 fade-in">
     <button data-graphs-back class="text-sm font-bold text-brand-600 dark:text-brand-300">← All graphs</button>
