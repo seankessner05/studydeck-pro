@@ -1178,6 +1178,19 @@ test.describe("graph drill", () => {
     expect(problems).toEqual([]);
   });
 
+  test("a half-written explanation survives a trip to the notes", async ({ page }) => {
+    const problems = watch(page);
+    const q = await startDrill(page);
+    await placeLabels(page, q);
+    await dragToAnswer(page, q);
+    await page.locator("#drillAnswer").fill("Saving rises because");
+    await page.locator('[data-tab="library"]').click();
+    await page.locator('[data-tab="learn"]').click();
+    await page.locator('#subnav [data-sub="graphs"]').click();
+    await expect(page.locator("#drillAnswer")).toHaveValue("Saving rises because");
+    expect(problems).toEqual([]);
+  });
+
   test("a wrong label is marked, and the drill goes on", async ({ page }) => {
     const problems = watch(page);
     await startDrill(page);

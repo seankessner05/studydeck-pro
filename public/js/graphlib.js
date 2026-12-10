@@ -4,7 +4,7 @@
 import { $, S, api, btnGhost, btnPrimary, courseName, esc, fmtDate, loadingHtml, panelCls, plural, state } from "./core.js";
 import { dataToSvg, figureSvg, pointerToData } from "./graph.js";
 
-export const GR = { mode: "list", course: null, list: null, page: null, shock: null, period: 0, msg: "", error: "", busy: false, drill: null };
+export const GR = { mode: "list", course: null, list: null, page: null, shock: null, period: 0, msg: "", error: "", busy: false, drill: null, comment: "" };
 
 const fmt = (v) => String(Number(Number(v).toPrecision(4)));
 const body = () => $("studyBody");
@@ -38,7 +38,7 @@ export function renderGraphs() {
 }
 
 export async function openGraph(id, course) {
-  Object.assign(GR, { mode: "page", page: null, shock: null, period: 0, msg: "", error: "" });
+  Object.assign(GR, { mode: "page", page: null, shock: null, period: 0, msg: "", error: "", comment: "" });
   body().innerHTML = loadingHtml;
   const r = await api(`/api/graphs/${encodeURIComponent(id)}?course=${encodeURIComponent(course)}`);
   if (!r.ok) { GR.mode = "list"; GR.error = r.data.error || "Couldn't open that graph."; return renderGraphs(); }
@@ -62,7 +62,7 @@ async function confirmGraph(verdict) {
   const p = GR.page;
   const comment = verdict === "no" ? ($("graphComment")?.value || "").trim() : undefined;
   const r = await api(`/api/graphs/${encodeURIComponent(p.id)}/confirm`, "POST", { course: p.course, verdict, comment });
-  if (r.ok) p.confirmed = verdict;
+  if (r.ok) { p.confirmed = verdict; GR.comment = ""; }
   GR.msg = r.ok ? (verdict === "yes" ? "Marked as looking like class." : "Noted: not quite like class. Say what's different in the box so it can be fixed.") : r.data.error || "Couldn't save that.";
   renderGraphPage();
 }
@@ -109,7 +109,7 @@ export function renderGraphPage() {
       <div class="mb-1 sd-kicker">Looks like class?</div>
       <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Compare it with how your professor drew it: same axes, same curve names. ${esc(confirmed)}</p>
       <div class="mt-3 flex flex-wrap gap-2"><button data-confirm="yes" class="${btnPrimary}">Yes, looks like class</button><button data-confirm="no" class="${btnGhost}">Not quite</button></div>
-      <textarea id="graphComment" rows="2" maxlength="500" placeholder="What's different? (optional, e.g. “my professor writes δk”)" class="mt-3 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-ink-600 dark:bg-ink-800"></textarea>
+      <textarea id="graphComment" rows="2" maxlength="500" placeholder="What's different? (optional, e.g. “my professor writes δk”)" class="mt-3 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-ink-600 dark:bg-ink-800">${esc(GR.comment)}</textarea>
       ${GR.msg ? `<div role="status" class="mt-2 text-sm font-semibold">${esc(GR.msg)}</div>` : ""}
     </div></div>`;
 }
@@ -302,6 +302,11 @@ function initDrillInput() {
 
 export function init() {
   initDrillInput();
+  // What you type is kept as you type, so a redraw (leaving the screen and coming back) never loses it.
+  document.addEventListener("input", (e) => {
+    if (e.target?.id === "drillAnswer" && GR.drill) GR.drill.answer = e.target.value;
+    if (e.target?.id === "graphComment") GR.comment = e.target.value;
+  });
   document.addEventListener("click", (e) => {
     if (!showing()) return;
     const hit = (sel) => e.target.closest?.(sel);
