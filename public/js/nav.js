@@ -9,7 +9,7 @@ export const TABS = [
     id: "practice", label: "Practice", icon: "practice", row: true,
     subs: [{ id: "quiz", label: "Quiz" }, { id: "problems", label: "Problems" }, { id: "flashcards", label: "Flashcards" }, { id: "tests", label: "Practice tests" }, { id: "mistakes", label: "Mistakes" }],
   },
-  { id: "learn", label: "Learn", icon: "learn", row: true, subs: [{ id: "ask", label: "Ask" }, { id: "tutor", label: "Tutor" }] },
+  { id: "learn", label: "Learn", icon: "learn", row: true, subs: [{ id: "ask", label: "Ask" }, { id: "tutor", label: "Tutor" }, { id: "graphs", label: "Graphs" }] },
   { id: "library", label: "Library", icon: "library", row: false, subs: [{ id: "notes", label: "Notes" }, { id: "inbox", label: "Inbox" }] },
 ];
 
@@ -18,7 +18,7 @@ const HOME = { tab: "today", sub: "today" };
 const STUDY_PLACE = {
   today: ["today", "today"], progress: ["today", "progress"], quiz: ["practice", "quiz"], problems: ["practice", "problems"],
   cards: ["practice", "flashcards"], match: ["practice", "flashcards"], exam: ["practice", "tests"], mistakes: ["practice", "mistakes"],
-  tutor: ["learn", "tutor"],
+  tutor: ["learn", "tutor"], graphs: ["learn", "graphs"],
 };
 
 const tabOf = (id) => TABS.find((t) => t.id === id);

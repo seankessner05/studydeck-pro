@@ -13,7 +13,7 @@ describe("the four tabs", () => {
     expect(TABS.map((t: any) => t.subs.map((s: any) => `${s.id}:${s.label}`))).toEqual([
       ["today:Today", "progress:Progress"],
       ["quiz:Quiz", "problems:Problems", "flashcards:Flashcards", "tests:Practice tests", "mistakes:Mistakes"],
-      ["ask:Ask", "tutor:Tutor"],
+      ["ask:Ask", "tutor:Tutor", "graphs:Graphs"],
       ["notes:Notes", "inbox:Inbox"],
     ]);
   });
@@ -30,6 +30,8 @@ describe("where each sub-screen lives in the app", () => {
     expect(viewFor("practice", "mistakes")).toEqual({ view: "study", studySub: "mistakes" });
     expect(viewFor("learn", "ask")).toEqual({ view: "chat" });
     expect(viewFor("learn", "tutor")).toEqual({ view: "study", studySub: "tutor" });
+    expect(viewFor("learn", "graphs")).toEqual({ view: "study", studySub: "graphs" });
+    expect(placeOf("study", "graphs")).toEqual({ tab: "learn", sub: "graphs" });
     expect(viewFor("library", "notes")).toEqual({ view: "notes" });
     expect(viewFor("library", "inbox")).toEqual({ view: "notes", course: "unsorted" });
   });

@@ -622,7 +622,7 @@ test.describe("getting around", () => {
   const TABS: Record<string, string[]> = {
     today: [],
     practice: ["Quiz", "Problems", "Flashcards", "Practice tests", "Mistakes"],
-    learn: ["Ask", "Tutor"],
+    learn: ["Ask", "Tutor", "Graphs"],
     library: [],
   };
 
@@ -1069,6 +1069,52 @@ test.describe("obsidian", () => {
     await page.goto("/");
     await page.locator("#scopeBtn").click();
     await expect(page.locator("#obsidianCard")).toContainText("Connect Obsidian");
+    expect(problems).toEqual([]);
+  });
+});
+
+test.describe("graph library", () => {
+  test("lists the Macro graphs, opens one, and shows a shift", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await page.locator('[data-course="ECON300"]').dispatchEvent("click");
+    await expect(page.locator("main")).toContainText("Macroeconomics");
+    await goTo(page, "learn", "graphs");
+    await expect(page.locator("#studyBody [data-graph]")).toHaveCount(8);
+    await expect(page.locator('[data-graph="dadas"]')).toContainText("Labels not confirmed yet");
+    await page.locator('[data-graph="loanable"]').click();
+    await expect(page.locator("#studyBody h2")).toHaveText("Loanable funds");
+    await expect(page.locator("#studyBody svg")).toHaveCount(1);
+    await expect(page.locator("#studyBody [data-fact]").first()).toBeVisible();
+    await expect(page.locator("#studyBody")).toContainText("Not found in your notes");
+    await page.locator('[data-shock="taxes-rise"]').click();
+    await expect(page.locator("#studyBody svg text", { hasText: "S′" })).toHaveCount(1);
+    await page.locator('[data-confirm="yes"]').click();
+    await expect(page.locator("#studyBody")).toContainText("Marked as looking like class");
+    await page.locator("[data-graphs-back]").click();
+    await expect(page.locator("#studyBody [data-graph]")).toHaveCount(8);
+    expect(problems).toEqual([]);
+  });
+
+  test("dynamic AD-AS steps through the periods after a shock", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await page.locator('[data-course="ECON300"]').dispatchEvent("click");
+    await goTo(page, "learn", "graphs");
+    await page.locator('[data-graph="dadas"]').click();
+    await page.locator('[data-shock="demand-falls"]').click();
+    await expect(page.locator("#studyBody")).toContainText("Period 1 of 12");
+    await page.locator("[data-period-next]").click();
+    await expect(page.locator("#studyBody")).toContainText("Period 2 of 12");
+    expect(problems).toEqual([]);
+  });
+
+  test("says so for a class without a graph library", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await page.locator('[data-course="ECON301"]').dispatchEvent("click");
+    await goTo(page, "learn", "graphs");
+    await expect(page.locator("#studyBody")).toContainText("No graph library for this class yet");
     expect(problems).toEqual([]);
   });
 });

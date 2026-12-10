@@ -5,6 +5,7 @@ import { PRB, loadProblemsHome, renderProblemPlay, renderProblemsDone, renderPro
 import { TUT, loadTutorHome, renderTutor } from "./tutor.js";
 import { EXM, loadExamHome, renderExam } from "./exams.js";
 import { loadProgress, renderProgress } from "./progress.js";
+import { loadGraphs, renderGraphs } from "./graphlib.js";
 
 export function studyMoreBusy() {
   return (S.sub === "problems" && PRB.mode === "play") || (S.sub === "exam" && ["take", "building"].includes(EXM.mode)) || (S.sub === "tutor" && TUT.mode === "chat");
@@ -14,12 +15,14 @@ export function renderStudyMore() {
   if (S.sub === "tutor") return renderTutor();
   if (S.sub === "exam") return renderExam();
   if (S.sub === "progress") return renderProgress();
+  if (S.sub === "graphs") return renderGraphs();
 }
 export async function loadStudyMore() {
   if (S.sub === "problems") return loadProblemsHome();
   if (S.sub === "tutor") return loadTutorHome();
   if (S.sub === "exam") return loadExamHome();
   if (S.sub === "progress") return loadProgress();
+  if (S.sub === "graphs") return loadGraphs();
 }
 // On a phone the six tabs scroll sideways: keep the current one in view after every switch.
 // (Screens redraw themselves as data arrives, so watch for any redraw rather than hooking one function.)

@@ -17,6 +17,7 @@ import { init as walkthrough } from "./walkthrough.js";
 import { init as mistakes } from "./mistakes.js";
 import { init as motion } from "./motion.js";
 import { init as obsidian } from "./obsidian.js";
+import { init as graphlib } from "./graphlib.js";
 import "./core.js";
 import "./chat.js";
 import "./shell.js";
@@ -32,4 +33,4 @@ import "./exams.js";
 import "./progress.js";
 import "./match.js";
 
-for (const start of [events, studyhub, studyevents, dialog, trash, restore, realexam, quiz, cardtools, today, inbox, math, sources, walkthrough, mistakes, motion, obsidian]) start();
+for (const start of [events, studyhub, studyevents, dialog, trash, restore, realexam, quiz, cardtools, today, inbox, math, sources, walkthrough, mistakes, motion, obsidian, graphlib]) start();
